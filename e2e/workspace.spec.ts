@@ -395,3 +395,18 @@ test("all four studio headings use the original instructions without duplicate t
   await expect(header.locator(".studio-mode")).toBeVisible();
  }
 });
+
+test("environment portraits preserve readable content and respect motion preference",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();
+  const modal=page.locator("#audienceModal");await expect(modal.locator(".environment-visual")).toHaveCount(4);
+  for(const art of await modal.locator(".environment-visual").all()){
+   await expect(art).toHaveAttribute("aria-hidden","true");await expect(art).toHaveCSS("pointer-events","none");
+   await expect(art.locator(".environment-signal")).toHaveCSS("animation-name","none");
+  }
+  await expect(modal.locator(".context-number,.context-eyebrow")).toHaveCount(0);
+  await expect(modal.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
+  await expect(modal.locator(".audience-option")).toHaveCount(4);
+ }
+});

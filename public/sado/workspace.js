@@ -2975,6 +2975,7 @@ Javobni FAQAT JSON formatida qaytar:
         if(!art){selectAudienceCore(key);return;}
         contextSelecting=true;
         const source=card.getBoundingClientRect(), iconSource=art.getBoundingClientRect();
+        const titleEl=card.querySelector(".aud-info strong"),titleRect=titleEl.getBoundingClientRect(),titleStyle=getComputedStyle(titleEl),cardStyle=getComputedStyle(card);
         const color=getComputedStyle(card).getPropertyValue("--context-accent").trim()||"#85e2f0";
         const layer=document.createElement("div");
         layer.className="sado-context-handoff";
@@ -2983,11 +2984,16 @@ Javobni FAQAT JSON formatida qaytar:
         const veil=document.createElement("div");veil.className="handoff-veil";
         const plate=document.createElement("div");plate.className="handoff-plate";
         const icon=art.cloneNode(true);icon.removeAttribute("class");icon.classList.add("handoff-icon");
-        const label=document.createElement("div");label.className="handoff-label";label.textContent=card.querySelector(".aud-info strong").textContent;
+        const label=document.createElement("div");label.className="handoff-label";label.textContent=titleEl.textContent;
         const assignBox=(el,r)=>Object.assign(el.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
         assignBox(plate,source);assignBox(icon,iconSource);
-        Object.assign(label.style,{left:source.left+20+"px",top:source.bottom-65+"px",width:Math.max(80,source.width-45)+"px"});
-        layer.append(veil,plate,icon,label);document.body.appendChild(layer);
+        assignBox(label,titleRect);
+        Object.assign(label.style,{fontSize:titleStyle.fontSize,fontWeight:titleStyle.fontWeight,lineHeight:titleStyle.lineHeight,letterSpacing:titleStyle.letterSpacing});
+        Object.assign(plate.style,{background:cardStyle.background,borderColor:cardStyle.borderTopColor,borderRadius:cardStyle.borderRadius});
+        const route=document.createElementNS("http://www.w3.org/2000/svg","svg");
+        route.setAttribute("class","handoff-route");route.setAttribute("viewBox","0 0 "+innerWidth+" "+innerHeight);
+        const routePath=document.createElementNS(route.namespaceURI,"path");routePath.setAttribute("pathLength","100");route.appendChild(routePath);
+        layer.append(veil,route,plate,icon,label);document.body.appendChild(layer);
         modal.classList.add("context-departing");card.classList.add("context-selected");modal.inert=true;
         let committed=false,finished=false,timer,swapTimer;
         const animations=[];
@@ -3017,7 +3023,7 @@ Javobni FAQAT JSON formatida qaytar:
         media.addEventListener("change",motionChange);
         document.addEventListener("visibilitychange",visibilityChange);
         try{
-            play(veil,[{opacity:0},{opacity:1}],{duration:260,easing:"ease-in-out",fill:"both"});
+            play(veil,[{opacity:0},{opacity:.94}],{duration:260,easing:"ease-in-out",fill:"both"});
             play(plate,[{opacity:0,transform:"scale(.99)"},{opacity:1,transform:"scale(1.025)"}],{duration:250,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
             play(icon,[{opacity:1,transform:"none"},{opacity:1,transform:"scale(1.06)"}],{duration:250,easing:"ease-out",fill:"both"});
             play(label,[{opacity:1},{opacity:0,transform:"translateY(-9px)"}],{duration:260,fill:"both"});
@@ -3028,6 +3034,10 @@ Javobni FAQAT JSON formatida qaytar:
                     const chip=byId("commandContext").getBoundingClientRect();
                     const target=byId("commandContext").querySelector("svg:first-child").getBoundingClientRect();
                     if(!chip.width||!target.width){finish();return;}
+                    const sx=iconSource.left+iconSource.width/2,sy=iconSource.top+iconSource.height/2,ex=target.left+target.width/2,ey=target.top+target.height/2;
+                    const bend=Math.max(25,Math.min(140,Math.abs(sy-ey)*.22));
+                    routePath.setAttribute("d","M"+sx+" "+sy+" C"+sx+" "+(sy-bend)+" "+ex+" "+(ey+bend)+" "+ex+" "+ey);
+                    play(routePath,[{strokeDashoffset:100,opacity:0},{strokeDashoffset:72,opacity:.7,offset:.28},{strokeDashoffset:0,opacity:0}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
                     const morph=(from,to)=>"translate("+(to.left+to.width/2-from.left-from.width/2)+"px,"+(to.top+to.height/2-from.top-from.height/2)+"px) scale("+to.width/from.width+","+to.height/from.height+")";
                     play(plate,[{opacity:1,transform:"scale(1.025)",borderRadius:"22px"},{opacity:.95,transform:morph(source,chip),borderRadius:"30px",offset:.8},{opacity:0,transform:morph(source,chip),borderRadius:"30px"}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
                     play(icon,[{opacity:1,transform:"scale(1.06)"},{opacity:1,transform:morph(iconSource,target),offset:.8},{opacity:0,transform:morph(iconSource,target)}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});

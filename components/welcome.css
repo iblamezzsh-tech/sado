@@ -425,3 +425,50 @@ body:has(#audienceModal.sado-context:not(.hidden)){overflow:hidden;overscroll-be
  scrollbar-width:none;-ms-overflow-style:none;scrollbar-gutter:auto;
 }
 #audienceModal.sado-context::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* 04 — Environment portraits. Each scene has its own visual grammar, shared material
+   and typography. Decorative geometry stays away from the reading surface. */
+#audienceModal.sado-context .audience-option{
+ --env-edge:color-mix(in srgb,var(--context-accent) 25%,#253648);
+ --env-fill:color-mix(in srgb,var(--context-accent) 11%,#111d2c);
+ background:radial-gradient(ellipse at 85% 0%,var(--context-glow),transparent 68%),linear-gradient(148deg,var(--env-fill),#0b1522 80%);
+ border-color:var(--env-edge);box-shadow:0 12px 30px #0003,inset 0 1px 0 #ffffff12;
+}
+#audienceModal .environment-visual{
+ position:absolute;inset:0 0 auto 0;width:100%;height:48%;
+ color:var(--context-accent);opacity:.47;pointer-events:none;z-index:0;
+ mask-image:linear-gradient(180deg,#000 0%,#000 58%,transparent 100%);
+ transition:opacity .35s var(--sado-ease),translate .45s var(--sado-ease);
+}
+#audienceModal .environment-structure{stroke-opacity:.34}
+#audienceModal .environment-signal{
+ stroke-opacity:.9;stroke-width:1.8;stroke-dasharray:10 90;stroke-dashoffset:100;
+ animation:environment-trace 7s linear infinite;
+}
+#audienceModal [data-audience="teaching"] .environment-signal{animation-delay:-1.7s}
+#audienceModal [data-audience="hospital"] .environment-signal{animation-delay:-3.4s}
+#audienceModal [data-audience="meeting"] .environment-signal{animation-delay:-5.1s}
+@keyframes environment-trace{to{stroke-dashoffset:0}}
+#audienceModal .context-art{filter:drop-shadow(0 3px 8px #0004);opacity:1}
+#audienceModal .context-art>g{stroke-width:1.9}
+#audienceModal .aud-info{padding-top:12px}
+#audienceModal .context-arrow{width:34px;height:34px;right:15px;bottom:17px;border-radius:11px;background:#ffffff0c;border-color:var(--env-edge)}
+#audienceModal .context-arrow svg{width:18px;height:18px}
+@media(hover:hover) and (pointer:fine){
+ #audienceModal.sado-context[data-hover-ready="true"] .audience-option:hover .environment-visual{opacity:.88;translate:0 3px}
+ #audienceModal.sado-context[data-hover-ready="true"] .audience-option:hover .environment-signal{animation-duration:3s}
+ #audienceModal.sado-context[data-hover-ready="true"] .audience-option:hover{box-shadow:0 15px 42px #0006,inset 0 1px 0 #ffffff25,0 0 20px color-mix(in srgb,var(--context-accent) 8%,transparent)}
+}
+#audienceModal .audience-option:focus-visible .environment-visual{opacity:.8}
+#audienceModal[data-context-motion="paused"] .environment-signal{animation:none!important;stroke-dashoffset:0;opacity:.5}
+#audienceModal[data-context-motion="paused"] .environment-visual{transition:none;translate:none}
+#audienceModal.context-departing .environment-signal{animation-play-state:paused}
+@media(max-width:530px){
+ #audienceModal .environment-visual{inset:0 0 0 auto;width:45%;height:100%;opacity:.32;mask-image:linear-gradient(90deg,transparent,#000 64%)}
+ #audienceModal .aud-info{padding-top:0}
+ #audienceModal .context-arrow{width:27px;height:27px;right:12px;bottom:10px;border-radius:9px}
+ #audienceModal .context-arrow svg{width:15px;height:15px}
+}
+@media(prefers-reduced-motion:reduce){#audienceModal .environment-signal{animation:none!important;stroke-dashoffset:0}#audienceModal .environment-visual{translate:none;transition:none}}
+@media(prefers-contrast:more){#audienceModal .environment-visual{opacity:.18}#audienceModal.sado-context .audience-option{border-color:var(--sado-control-line)}}
+@media(forced-colors:active){#audienceModal .environment-visual{display:none}}
