@@ -3085,7 +3085,7 @@ Javobni FAQAT JSON formatida qaytar:
         const box=el=>el.getBoundingClientRect();
         const eq=box(intro.querySelector(".eq"));
         const logo=intro.querySelector("#welcome-title"),brand=modal.querySelector(".context-brand");
-        const cards=Array.from(modal.querySelectorAll(".audience-option")).map(box);
+        const cards=Array.from(modal.querySelectorAll(".audience-option")).map(el=>({rect:box(el),key:el.dataset.audience,art:box(el.querySelector(".context-art"))}));
         if(!cards.length)return null;
         const ox=eq.left+eq.width/2,oy=eq.top+eq.height/2;
         const clamp=x=>Math.max(0,Math.min(1,x));
@@ -3117,14 +3117,19 @@ Javobni FAQAT JSON formatida qaytar:
         }
         document.body.appendChild(canvas);
         const duration=1460;
-        const routes=cards.map((rect,k)=>{
-            // The grid changes shape on phones: paths follow measured cards, not a desktop mockup.
-            const tx=rect.left+rect.width*.5,ty=rect.top+Math.min(22,rect.height*.16);
-            const side=tx>=ox?1:-1;
-            const c1={x:ox+side*Math.min(w*.22,280),y:oy-Math.min(h*.24,190)};
-            const c2={x:tx-side*Math.min(w*.15,170),y:ty+Math.min(h*.18,140)};
-            return {rect,tx,ty,c1,c2,k};
+        const routes=cards.map(({rect,key,art},k)=>{
+            // Land on each illustration, never mirror screen-space coordinates.
+            // Both control points lie between source and destination on X.
+            const tx=art.left+art.width*.5,ty=art.top+art.height*.5;
+            const dx=tx-ox,dy=ty-oy;
+            const bend=Math.min(85,Math.abs(dx)*.22+Math.abs(dy)*.13);
+            const arc=(k%2===0?-1:1)*bend;
+            const c1={x:ox+dx*.25,y:oy+dy*.20+arc};
+            const c2={x:ox+dx*.74,y:oy+dy*.83+arc*.35};
+            return {rect,tx,ty,c1,c2,k,key};
         });
+        // Inspectable geometry for regression checks (no personal data).
+        canvas.dataset.routes=JSON.stringify(routes.map(r=>({key:r.key,x:r.tx,y:r.ty,sourceX:ox,c1x:r.c1.x,c2x:r.c2.x})));
         const point=(route,u,offset)=>{
             const v=1-u,spread=Math.sin(Math.PI*u)*offset;
             return {
@@ -3162,8 +3167,8 @@ Javobni FAQAT JSON formatida qaytar:
             // Long, curved light trails flow to the four real cards.
             for(const route of routes){
                 const rgb=palette[route.k%palette.length].join(",");
-                const p=ease((t-.17-route.k*.024)/.51);
-                const fade=ease((t-.14)/.14)*(1-ease((t-.67-route.k*.025)/.25));
+                const p=ease((t-.18-route.k*.035)/.43);
+                const fade=ease((t-.16-route.k*.035)/.12)*(1-ease((t-.66-route.k*.035)/.22));
                 if(fade<=.001)continue;
                 const tail=Math.max(0,p-.48);
                 for(let i=0;i<9;i++){
@@ -3186,7 +3191,7 @@ Javobni FAQAT JSON formatida qaytar:
                 halo.addColorStop(0,"rgba("+rgb+","+fade*.26+")");halo.addColorStop(1,"rgba("+rgb+",0)");
                 ctx.fillStyle=halo;ctx.fillRect(head.x-radius,head.y-radius,radius*2,radius*2);
                 // Signal traces the real card perimeter as the content becomes readable.
-                const arrival=ease((t-.59-route.k*.028)/.24);
+                const arrival=ease((t-.61-route.k*.035)/.23);
                 const rimAlpha=Math.sin(Math.PI*arrival)*.9;
                 if(rimAlpha>.001){
                     const r=route.rect,x=r.left+2,y=r.top+2,rw=r.width-4,rh=r.height-4;

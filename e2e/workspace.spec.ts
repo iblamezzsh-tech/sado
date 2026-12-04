@@ -147,3 +147,25 @@ test("context atmosphere reacts to pointer and has persistent motion control",as
  await modal.getByRole("button",{name:"Fon animatsiyasini yoqish"}).click();
  await expect(modal).toHaveAttribute("data-context-motion","playing");
 });
+
+test("entry signal is not mirrored and routes land at the four actual card illustrations",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1365,600],[1440,900],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
+  const canvas=page.locator(".sado-entry-signal");await expect(canvas).toHaveCount(1);
+  await expect(canvas).toHaveCSS("transform","none");
+  const routes=JSON.parse((await canvas.getAttribute("data-routes"))!);
+  expect(routes.map((r:{key:string})=>r.key)).toEqual(["director","teaching","hospital","meeting"]);
+  await expect(page.locator("#intro")).toBeHidden();
+  for(const route of routes){
+   const art=page.locator('[data-audience="'+route.key+'"] .context-art');
+   const b=await art.boundingBox();expect(b).not.toBeNull();
+   expect(Math.abs(route.x-b!.x-b!.width/2)).toBeLessThan(3);
+   expect(Math.abs(route.y-b!.y-b!.height/2)).toBeLessThan(3);
+   const lo=Math.min(route.sourceX,route.x),hi=Math.max(route.sourceX,route.x);
+   expect(route.c1x).toBeGreaterThanOrEqual(lo);expect(route.c1x).toBeLessThanOrEqual(hi);
+   expect(route.c2x).toBeGreaterThanOrEqual(lo);expect(route.c2x).toBeLessThanOrEqual(hi);
+   if(width>1000)expect(route.x).toBeGreaterThan(route.sourceX);
+  }
+ }
+});
