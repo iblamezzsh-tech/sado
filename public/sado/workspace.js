@@ -976,6 +976,22 @@ Javobni FAQAT JSON formatida qaytar:
 
     const muxKey = () => (byId("muxKey")?.value || "").trim();
     const muxBase = () => MUX_DEFAULT_BASE;
+    // TTS consent is independent of permission to upload camera or microphone data.
+    let ttsConsent = false, muxAvailability = null, muxStatusRequest = null;
+    const ttsCanUseMux = () => !!muxKey() || (ttsConsent && muxAvailability === true);
+    async function checkMuxAvailability() {
+        if (muxStatusRequest) return muxStatusRequest;
+        muxStatusRequest = (async () => {
+            try {
+                const r = await fetch("/api/cloud/status", {cache:"no-store"});
+                if (!r.ok) throw Error("STATUS");
+                muxAvailability = (await r.json()).mux === true;
+                return muxAvailability;
+            } catch (_) { muxAvailability = null; return false; }
+            finally { muxStatusRequest = null; }
+        })();
+        return muxStatusRequest;
+    }
 
     function setVoiceStatus(text, kind = "") {
         document.querySelectorAll(".voice-status").forEach((el) => {
@@ -1139,8 +1155,8 @@ Javobni FAQAT JSON formatida qaytar:
 
     // Matn -> audio (ArrayBuffer). Ovoz ko‘rsatish shakli serverga qarab o‘zi tanlanadi.
     async function muxTTSRequest(text, voiceKey) {
-        const key = muxKey();
-        if (!key) throw new Error("NO_KEY");
+        if (!ttsCanUseMux()) throw new Error("NO_KEY");
+        const key = "server";
         const cacheKey = voiceKey + "|" + text;
         if (muxAudioCache.has(cacheKey)) return muxAudioCache.get(cacheKey).slice(0);
 
@@ -1257,9 +1273,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     // Matnni oldindan tayyorlab qo‘yadi (masalan, tugma ustiga kelganda): bosilganda ovoz darhol chiqadi
     function prefetchMuxSpeech(text) {
-        if (!muxKey() || navigator.onLine === false || !text) return;
-        const voiceKey = byId("muxVoice")?.value || "asomiddin";
-        muxSplit(prepareMuxText(text)).slice(0, 3).forEach(c => { muxTTSRequest(c, voiceKey).catch(() => {}); });
+        // Never transmit a draft or incur TTS charges on hover/focus.
     }
 
     function populateVoiceSelect() {
@@ -1297,8 +1311,9 @@ Javobni FAQAT JSON formatida qaytar:
             if (tone && [...byId("voiceTone").options].some(o => o.value === tone)) byId("voiceTone").value = tone;
             const sm = localStorage.getItem(STORE.speaker);
             if (sm === "name" || sm === "id" || sm === "none") muxSpeakerMode = sm;
-            const engine = localStorage.getItem(STORE.engine);
-            if (engine) desiredEngine = engine;
+            // The old browser-only choice was hidden in the current studio; use the visible Muxlisa voice selection.
+            localStorage.removeItem(STORE.engine);
+            desiredEngine = "auto";
         } catch (_) {}
         populateVoiceSelect();
         syncVoicePick();
@@ -1314,8 +1329,11 @@ Javobni FAQAT JSON formatida qaytar:
 
     function updateIdleVoiceStatus() {
         setMicState(micState);
-        if (muxKey()) setVoiceStatus("Muxlisa AI ulangan: javoblar o‘zbekcha tabiiy ovozda o‘qiladi.", "mux");
-        else setVoiceStatus("Muxlisa AI kaliti yo‘q, shuning uchun brauzer ovozi ishlaydi.");
+        if (navigator.onLine === false) setVoiceStatus("Internet yo‘q. Brauzer ovozi zaxirada.", "warn");
+        else if (ttsCanUseMux()) setVoiceStatus("Muxlisa AI tayyor. O‘zbekcha tabiiy ovozni tanlang.", "mux");
+        else if (muxAvailability === true) setVoiceStatus("Muxlisa AI tayyor. Birinchi o‘qishda matn yuborishga ruxsat so‘raladi.", "mux");
+        else if (muxAvailability === false) setVoiceStatus("Muxlisa AI serverda sozlanmagan. Brauzer ovozi zaxirada.", "warn");
+        else setVoiceStatus("Muxlisa AI ulanishi tekshirilmoqda…");
     }
 
     function onEngineChange() {
@@ -1337,6 +1355,8 @@ Javobni FAQAT JSON formatida qaytar:
     function setMuxVoice(key) {
         if (!MUX_VOICES[key]) return;
         byId("muxVoice").value = key;
+        desiredEngine = "auto";
+        byId("voiceChoice").value = "auto";
         syncVoicePick();
         saveSettings();
         replayLastSentence(true);
@@ -1506,8 +1526,18 @@ Javobni FAQAT JSON formatida qaytar:
 
         const tone = byId('voiceTone')?.value || 'natural';
         const choice = byId('voiceChoice')?.value || 'auto';
-        const hasMux = !!muxKey() && navigator.onLine !== false;
         const browserChosen = choice === 'browser' || choice.startsWith('v:');
+        // Check actual server configuration, not whether a secret exists in the DOM.
+        if (!browserChosen && navigator.onLine !== false && !ttsCanUseMux()) {
+            try { const ctx = getAudioCtx(); if (ctx.state === "suspended") ctx.resume().catch(()=>{}); } catch (_) {}
+            await checkMuxAvailability();
+            if (token !== speakToken) return;
+            if (muxAvailability === true && !ttsCanUseMux()) {
+                ttsConsent = window.confirm("Tabiiy o‘zbekcha ovoz yaratish uchun yozgan matningiz Muxlisa AI xizmatiga yuboriladi. Kamera va mikrofon yuborilmaydi. OK — Muxlisa, Bekor qilish — brauzer ovozi.");
+            }
+        }
+        if (token !== speakToken) return;
+        const hasMux = ttsCanUseMux() && navigator.onLine !== false;
 
         // Ovoz faqat Muxlisa AI orqali; u ishlamasa brauzer ovozi zaxira bo‘ladi
         const order = [];
@@ -1532,8 +1562,7 @@ Javobni FAQAT JSON formatida qaytar:
                 setSpeaking(true, Math.max(1500, text.length * 70));
                 speakWithBrowser(text, tone);
                 if (note) setVoiceStatus(note + " Brauzer ovozi ishlatildi.", "warn");
-                else if (browserChosen) setVoiceStatus("Ovoz: brauzer");
-                else updateIdleVoiceStatus();
+                else setVoiceStatus(muxAvailability === true && !ttsCanUseMux() ? "Ovoz: brauzer (Muxlisa uchun ruxsat berilmadi)." : "Ovoz: brauzer — Muxlisa mavjud emas yoki internet uzilgan.");
                 return;
             } catch (e) {
                 if (token !== speakToken) return;
@@ -3381,9 +3410,10 @@ Javobni FAQAT JSON formatida qaytar:
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
-    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
+    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
     window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
 
 
+    checkMuxAvailability().then(()=>{if(!document.body.classList.contains("speaking"))updateIdleVoiceStatus();});
     window.sadoWorkspaceReady = true;

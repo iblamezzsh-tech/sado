@@ -468,3 +468,22 @@ test("signal studio preserves editable state and real text capacity across all f
   expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
 });
+
+test("Muxlisa TTS is reachable from voice studio without granting camera or microphone upload",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.route("**/api/cloud/status",route=>route.fulfill({json:{gemini:false,mux:true}}));
+ let calls=0;
+ await page.route("**/api/cloud/mux/tts",async route=>{calls++;expect(route.request().postDataJSON().text).toContain("Salom");await route.fulfill({status:402,contentType:"application/json",body:"{}"});});
+ await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+ await page.locator('.command-tab[data-view="tts"]').click();
+ await page.locator("#ttsInput").fill("Salom");
+ await expect(page.locator("#view-tts .voice-status")).toContainText("Muxlisa AI tayyor");
+ expect(calls).toBe(0);
+ page.once("dialog",dialog=>dialog.accept());
+ await page.locator('#view-tts button[onclick="speakTyped()"]').click();
+ await expect.poll(()=>calls).toBe(1);
+ await expect(page.locator("#cloudConsent")).not.toBeChecked();
+ await expect(page.locator("#view-tts .voice-status")).toContainText("Brauzer ovozi");
+});
