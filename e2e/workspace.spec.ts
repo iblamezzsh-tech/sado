@@ -236,3 +236,22 @@ test("welcome typography choreography settles without changing layout or replayi
  expect(Math.abs(before!.y-after!.y)).toBeLessThan(1);
  await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();
 });
+
+test("luminous convergence canvas renders and keeps the welcome accessible",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1440,900],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  const canvas=page.locator(".signal-sculpture");await expect(canvas).toHaveAttribute("data-ready","true");
+  await expect(canvas).toHaveCSS("pointer-events","none");await expect(canvas).toHaveAttribute("aria-hidden","true");
+  const pixels=await canvas.evaluate(el=>{const c=el as HTMLCanvasElement;const data=c.getContext("2d")!.getImageData(0,0,c.width,c.height).data;let nonzero=0;for(let i=3;i<data.length;i+=16)if(data[i]>0)nonzero++;return nonzero});
+  expect(pixels).toBeGreaterThan(100);
+  await expect(page.locator("#intro")).toHaveAttribute("data-reveal","settled");
+  await page.screenshot({path:testInfo.outputPath("welcome-convergence-"+width+".png")});
+  await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+  const frame=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
+  await page.waitForTimeout(100);const before=await frame();await page.waitForTimeout(180);expect(await frame()).toBe(before);
+  await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();
+  await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();
+  await page.evaluate(()=>localStorage.removeItem("sado.welcome.motion"));
+ }
+});

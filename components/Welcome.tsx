@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import type {CSSProperties} from "react";
 import "@fontsource-variable/manrope";
 import "./welcome.css";
+import SignalSculpture from "./SignalSculpture";
 
 const count=33;
 const bars=Array.from({length:count},(_,i)=>{
@@ -76,13 +77,14 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
      </g>
     </svg>
    </div>
+   <SignalSculpture paused={still}/>
    <div className="resonance-vignette"/>
    <div className="resonance-horizon"/>
    <div className="resonance-seed"/>
   </div>
   <div className="sado-content">
    <div className="intro-center">
-    <h1 id="welcome-title" className="intro-logo" aria-label="Sado AI"><span className="wordmark-sado">Sado</span><span className="ai"><span className="ltr">A</span><span className="ltr">I</span></span></h1>
+    <h1 id="welcome-title" className="intro-logo" aria-label="Sado AI"><span className="wordmark-sado" data-wordmark="Sado">Sado</span><span className="ai"><span className="ltr">A</span><span className="ltr">I</span></span></h1>
     <WelcomeCopy/>
     <div className="eq" aria-hidden="true">{bars.map((b,i)=><i key={i} style={{"--h":b.height+"px","--phase":b.phase+"s"} as CSSProperties}/>)}</div>
    </div>

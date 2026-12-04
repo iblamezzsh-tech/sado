@@ -124,6 +124,30 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 @keyframes hero-accent-ink{0%{text-shadow:none}42%{text-shadow:0 0 14px #8ce2df60}100%{text-shadow:none}}
 @media(max-width:600px){@keyframes hero-wordmark-in{0%{opacity:0;clip-path:inset(100% -12% -12% -12%);transform:translateY(10px) scale(.99);filter:blur(3px)}52%{opacity:1;filter:blur(1px)}100%{opacity:1;clip-path:inset(-18% -12% -18% -12%);transform:none;filter:blur(0)}}}
 @media(prefers-reduced-motion:reduce){#intro .copy-word,#intro .wordmark-sado,#intro .intro-logo .ai,#intro .intro-logo .ai .ltr{opacity:1;filter:none;transform:none;translate:none}}
+
+/* 02C — Luminous convergence. The artwork is one living, projected fibre field. */
+#intro .signal-sculpture{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;opacity:.94}
+#intro .sado-backdrop:has(.signal-sculpture[data-ready="true"]) .ribbon-depth{opacity:.13}
+#intro .resonance-field{background:radial-gradient(ellipse at 13% 32%,#17477f82,transparent 46%),radial-gradient(ellipse at 88% 65%,#176e6572,transparent 43%),radial-gradient(ellipse at 50% 42%,#1b344e73,transparent 48%)}
+#intro .resonance-vignette{background:radial-gradient(ellipse at 50% 46%,#050b16ef 0%,#050b16c9 21%,#050b1664 35%,transparent 56%),radial-gradient(ellipse at center,transparent 54%,#0207119c 100%)}
+#intro .resonance-grain{opacity:.095}
+#intro .intro-logo{font-weight:800;letter-spacing:-.072em;text-shadow:0 1px 0 #fff2,0 16px 50px #0007}
+#intro .wordmark-sado{position:relative}
+#intro .wordmark-sado::after{content:attr(data-wordmark);position:absolute;inset:0;pointer-events:none;color:transparent;-webkit-text-stroke:1px #b4ddff90;opacity:0}
+#intro:not(.leaving)[data-reveal="enter"][data-motion="playing"] .wordmark-sado::after{animation:convergence-outline 1050ms var(--sado-ease) both}
+@keyframes convergence-outline{0%{opacity:.7;clip-path:inset(0 100% 0 0);transform:translateY(3px)}45%{opacity:.75;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 0);transform:none}}
+#intro:not(.leaving)[data-reveal="enter"][data-motion="playing"] .wordmark-sado,
+#intro:not(.leaving)[data-reveal="enter"][data-motion="playing"] .intro-logo .ai{animation-name:convergence-type}
+@keyframes convergence-type{0%{opacity:0;clip-path:inset(0 100% 0 -8%);transform:translateX(-14px) scale(.97);filter:blur(11px)}32%{opacity:.8;filter:blur(3px)}72%{opacity:1;clip-path:inset(-20% -12% -20% -12%);filter:blur(0)}100%{opacity:1;clip-path:inset(-20%);transform:none;filter:none}}
+#intro .copy-accent{position:relative}
+#intro:not(.leaving)[data-motion="playing"] .copy-accent .copy-word{color:#d4fff8;text-shadow:0 0 16px #77dcd52b}
+#intro .eq::after{content:"";position:absolute;left:-9%;right:-9%;top:50%;height:1px;background:linear-gradient(90deg,transparent,#6ebde74a 24%,#c0f6f16e 50%,#65cccb4a 76%,transparent);pointer-events:none}
+#intro .eq i{position:relative;z-index:1;box-shadow:0 0 7px #75cfe52c}
+#intro .intro-start{border:1px solid #b6d8ffb0;background:linear-gradient(145deg,#5497f3,#275cc8 72%);box-shadow:inset 0 1px 0 #ffffff99,0 0 0 4px #6a9de916,0 10px 32px #143a7880,0 2px 8px #0006}
+#intro:not(.leaving)[data-reveal="enter"][data-motion="playing"] .sado-backdrop{animation:convergence-scene 1050ms var(--sado-ease) both}
+@keyframes convergence-scene{from{opacity:.15;scale:1.07}to{opacity:1;scale:1}}
+@media(max-width:600px){#intro .signal-sculpture{opacity:.82}#intro .resonance-vignette{background:radial-gradient(ellipse at 50% 46%,#050b16eb 0%,#050b16bb 27%,#050b1666 46%,transparent 75%)}#intro .intro-logo{letter-spacing:-.065em}}
+@media(prefers-contrast:more){#intro .signal-sculpture{opacity:.45}#intro .copy-accent .copy-word{color:var(--sado-ink);text-shadow:none}}
 /* Resonant handoff — shared wordmark, broad wave and the real context cards. */
 .sado-entry-signal{position:fixed;inset:0;width:100%;height:100%;z-index:210;pointer-events:none;contain:strict;transform:none;object-fit:fill;display:block}
 .sado-brand-flight{position:fixed;z-index:211;pointer-events:none;display:flex;align-items:center;justify-content:center;transform-origin:center;color:#f7faff;white-space:nowrap;text-shadow:0 8px 40px #9fcbff30}
