@@ -20,3 +20,6 @@ All landmark inference now runs in a cancellable dedicated classic Web Worker wi
 
 ### Multi-model tracking revision
 Default full mode uses independent Hand, Face and Pose Lite models in a CPU-first worker, GPU fallback. Staggered hand/face/hand/pose schedule, 480px input (360px under load), no automatic hands-only fallback, dot-only overlay, per-part result expiry and fresh-hand-only recognition votes. Manual hands-only remains. Real FPS and face/body visibility require device verification. No validated sign translation.
+
+### Sequence Recognition Lab
+A local, example-based dynamic time warping recognizer for personal gestures, not a pretrained Uzbek Sign Language model. Record three clips, train, then read a new explicitly bounded clip and confirm the result. Temporal, two-hand, body-relative and facial features; timestamp-aware resampling, quality checks, competing-class rejection and bounded worker analysis. Session-only by default; optional local storage contains derived coordinate features, not video, with deletion controls. No cloud processing. Synthetic regression tests are not real signer accuracy measurements.

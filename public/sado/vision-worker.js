@@ -4,7 +4,7 @@ const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const base="https://storage.googleapis.com/mediapipe-models/";
 const paths={hands:"hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",face:"face_landmarker/face_landmarker/float16/1/face_landmarker.task",pose:"pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"};
 const tasks={},cache={hands:[],face:[],pose:[]},seen={hands:0,face:0,pose:0};
-let schedule=[],index=0,busy=false,last=-1;
+let schedule=[],index=0,busy=false,last=-1,handedness=[];
 const normalize=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&Number.isFinite(p?.z))?a.map(p=>({x:p.x,y:p.y,z:p.z,visibility:Number.isFinite(p.visibility)?p.visibility:1})):[];
 self.onmessage=async({data:m})=>{
  if(m.type==="init"){
@@ -28,9 +28,10 @@ self.onmessage=async({data:m})=>{
   const start=performance.now(),kind=schedule[index++%schedule.length],task=tasks[kind];last=Math.max(m.time,last+.01);
   const r=task.detectForVideo(image,last);
   cache[kind]=kind==="hands"?(r.landmarks||[]).map(a=>normalize(a,21)).filter(a=>a.length):normalize(kind==="face"?r.faceLandmarks?.[0]:r.landmarks?.[0],kind==="face"?478:33);
+  if(kind==="hands")handedness=(r.handedness||r.handednesses||[]).map(a=>a?.[0]?.categoryName||"");
   seen[kind]=performance.now();
   const now=performance.now(),fresh=k=>now-seen[k]<2400?cache[k]:[];
-  self.postMessage({type:"result",id:m.id,result:{multiHandLandmarks:fresh("hands"),faceLandmarks:fresh("face"),poseLandmarks:fresh("pose"),updated:kind},elapsed:now-start});
+  self.postMessage({type:"result",id:m.id,result:{multiHandLandmarks:fresh("hands"),faceLandmarks:fresh("face"),poseLandmarks:fresh("pose"),handedness,faceAge:now-seen.face,poseAge:now-seen.pose,updated:kind},elapsed:now-start});
  }catch(e){self.postMessage({type:"error",id:m.id,message:String(e?.message||e)})}
  finally{image?.close();busy=false}
 };

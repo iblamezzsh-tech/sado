@@ -233,7 +233,7 @@
     function acceptCandidate() {
         if (!pendingGesture) return;
         const word=pendingGesture, from=byId("acceptGesture").getBoundingClientRect();
-        setCandidate(""); addWordFromCamera(word); setBadge("", "Tasdiqlandi: " + word);
+        setCandidate(""); window.SadoSequenceStudio?.accepted(); addWordFromCamera(word); setBadge("", "Tasdiqlandi: " + word);
         if(window.matchMedia("(prefers-reduced-motion: reduce)").matches || byId("intro").dataset.motion==="paused")return;
         const target=byId("wordsBuffer").querySelector(".token-pill:last-of-type");
         if(!target||!target.animate)return;
@@ -413,6 +413,7 @@
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
+        window.SadoSequenceStudio?.stop();
         visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
         latestHands=[];latestFace=[];latestPose=[];frameSequence=0;
@@ -451,6 +452,7 @@
                 if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length)smoothedHands=[];}
                 latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];overlayDirty=true;
                 updateVisionStatus(model.name);
+                if(window.SadoSequenceStudio?.feed(results,(videoElement.videoWidth||640)/(videoElement.videoHeight||480))||window.SadoSequenceStudio?.active())return;
                 if (isVisionBusy||results.updated!=="hands") return;
                 if (guided) { guidedTick(latestHands); return; }
 
@@ -3411,4 +3413,7 @@ Javobni FAQAT JSON formatida qaytar:
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
 
 
+    window.sadoSequenceCameraReady=()=>!!currentStream&&handsReady&&!visionLoading&&!visionFailure&&!guided&&!isVisionBusy;
+    window.sadoSequenceCandidate=word=>{setCandidate(word);if(word)setBadge("","O‘rgatilgan ishora: "+word+" — tekshiring va tasdiqlang")};
+    window.SadoSequenceStudio?.init();
     window.sadoWorkspaceReady = true;
