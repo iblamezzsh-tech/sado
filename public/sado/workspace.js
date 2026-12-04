@@ -2907,52 +2907,19 @@ Javobni FAQAT JSON formatida qaytar:
 
     // ---- kirish ekrani ----
     // Kirish ekrani effektlari: ovoz chiziqlari, yulduzchalar va sichqoncha/barmoq ortidan siljish
-    function initIntroFx() {
-        const intro = byId("intro");
-        const eq = intro.querySelector(".eq"), dots = intro.querySelector(".dots");
-        for (let i = 0; i < 32; i++) {
-            const b = document.createElement("i");
-            b.style.setProperty("--i", i);
-            b.style.setProperty("--d", (0.8 + ((i * 37) % 9) * 0.11).toFixed(2) + "s");
-            eq.appendChild(b);
-        }
-        for (let i = 0; i < 28; i++) {
-            const d = document.createElement("b");
-            d.style.left = ((i * 53) % 100) + "%";
-            d.style.top = (40 + ((i * 29) % 60)) + "%";
-            d.style.setProperty("--s", (2 + (i % 4)) + "px");
-            d.style.setProperty("--t", (7 + (i % 7)) + "s");
-            d.style.setProperty("--w", (-(i % 9) * 0.9).toFixed(1) + "s");
-            dots.appendChild(d);
-        }
-        let raf = 0, nx = 0, ny = 0;
-        const move = (x, y) => {
-            nx = (x / window.innerWidth) * 2 - 1;
-            ny = (y / window.innerHeight) * 2 - 1;
-            if (raf) return;
-            raf = requestAnimationFrame(() => {
-                raf = 0;
-                intro.style.setProperty("--mx", nx.toFixed(3));
-                intro.style.setProperty("--my", ny.toFixed(3));
-            });
-        };
-        intro.addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
-        intro.addEventListener("pointerleave", () => move(window.innerWidth / 2, window.innerHeight / 2));
-    }
-    initIntroFx();
-
-    function startApp() {
+    // Welcome is rendered by React; the legacy runtime owns the existing workspace only.
+    function startApp(mode = "main") {
         if (appStarted) return;
         appStarted = true;
         const intro = byId("intro");
-        const r = byId("startBtn").getBoundingClientRect();
-        intro.style.setProperty("--bx", (r.left + r.width / 2) + "px");     // to‘lqin tugma markazidan boshlanadi
-        intro.style.setProperty("--by", (r.top + r.height / 2) + "px");
+        const shell = document.querySelector(".app-shell");
         intro.classList.add("leaving");
+        intro.inert = true;
         document.body.classList.add("app-on");
         try { const c = getAudioCtx(); if (c.state === "suspended") c.resume(); } catch (_) {}
-        setTimeout(openAudienceModal, 280);               // sal kattalashib bo‘lgach auditoriya tanlash chiqadi
-        setTimeout(() => { intro.hidden = true; }, 650);
+        if (["tts","stt"].includes(mode)) showView(mode);
+        const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260;
+        setTimeout(() => { intro.hidden = true; openAudienceModal(); }, duration);
     }
 
     // auditoriya tanlangach: asosiy bo‘limda kamera yoqiladi
@@ -3046,4 +3013,4 @@ Javobni FAQAT JSON formatida qaytar:
     byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
     window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
-    byId("startBtn")?.focus();
+

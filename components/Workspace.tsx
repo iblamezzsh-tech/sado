@@ -1,7 +1,12 @@
 "use client";
 import {useEffect,useState} from "react";
 import {markup} from "../features/legacy/markup";
-const sources=["https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js","https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js","/sado/workspace.js","/sado/motion.js"];
+import Welcome from "./Welcome";
+const workspaceMarkup={__html:markup};
+declare global {interface Window {startApp?:(mode?:string)=>void;resetHands?:()=>void;}}
 let boot:Promise<void>|undefined;
-function load(src:string){return new Promise<void>((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.async=false;tag.onload=()=>resolve();tag.onerror=()=>reject(new Error(src));document.body.appendChild(tag);});}
-export default function Workspace(){const [error,setError]=useState(false);useEffect(()=>{if(!boot)boot=(async()=>{for(const src of sources){try{await load(src)}catch(e){if(src.startsWith("/"))throw e;}}})();boot.catch(()=>setError(true));},[]);return <><noscript>Ilova ishlashi uchun JavaScript kerak.</noscript>{error&&<p role="alert">Ilova yuklanmadi. Sahifani yangilang.</p>}<div className="legacy-root" dangerouslySetInnerHTML={{__html:markup}}/></>}
+function load(src:string,timeout=10000){return new Promise<void>((resolve,reject)=>{const tag=document.createElement("script");tag.src=src;tag.async=false;const timer=window.setTimeout(()=>{tag.remove();reject(new Error(src));},timeout);tag.onload=()=>{clearTimeout(timer);resolve()};tag.onerror=()=>{clearTimeout(timer);tag.remove();reject(new Error(src))};document.body.appendChild(tag);});}
+export default function Workspace(){const [status,setStatus]=useState<"loading"|"ready"|"error">("loading");
+useEffect(()=>{let active=true;if(!boot)boot=load("/sado/workspace.js");boot.then(()=>{if(active)setStatus("ready");}).catch(()=>{if(active)setStatus("error");});return()=>{active=false}},[]);
+useEffect(()=>{if(status!=="ready")return;void load("https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js",20000).then(()=>window.resetHands?.()).catch(()=>{});void load("/sado/motion.js").catch(()=>{});},[status]);
+return <><Welcome status={status} onStart={mode=>window.startApp?.(mode)}/><div className="legacy-root" dangerouslySetInnerHTML={workspaceMarkup}/><noscript>Ilova ishlashi uchun JavaScript kerak.</noscript></>}
