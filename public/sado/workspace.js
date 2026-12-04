@@ -461,6 +461,7 @@
                 latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];overlayDirty=true;
                 updateVisionStatus(model.name);
                 if(window.SadoUzSLR?.active()&&(window.SadoSequenceStudio?.active()||guided||isVisionBusy))window.SadoUzSLR.stop("Mahalliy tahlil boshlandi; UzSLR uzildi.");
+                if(!guided&&!isVisionBusy&&!window.SadoSequenceStudio?.active())window.SadoUzSLR?.ensure();
                 if(window.SadoUzSLR?.feed(results))return;
                 if(window.SadoSequenceStudio?.feed(results,(videoElement.videoWidth||640)/(videoElement.videoHeight||480))||window.SadoSequenceStudio?.active())return;
                 if (isVisionBusy||results.updated!=="hands") return;
@@ -583,7 +584,7 @@
                 await model.send({image:videoElement,maxEdge:inferenceEdge});
                 if(generation!==visionEpoch||seq!==frameSequence)return;
                 const elapsed=performance.now()-started;
-                frameDelay=Math.max(65,Math.min(450,frameDelay*.75+elapsed*1.25*.25));
+                frameDelay=Math.max(45,Math.min(450,frameDelay*.65+elapsed*1.10*.35));
                 if(elapsed>180){slowFrames++;if(slowFrames>=3)inferenceEdge=360;}else{slowFrames=Math.max(0,slowFrames-1);if(slowFrames===0&&elapsed<85)inferenceEdge=480;}
                 nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
             }catch(error){
