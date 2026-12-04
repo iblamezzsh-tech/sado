@@ -128,12 +128,21 @@
         modal.classList.remove('sado-arrived', 'sado-arriving', 'sado-arriving-active');
         modal.inert = false;
         modal.classList.remove('hidden');
-        modal.querySelector('button').focus();
+        modal.scrollTop=0;
+        modal.querySelectorAll(".audience-option").forEach(card=>{
+            const current=card.dataset.audience===currentAudienceKey;
+            if(current)card.setAttribute("aria-current","true");else card.removeAttribute("aria-current");
+        });
+        const selected=modal.querySelector('.audience-option[aria-current="true"]');
+        (selected||modal.querySelector('button')).focus({preventScroll:true});
     }
 
     function selectAudienceCore(key, deferEntry = false) {
         if (!AUDIENCE_PROFILES[key]) return;
         currentAudienceKey = key;
+        byId("audienceModal").querySelectorAll(".audience-option").forEach(card=>{
+            if(card.dataset.audience===key)card.setAttribute("aria-current","true");else card.removeAttribute("aria-current");
+        });
         const prof = AUDIENCE_PROFILES[key];
 
         document.getElementById('audienceModal').classList.add('hidden');
@@ -3035,12 +3044,21 @@ Javobni FAQAT JSON formatida qaytar:
                     const target=byId("commandContext").querySelector("svg:first-child").getBoundingClientRect();
                     if(!chip.width||!target.width){finish();return;}
                     const sx=iconSource.left+iconSource.width/2,sy=iconSource.top+iconSource.height/2,ex=target.left+target.width/2,ey=target.top+target.height/2;
-                    const bend=Math.max(25,Math.min(140,Math.abs(sy-ey)*.22));
-                    routePath.setAttribute("d","M"+sx+" "+sy+" C"+sx+" "+(sy-bend)+" "+ex+" "+(ey+bend)+" "+ex+" "+ey);
-                    play(routePath,[{strokeDashoffset:100,opacity:0},{strokeDashoffset:72,opacity:.7,offset:.28},{strokeDashoffset:0,opacity:0}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
+                    const bend=Math.max(20,Math.min(110,Math.abs(sy-ey)*.24));
+                    const c1x=sx+(ex-sx)*.12,c1y=sy-bend,c2x=ex-(ex-sx)*.10,c2y=ey+bend;
+                    routePath.setAttribute("d","M"+sx+" "+sy+" C"+c1x+" "+c1y+" "+c2x+" "+c2y+" "+ex+" "+ey);
+                    play(routePath,[{strokeDashoffset:100,opacity:0},{strokeDashoffset:86,opacity:.65,offset:.20},{strokeDashoffset:18,opacity:.42,offset:.82},{strokeDashoffset:0,opacity:0}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
                     const morph=(from,to)=>"translate("+(to.left+to.width/2-from.left-from.width/2)+"px,"+(to.top+to.height/2-from.top-from.height/2)+"px) scale("+to.width/from.width+","+to.height/from.height+")";
                     play(plate,[{opacity:1,transform:"scale(1.025)",borderRadius:"22px"},{opacity:.95,transform:morph(source,chip),borderRadius:"30px",offset:.8},{opacity:0,transform:morph(source,chip),borderRadius:"30px"}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
-                    play(icon,[{opacity:1,transform:"scale(1.06)"},{opacity:1,transform:morph(iconSource,target),offset:.8},{opacity:0,transform:morph(iconSource,target)}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
+                    const flight=Array.from({length:25},(_,i)=>{
+                        const t=i/24,u=1-t;
+                        const x=u*u*u*sx+3*u*u*t*c1x+3*u*t*t*c2x+t*t*t*ex;
+                        const y=u*u*u*sy+3*u*u*t*c1y+3*u*t*t*c2y+t*t*t*ey;
+                        const scaleX=1.06+(target.width/iconSource.width-1.06)*t;
+                        const scaleY=1.06+(target.height/iconSource.height-1.06)*t;
+                        return {offset:t,opacity:t<.82?1:Math.max(0,(1-t)/.18),transform:"translate("+(x-sx)+"px,"+(y-sy)+"px) scale("+scaleX+","+scaleY+")"};
+                    });
+                    play(icon,flight,{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
                     play(veil,[{opacity:1},{opacity:.22,offset:.55},{opacity:0}],{duration:730,easing:"ease-out",fill:"both"});
                     // The real context control becomes visible under the arriving illustration.
                     const chipIcon=byId("commandContext").querySelector("svg:first-child");

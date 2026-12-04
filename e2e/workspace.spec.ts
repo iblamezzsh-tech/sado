@@ -410,3 +410,28 @@ test("environment portraits preserve readable content and respect motion prefere
   await expect(modal.locator(".audience-option")).toHaveCount(4);
  }
 });
+
+test("environment portraits keep art and copy separate and restore current context on re-entry",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const width of [1440,1024,768,600,390,320]){
+  await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();
+  const modal=page.locator("#audienceModal");
+  for(const card of await modal.locator(".audience-option").all()){
+   const text=await card.locator(".aud-info").boundingBox(),art=await card.locator(".context-art").boundingBox(),bounds=await card.boundingBox();
+   if(!text||!art||!bounds)throw Error("missing geometry");
+   expect(text.x+text.width<=art.x+1||art.y+art.height<=text.y+1).toBeTruthy();
+   expect(text.x+text.width<=bounds.x+bounds.width+1).toBeTruthy();
+  }
+  await page.screenshot({path:testInfo.outputPath("environment-final-"+width+".png")});
+  await modal.locator('[data-audience="hospital"]').click();
+  await page.locator("#commandContext").click();
+  const current=modal.locator('[data-audience="hospital"]');
+  await expect(current).toHaveAttribute("aria-current","true");
+  await expect(current.locator(".context-current-mark")).toBeVisible();
+  await expect(current).toBeFocused();
+  await expect(modal.locator('.audience-option[aria-current="true"]')).toHaveCount(1);
+  await modal.locator('[data-audience="teaching"]').click();
+  await expect(page.locator("#commandContextLabel")).toHaveText("Ta’lim");
+ }
+});

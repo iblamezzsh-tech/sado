@@ -472,3 +472,79 @@ body:has(#audienceModal.sado-context:not(.hidden)){overflow:hidden;overscroll-be
 @media(prefers-reduced-motion:reduce){#audienceModal .environment-signal{animation:none!important;stroke-dashoffset:0}#audienceModal .environment-visual{translate:none;transition:none}}
 @media(prefers-contrast:more){#audienceModal .environment-visual{opacity:.18}#audienceModal.sado-context .audience-option{border-color:var(--sado-control-line)}}
 @media(forced-colors:active){#audienceModal .environment-visual{display:none}}
+
+/* 04 FINAL / Signal portraits. Composition, not extra decoration.
+   A separate art band leaves every word unobstructed; mobile uses an art column. */
+#audienceModal.sado-context .context-layout{
+ grid-template-columns:minmax(0,.83fr) minmax(0,1.62fr);
+ gap:clamp(30px,4vw,64px);align-items:center
+}
+#audienceModal.sado-context .audience-grid{gap:clamp(12px,1.4vw,20px);align-items:stretch}
+#audienceModal.sado-context .audience-option{
+ display:grid;grid-template-columns:minmax(0,1fr) 34px;grid-template-rows:minmax(66px,1fr) auto;
+ align-content:stretch;align-items:end!important;column-gap:10px;row-gap:12px;
+ min-height:clamp(222px,28vh,260px)!important;padding:clamp(18px,1.6vw,24px)!important;
+ background:radial-gradient(ellipse at 83% 6%,var(--context-glow),transparent 56%),
+ linear-gradient(160deg,var(--env-fill) 0%,#0c1725 65%,#0a1420 100%);
+ border-color:color-mix(in srgb,var(--context-accent) 28%,#344657);
+ box-shadow:0 8px 24px #0003,inset 0 1px 0 #ffffff14;
+}
+#audienceModal .environment-visual{height:56%;opacity:.66;mask-image:linear-gradient(180deg,#000 0%,#000 46%,transparent 100%)}
+#audienceModal .environment-structure{stroke-opacity:.66}
+#audienceModal .environment-signal{stroke-width:1.35;stroke-dasharray:6 94;animation-duration:8.5s}
+#audienceModal .environment-echo{stroke-opacity:.38;animation-direction:reverse;animation-delay:-4s!important}
+#audienceModal .context-art{
+ position:relative;grid-column:1/-1;grid-row:1;justify-self:end;align-self:start;
+ width:82px;height:82px;top:auto;right:auto;margin:-7px -4px 0 0;
+ color:var(--context-accent);filter:drop-shadow(0 3px 12px #0006);
+}
+#audienceModal .aud-info{grid-column:1;grid-row:2;align-self:end;padding:0;width:auto}
+#audienceModal.sado-context .aud-info strong{font-size:clamp(19px,1.6vw,24px)!important;line-height:1.27!important;overflow-wrap:normal;word-break:normal}
+#audienceModal .aud-info small{font-size:clamp(15px,1.15vw,17px);line-height:1.53;overflow-wrap:normal;word-break:normal}
+#audienceModal .context-arrow{position:relative;grid-column:2;grid-row:2;align-self:end;justify-self:end;right:auto;bottom:auto}
+#audienceModal .context-current-mark{
+ display:none;position:absolute;left:18px;top:18px;z-index:2;
+ font-size:12px;line-height:1.3;font-weight:680;color:var(--context-accent);
+ padding:5px 9px;border:1px solid color-mix(in srgb,var(--context-accent) 40%,transparent);
+ background:#0c1828;border-radius:8px;white-space:nowrap
+}
+#audienceModal .audience-option[aria-current="true"] .context-current-mark{display:block}
+#audienceModal.sado-context .audience-option[aria-current="true"]{border-color:color-mix(in srgb,var(--context-accent) 74%,#26394b)}
+@media(hover:hover) and (pointer:fine){
+ #audienceModal.sado-context[data-hover-ready="true"] .audience-option:hover .environment-visual{opacity:.95;translate:0 2px}
+ #audienceModal.sado-context[data-hover-ready="true"] .audience-option:hover .context-art{transform:translate(-2px,2px) scale(1.035)}
+}
+@media(max-width:1050px) and (min-width:851px){
+ #audienceModal.sado-context .context-layout{grid-template-columns:minmax(0,.72fr) minmax(0,1.65fr);gap:25px}
+ #audienceModal.sado-context .audience-option{grid-template-columns:minmax(0,1fr) 28px;column-gap:6px;padding:16px!important}
+ #audienceModal .context-art{width:68px;height:68px}
+ #audienceModal .context-arrow{width:28px;height:28px}
+}
+@media(max-width:850px){
+ #audienceModal.sado-context .context-layout{grid-template-columns:1fr;gap:22px}
+ #audienceModal.sado-context .audience-option{min-height:210px!important}
+}
+@media(max-width:600px){
+ #audienceModal.sado-context .audience-grid{grid-template-columns:1fr;gap:11px}
+ #audienceModal.sado-context .audience-option{
+ grid-template-columns:minmax(0,1fr) 66px;grid-template-rows:1fr auto;column-gap:10px;row-gap:4px;
+ min-height:132px!important;padding:16px!important;align-items:center!important
+ }
+ #audienceModal .aud-info{grid-column:1;grid-row:1/-1;align-self:center}
+ #audienceModal .context-art{grid-column:2;grid-row:1;width:62px;height:62px;margin:0;align-self:center;justify-self:center}
+ #audienceModal .context-arrow{grid-column:2;grid-row:2;width:27px;height:27px}
+ #audienceModal .environment-visual{inset:0 0 0 auto;width:38%;height:100%;opacity:.42;mask-image:linear-gradient(90deg,transparent,#000 85%)}
+ #audienceModal .audience-option[aria-current="true"] .context-current-mark{position:relative;grid-column:1;grid-row:1;align-self:start;justify-self:start;left:auto;top:auto;margin-bottom:6px}
+ #audienceModal .audience-option[aria-current="true"] .aud-info{grid-row:2;align-self:start}
+ #audienceModal .audience-option[aria-current="true"] .context-art{grid-row:1/-1}
+ #audienceModal .audience-option[aria-current="true"] .context-arrow{align-self:end}
+}
+@media(max-height:550px) and (min-width:851px){
+ #audienceModal.sado-context .audience-option{min-height:188px!important;grid-template-rows:minmax(44px,1fr) auto;row-gap:7px;padding:14px!important}
+ #audienceModal .context-art{width:56px;height:56px}
+}
+#audienceModal[data-context-motion="paused"] .audience-option,
+#audienceModal[data-context-motion="paused"] .context-art,
+#audienceModal[data-context-motion="paused"] .context-arrow{transition:none!important;transform:none!important}
+@media(prefers-contrast:more){#audienceModal .environment-visual{opacity:.2}#audienceModal.sado-context .audience-option{border-color:var(--sado-control-line)}}
+@media(forced-colors:active){#audienceModal .context-current-mark{color:CanvasText;border-color:CanvasText;background:Canvas}#audienceModal .audience-option[aria-current="true"]{border:2px solid Highlight}}
