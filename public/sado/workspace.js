@@ -187,11 +187,13 @@
         if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")).includes(normalize(q)));
         byId("signSearchEmpty").hidden=items.length>0;
         document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
+        byId("atlasReaderTitle").textContent="Ishorani tanlang";
+        byId("atlasReaderDesc").textContent="Kartani ochib, qo‘l harakatining tavsifini o‘qing.";
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
                 <div class="ref-emoji" aria-hidden="true"><span>${String(idx+1).padStart(2,"0")}</span></div>
                 <div class="ref-text">
-                    <strong>${escHtml(item.word)}</strong>
+                    <button type="button" class="atlas-open" aria-pressed="false"><strong>${escHtml(item.word)}</strong><span aria-hidden="true">↗</span></button>
                     <span>${escHtml(item.desc || item.handRule || "")}</span>
                     
                     ${item.custom ? `<button type="button" class="ref-del" data-del="${escHtml(item.word)}">O‘chirish</button>` : ''}
@@ -201,6 +203,15 @@
     }
 
     document.getElementById("signSearch").addEventListener("input",renderSignGuide);
+    byId("signGuideList").addEventListener("click",e=>{
+        const b=e.target.closest(".atlas-open");if(!b)return;
+        const card=b.closest(".ref-card");
+        byId("signGuideList").querySelectorAll(".atlas-open").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+        byId("atlasReaderTitle").textContent=b.querySelector("strong").textContent;
+        const desc=card.querySelector(".ref-text > span");
+        byId("atlasReaderDesc").textContent=desc?.textContent||"Qo‘shimcha tavsif mavjud emas.";
+        byId("atlasReader").classList.add("has-selection");
+    });
     const videoElement = document.getElementById('input_video');
     const canvasElement = document.getElementById('output_canvas');
     const canvasCtx = canvasElement.getContext('2d');
@@ -552,6 +563,10 @@
 
     async function initCamera() {
         const request = ++cameraRequest;
+        const stage=document.querySelector(".studio-camera");
+        stage.dataset.cameraState="opening";
+        byId("studioCameraState").textContent="Kamera ochilmoqda";
+        byId("studioCameraHint").textContent="Kameraga ruxsat bering";
         byId("cameraFallback").hidden = true;
         if (currentStream) {
             currentStream.getTracks().forEach(t => t.stop());
@@ -579,10 +594,15 @@
         }
         if (!stream) {
             byId("cameraFallback").hidden = false;
+            stage.dataset.cameraState="blocked";
+            byId("studioCameraState").textContent="Kamera ochilmadi";
+            byId("studioCameraHint").textContent="Ruxsatni tekshiring yoki matn orqali davom eting";
             setBadge("⚠️", "Kamera ochilmadi — brauzer ruxsatini tekshiring");
             return;
         }
         currentStream = stream;
+        stage.dataset.cameraState="active";
+        byId("studioCameraState").textContent="Kamera faol";
         videoElement.srcObject = stream;
         try { await videoElement.play(); } catch (_) {}
         if (request !== cameraRequest) return;
@@ -1714,6 +1734,8 @@ Javobni FAQAT JSON formatida qaytar:
 
     function setMicState(state) {
         micState = state;
+        byId("view-stt").dataset.micState=state;
+        byId("studioMicState").textContent=({idle:"Mikrofon o‘chiq",opening:"Mikrofon ochilmoqda",rec:"Nutq yozilmoqda",busy:"Nutq qayta ishlanmoqda"})[state] || "Mikrofon";
         const btn = byId("micBtn");
         const meter = byId("micMeter");
         if (!btn || !meter) return;
@@ -1911,6 +1933,9 @@ Javobni FAQAT JSON formatida qaytar:
         const btn = byId("micBtn");
         btn.textContent = "Eshitilmoqda… (to‘xtatish)";
         btn.classList.add("recording");
+        byId("view-stt").dataset.micState="opening";
+        byId("studioMicState").textContent="Mikrofon ochilmoqda";
+        recognition.onstart=()=>{byId("view-stt").dataset.micState="rec";byId("studioMicState").textContent="Tinglanmoqda";};
 
         recognition.onresult = (event) => {
             let finalText = "", interim = "";
@@ -2332,6 +2357,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function renderWordsBuffer() {
+        byId("studioSignCount").textContent=collectedWords.length+" ta";
         if (!collectedWords.length) {
             selectedWordIdx = -1;
             renderedWordCount = 0;
@@ -2921,6 +2947,10 @@ Javobni FAQAT JSON formatida qaytar:
         if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
         videoElement.srcObject = null;
         document.querySelector(".camera-stage")?.classList.remove("live", "has-hand");
+        document.querySelector(".studio-camera").dataset.cameraState="paused";
+        byId("studioCameraState").textContent="Kamera o‘chiq";
+        byId("studioCameraHint").textContent="Kamerani yoqib davom eting";
+        byId("cameraFallback").hidden=false;
         isSendingFrame = false;
         latestHands = [];
         resetGestureState();
@@ -3302,7 +3332,9 @@ Javobni FAQAT JSON formatida qaytar:
 
     function usePhrase(text) {
         const ta = byId("ttsInput");
-        ta.value = text;
+        const sep=ta.value.trim()?" ":"";
+        if(ta.value.length+sep.length+text.length>TTS_MAX){ta.focus();return;}
+        ta.value += sep+text;
         updateTtsCount();
         ta.focus();
     }
@@ -3323,8 +3355,9 @@ Javobni FAQAT JSON formatida qaytar:
     let speakingOffTimer = 0;
     function setSpeaking(on, autoOffMs = 0) {
         document.body.classList.toggle("speaking", !!on);
+        byId("voicePlaybackLabel").textContent=on?"Ovoz chiqarilmoqda":"O‘qish boshlanmagan";
         clearTimeout(speakingOffTimer);
-        if (on && autoOffMs) speakingOffTimer = setTimeout(() => document.body.classList.remove("speaking"), autoOffMs);
+        if (on && autoOffMs) speakingOffTimer = setTimeout(() => setSpeaking(false), autoOffMs);
     }
 
     // klassni olib, qayta qo‘yadi: animatsiya yana boshdan ishlaydi

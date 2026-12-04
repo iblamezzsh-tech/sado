@@ -184,3 +184,13 @@ test("Human Resonance workspace preserves controls, state and search across all 
   await go("tts");await expect(page.locator("#ttsInput")).toHaveValue("Salom, suhbat sinovi");
  }
 });
+
+test("studio edition exposes real camera fallback and does not replace drafted text when adding phrases",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
+ await expect(page.locator("#studioCameraState")).toHaveText("Kamera ochilmadi");await expect(page.locator("#cameraFallback")).toBeVisible();
+ await page.locator("#cameraFallback").click();await page.locator("#ttsInput").fill("Salom");await page.locator('#phraseChips [data-phrase="Rahmat!"]').click();await expect(page.locator("#ttsInput")).toHaveValue("Salom Rahmat!");
+ await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="library"]').click();
+ await page.locator("#tabAll").click();const first=page.locator(".atlas-open").first();const word=await first.locator("strong").textContent();await first.click();await expect(page.locator("#atlasReaderTitle")).toHaveText(word!);
+});
