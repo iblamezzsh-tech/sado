@@ -82,6 +82,12 @@
   --sado-hero-muted: #c2cede;
   --sado-hero-blue: #478beb;
   --sado-hero-blue-deep: #2861d1;
-  --sado-hero-motion: 900ms;
+  --sado-hero-motion: 880ms;
+  --sado-hero-ai-delay: 100ms;
+  --sado-hero-copy-duration: 480ms;
+  --sado-hero-copy-delay: 240ms;
+  --sado-hero-signal-delay: 480ms;
+  --sado-hero-action-delay: 630ms;
+  --sado-hero-accent-delay: 980ms;
   --sado-hero-ambient: 24s;
 }

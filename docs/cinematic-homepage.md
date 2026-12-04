@@ -5,3 +5,6 @@ The approved intro geometry, wordmark, original Uzbek copy, 33 equalizer bars, r
 - No external visual asset or additional runtime dependency.
 - Existing scene handoff CSS and workspace JS are unchanged.
 - Desktop and mobile browser evidence and full CI are required before production promotion.
+
+## 02B — Kinetic typography
+The existing wordmark remains visually centered; its internal Sado and AI layers rise from a soft mask with a 100ms offset. The unchanged Uzbek description flows naturally across viewport widths and reveals word by word. A one-time accent light and restrained idle shimmer connect to the waveform. The equalizer and CTA follow a shared entrance timeline. The intro never replays on a pause/resume toggle; reduced motion and the existing handoff are preserved. New browser tests cover the text, stable title geometry and pause/resume behavior. Visual confirmation and CI remain required before production.

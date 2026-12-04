@@ -216,3 +216,23 @@ test("workspace boot completes without uncaught runtime errors",async({page})=>{
   await page.keyboard.press("Enter");await expect(page.locator("#audienceModal")).toBeVisible();
  }
 });
+
+test("welcome typography choreography settles without changing layout or replaying on pause",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.setViewportSize({width:1440,height:900});await page.goto("/");
+ const intro=page.locator("#intro"),logo=page.locator("#welcome-title"),copy=page.locator(".sado-description");
+ await expect(logo).toHaveAccessibleName("Sado AI");
+ await expect(copy.locator(".copy-word")).toHaveCount(17);
+ await expect(copy.locator(".copy-accent")).toHaveText("imo-ishora, matn va ovoz");
+ await expect(intro).toHaveAttribute("data-reveal","settled");
+ const before=await logo.boundingBox();
+ await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await expect(intro).toHaveAttribute("data-motion","paused");
+ await expect(logo.locator(".wordmark-sado")).toHaveCSS("animation-name","none");
+ await expect(copy.locator(".copy-word").first()).toHaveCSS("opacity","1");
+ await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();
+ await expect(intro).toHaveAttribute("data-reveal","settled");
+ const after=await logo.boundingBox();
+ expect(Math.abs(before!.y-after!.y)).toBeLessThan(1);
+ await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();
+});

@@ -19,10 +19,16 @@ const strands=Array.from({length:34},(_,i)=>{
  return {d:`M${p0[0]} ${p0[1]} C${p1[0]} ${p1[1]},${p2[0]} ${p2[1]},${p3[0]} ${p3[1]} Q600 ${172+u*34},${p4[0]} ${p4[1]}`,alpha:.15+.67*Math.pow(1-Math.abs(u),.75),width:i%7===0?1.32:.76};
 });
 const motionKey="sado.welcome.motion";
+const copyParts=[{text:"Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun",accent:false},{text:"imo-ishora, matn va ovoz",accent:true},{text:"orqali muloqot qilishga yordam beruvchi platforma.",accent:false}];
+function WelcomeCopy(){
+ let index=0;
+ return <p className="sado-description">{copyParts.map((part,i)=><span key={i} className={part.accent?"copy-accent":"copy-part"}>{i>0?" ":""}{part.text.split(" ").map((word,j)=><span key={j} className="copy-fragment">{j>0?" ":""}<span className="copy-word" style={{"--word-delay":Math.round(index++*17)+"ms"} as CSSProperties}>{word}</span></span>)}</span>)}</p>;
+}
 export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
  const root=useRef<HTMLElement>(null);
  const [paused,setPaused]=useState(false);
  const [systemReduce,setSystemReduce]=useState(false);
+ const [settled,setSettled]=useState(false);
  useEffect(()=>{
   const mq=window.matchMedia("(prefers-reduced-motion: reduce)");
   const sync=()=>setSystemReduce(mq.matches);sync();mq.addEventListener("change",sync);
@@ -30,6 +36,8 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   return()=>mq.removeEventListener("change",sync);
  },[]);
  const still=paused||systemReduce;
+ useEffect(()=>{if(still)setSettled(true)},[still]);
+ useEffect(()=>{const timer=window.setTimeout(()=>setSettled(true),1500);return()=>window.clearTimeout(timer)},[]);
  useEffect(()=>{
   const el=root.current;
   if(!el||still||!matchMedia("(pointer:fine)").matches)return;
@@ -41,8 +49,8 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   el.addEventListener("pointermove",move);el.addEventListener("pointerleave",reset);
   return()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerleave",reset);cancelAnimationFrame(frame);el.style.removeProperty("--px");el.style.removeProperty("--py")};
  },[still]);
- function toggleMotion(){const next=!paused;setPaused(next);try{localStorage.setItem(motionKey,next?"paused":"playing")}catch{}}
- return <main ref={root} id="intro" className="sado-welcome resonance" data-motion={still?"paused":"playing"} aria-labelledby="welcome-title">
+ function toggleMotion(){const next=!paused;if(next)setSettled(true);setPaused(next);try{localStorage.setItem(motionKey,next?"paused":"playing")}catch{}}
+ return <main ref={root} id="intro" className="sado-welcome resonance" data-motion={still?"paused":"playing"} data-reveal={settled||still?"settled":"enter"} aria-labelledby="welcome-title">
   <div className="sado-backdrop" aria-hidden="true">
    <div className="resonance-field"/>
    <div className="resonance-optics"/>
@@ -75,10 +83,10 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   <div className="sado-content">
    <div className="intro-center">
     <h1 id="welcome-title" className="intro-logo" aria-label="Sado AI"><span className="wordmark-sado">Sado</span><span className="ai"><span className="ltr">A</span><span className="ltr">I</span></span></h1>
-    <p className="sado-description">Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun <span>imo-ishora, matn va ovoz</span> orqali muloqot qilishga yordam beruvchi platforma.</p>
+    <WelcomeCopy/>
     <div className="eq" aria-hidden="true">{bars.map((b,i)=><i key={i} style={{"--h":b.height+"px","--phase":b.phase+"s"} as CSSProperties}/>)}</div>
    </div>
-   <button id="startBtn" className="intro-start" type="button" onClick={()=>onStart("main")} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   <button id="startBtn" className="intro-start" type="button" onClick={()=>{setSettled(true);onStart("main")}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="hero-action-in")setSettled(true)}} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
    {status==="error"&&<p className="sado-welcome-error" role="alert">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
   </div>
   <button type="button" className="resonance-motion" aria-label={systemReduce?"Animatsiya o‘chiq":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} title={systemReduce?"Tizim animatsiyani cheklagan":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} aria-pressed={still} disabled={systemReduce} onClick={toggleMotion}>
