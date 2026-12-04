@@ -2910,66 +2910,132 @@ Javobni FAQAT JSON formatida qaytar:
     // ---- kirish ekrani ----
     // Kirish ekrani effektlari: ovoz chiziqlari, yulduzchalar va sichqoncha/barmoq ortidan siljish
     // Welcome is rendered by React; the legacy runtime owns the existing workspace only.
+    // An actual spatial handoff: sample the welcome waveform and the real destination cards.
+    // Canvas exists only for the duration of entry, and never owns interaction or accessibility.
+    function createEntrySignal(intro, modal) {
+        const canvas = document.createElement("canvas");
+        canvas.className = "sado-entry-signal";
+        canvas.setAttribute("aria-hidden", "true");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+        const w = window.innerWidth, h = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2600000 / Math.max(1, w*h)));
+        canvas.width = Math.max(1, Math.round(w*dpr));
+        canvas.height = Math.max(1, Math.round(h*dpr));
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        const bars = Array.from(intro.querySelectorAll(".eq i")).map(el => {
+            const b=el.getBoundingClientRect();
+            return {x:b.left+b.width/2,y:b.top+b.height/2,h:b.height};
+        });
+        const targets = Array.from(modal.querySelectorAll(".audience-option")).map(el => {
+            const b=el.getBoundingClientRect();
+            return {x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height};
+        });
+        if (!bars.length || !targets.length) return null;
+        document.body.appendChild(canvas);
+        const clamp = x => Math.max(0,Math.min(1,x));
+        const ease = x => {x=clamp(x); return x*x*(3-2*x);};
+        const mix = (a,b,t) => a+(b-a)*t;
+        const mid = bars[(bars.length-1)>>1];
+        let frame=0, stopped=false, began=performance.now();
+        function draw(now) {
+            if (stopped) return;
+            const t=clamp((now-began)/1280);
+            ctx.clearRect(0,0,w,h);
+            const converge=ease(t/.28);
+            const travel=ease((t-.20)/.52);
+            const release=ease((t-.68)/.27);
+            const envelope=ease(t/.10)*(1-ease((t-.78)/.22));
+            ctx.globalCompositeOperation="lighter";
+            // A soft local halo travels with the wave. No full-screen flash.
+            const mx=mix(mid.x,w*.5,travel), my=mix(mid.y,h*.5,travel);
+            const radius=Math.min(w,h)*(.10+.19*Math.sin(Math.PI*travel));
+            const glow=ctx.createRadialGradient(mx,my,0,mx,my,Math.max(1,radius));
+            glow.addColorStop(0,"rgba(81,182,230,"+(.13*envelope)+")");
+            glow.addColorStop(1,"rgba(81,182,230,0)");
+            ctx.fillStyle=glow;ctx.fillRect(mx-radius,my-radius,radius*2,radius*2);
+            // The 33 waveform bars become luminous filaments and branch into four choices.
+            bars.forEach((b,i)=>{
+                const k=Math.min(targets.length-1,Math.floor(i*targets.length/bars.length));
+                const dest=targets[k];
+                const local=((i*targets.length/bars.length)%1)-.5;
+                const tx=dest.x+local*dest.w*.66, ty=dest.y-dest.h*.5;
+                const spread=(i-(bars.length-1)/2)/bars.length;
+                const bx=mix(b.x,mid.x+spread*42,converge);
+                const by=mix(b.y,mid.y,converge);
+                const delay=(i%7)*.006;
+                const p=ease((t-.20-delay)/.51);
+                const dx=mix(bx,tx,p), dy=mix(by,ty,p);
+                const length=mix(Math.max(4,b.h),Math.min(75,24+dest.w*.10),Math.sin(Math.PI*p));
+                const bend=Math.sin(Math.PI*p)*(k%2===0?-1:1)*Math.min(w*.13,110);
+                const alpha=envelope*(.36+.42*(1-Math.abs(spread)*1.7))*(1-release);
+                ctx.beginPath();
+                ctx.moveTo(dx,dy+length*.5);
+                ctx.quadraticCurveTo(dx+bend,dy-length*.1,dx+bend*.30,dy-length*.5);
+                ctx.strokeStyle=k%2===0?"rgba(107,204,255,"+alpha+")":"rgba(109,241,213,"+alpha+")";
+                ctx.lineWidth=i%5===0?1.8:1;
+                ctx.lineCap="round";ctx.stroke();
+            });
+            // At arrival, each actual card receives its own short, restrained light sweep.
+            targets.forEach((b,i)=>{
+                const p=ease((t-.58-i*.025)/.25);
+                const a=(1-ease((t-.83)/.17))*Math.sin(Math.PI*p)*.85;
+                if (a<=0)return;
+                const x=b.x-b.w*.5+b.w*p;
+                const gr=ctx.createLinearGradient(x-45,0,x+45,0);
+                gr.addColorStop(0,"rgba(112,225,232,0)");
+                gr.addColorStop(.5,"rgba(157,245,241,"+a+")");
+                gr.addColorStop(1,"rgba(112,225,232,0)");
+                ctx.strokeStyle=gr;ctx.lineWidth=2;
+                ctx.beginPath();ctx.moveTo(b.x-b.w*.5+12,b.y-b.h*.5);
+                ctx.lineTo(b.x+b.w*.5-12,b.y-b.h*.5);ctx.stroke();
+            });
+            ctx.globalCompositeOperation="source-over";
+            if(t<1)frame=requestAnimationFrame(draw);
+        }
+        frame=requestAnimationFrame(draw);
+        return ()=>{stopped=true;cancelAnimationFrame(frame);canvas.remove();};
+    }
+
     function startApp(mode = "main") {
         if (appStarted) return;
         appStarted = true;
         const intro = byId("intro");
-        const button = byId("startBtn");
         const modal = byId("audienceModal");
-        const card = modal.querySelector(".modal-card");
         const shell = document.querySelector(".app-shell");
-        const origin = button.getBoundingClientRect();
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || intro.dataset.motion === "paused";
-
-        // Prepare the destination before revealing it. Neither screen accepts input mid-flight.
-        intro.inert = true;
-        shell.inert = true;
-        modal.inert = true;
+        const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const still = media.matches || intro.dataset.motion === "paused";
+        intro.inert = true; shell.inert = true; modal.inert = true;
         modal.classList.add("sado-arriving");
         if (still) document.body.classList.add("sado-entry-still");
         document.body.classList.add("app-on");
         modal.classList.remove("hidden");
         try { const c = getAudioCtx(); if (c.state === "suspended") c.resume(); } catch (_) {}
         if (["tts","stt"].includes(mode)) showView(mode);
-
-        let finished = false;
-        let timer;
-        const finish = () => {
-            if (finished) return;
-            finished = true;
-            clearTimeout(timer);
-            intro.removeEventListener("animationend", complete);
-            intro.hidden = true;
+        let finished=false, timer, cleanupSignal;
+        const finish=()=>{
+            if(finished)return;
+            finished=true;clearTimeout(timer);
+            intro.removeEventListener("animationend",complete);
+            window.removeEventListener("resize",finish);
+            media.removeEventListener("change",motionChange);
+            if(cleanupSignal)cleanupSignal();
+            intro.hidden=true;
             modal.classList.add("sado-arrived");
-            modal.classList.remove("sado-arriving", "sado-arriving-active");
-            modal.inert = false;
+            modal.classList.remove("sado-arriving","sado-arriving-active");
+            modal.inert=false;
             modal.querySelector("button")?.focus({preventScroll:true});
         };
-        const complete = event => {
-            if (event.target === intro && event.animationName === "sado-scene-depart") finish();
-        };
-        if (still) { finish(); return; }
-
-        const target = card.getBoundingClientRect();
-        // Shared geometry: the luminous button outline travels into the next card.
-        const cx = origin.left + origin.width / 2;
-        const cy = origin.top + origin.height / 2;
-        const tx = target.left + target.width / 2;
-        const ty = target.top + target.height / 2;
-        const set = (key, value) => intro.style.setProperty(key, value);
-        set("--portal-x", tx + "px");
-        set("--portal-y", ty + "px");
-        set("--portal-w", Math.max(1,target.width) + "px");
-        set("--portal-h", Math.max(1,target.height) + "px");
-        set("--portal-dx", (cx-tx) + "px");
-        set("--portal-dy", (cy-ty) + "px");
-        set("--portal-sx", Math.max(.01,origin.width/Math.max(1,target.width)));
-        set("--portal-sy", Math.max(.01,origin.height/Math.max(1,target.height)));
-        modal.style.setProperty("--arrival-offset", Math.max(-32,Math.min(32,(cy-ty)*.18))+"px");
-        intro.addEventListener("animationend", complete);
+        const complete=event=>{if(event.target===intro&&event.animationName==="sado-scene-depart")finish();};
+        const motionChange=event=>{if(event.matches)finish();};
+        if(still){finish();return;}
+        try { cleanupSignal=createEntrySignal(intro,modal); } catch (_) {}
+        intro.addEventListener("animationend",complete);
+        window.addEventListener("resize",finish,{once:true});
+        media.addEventListener("change",motionChange);
         intro.classList.add("leaving");
         modal.classList.add("sado-arriving-active");
-        timer = setTimeout(finish, 1050);
+        timer=setTimeout(finish,1450);
     }
 
     // auditoriya tanlangach: asosiy bo‘limda kamera yoqiladi
