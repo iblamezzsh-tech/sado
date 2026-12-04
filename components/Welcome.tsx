@@ -1,21 +1,19 @@
 "use client";
-import {useState} from "react";
+import type {CSSProperties} from "react";
 import "./welcome.css";
-type Mode="main"|"stt"|"tts";
-type IconName="hand"|"mic"|"text"|"arrow"|"shield"|"check"|"wave";
-function Icon({name,size=24}:{name:IconName;size?:number}){const paths:Record<IconName,React.ReactNode>={hand:<><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-4.5V4a1.5 1.5 0 0 1 3 0v7m0-4.5a1.5 1.5 0 0 1 3 0V12m0-2a1.5 1.5 0 0 1 3 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.5 13a1.6 1.6 0 0 1 2.6-1.8L8 13Z"/></>,mic:<><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/></>,text:<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h10m-10 4h7"/></>,arrow:<path d="M4 12h15m-6-6 6 6-6 6"/>,shield:<><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></>,check:<path d="m5 12 4 4L19 6"/>,wave:<path d="M2 12h2l2-6 3 12 3-15 3 18 3-15 2 6h2"/>};return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>}
-const modes:{id:Mode;icon:IconName;label:string;description:string;input:string;output:string;outputLabel:string}[]=[
-{id:"main",icon:"hand",label:"Imo-ishoradan matnga",description:"Kamerada ayrim qo‘l ishoralarini ko‘rsating va taxminiy natijani tekshiring.",input:"Qo‘l ishorasi",output:"Salom!",outputLabel:"Matn"},
-{id:"stt",icon:"mic",label:"Ovozdan matnga",description:"Suhbatdoshingiz nutqini matn shaklida o‘qishga yordam beradi.",input:"Ovozli nutq",output:"Sizga qanday yordam bera olaman?",outputLabel:"Matn"},
-{id:"tts",icon:"text",label:"Matndan ovozga",description:"Fikringizni yozing va uni suhbatdoshingiz uchun ovozda o‘qiting.",input:"Yozilgan matn",output:"Rahmat, tushundim.",outputLabel:"Ovoz"}];
-export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:Mode)=>void}){const [mode,setMode]=useState<Mode>("main");const current=modes.find(x=>x.id===mode)!;
-return <main className="sado-welcome" id="intro" aria-labelledby="welcome-title">
-<header className="welcome-nav"><a className="welcome-brand" href="#intro" aria-label="Sado AI bosh sahifa"><span className="welcome-mark"><Icon name="wave" size={25}/></span><span>Sado<span className="brand-ai">AI</span></span></a><span className="welcome-nav-caption">Muloqot hamma uchun.</span><span className="welcome-version"><i/> Sinov versiyasi</span></header>
-<div className="welcome-layout">
-<section className="welcome-copy"><p className="welcome-kicker"><span/> INSON MARKAZIDAGI TEXNOLOGIYA</p><h1 id="welcome-title">Muloqotda<br/> <span>to‘siq bo‘lmasin.</span></h1><p className="welcome-lead">Imo-ishora, matn va ovoz orqali bir-birimizni tushunishimizga yordam beradigan o‘zbekcha muloqot vositasi.</p>
-<div className="welcome-actions"><button type="button" className="welcome-primary" id="startBtn" onClick={()=>onStart(mode)} disabled={status!=="ready"}>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Muloqotni boshlash"}<Icon name="arrow" size={21}/></button><a href="#welcome-modes" className="welcome-secondary">Qanday ishlaydi?</a></div>{status==="error"&&<p role="alert" className="welcome-error">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
-<p className="welcome-privacy"><Icon name="shield" size={18}/> Kamera va mikrofon faqat ruxsatingiz bilan ishlaydi.</p></section>
-<section className="welcome-visual" aria-label="Muloqot namunalari"><div className="visual-orbit orbit-1"/><div className="visual-orbit orbit-2"/><div className="visual-orbit orbit-3"/><div className="visual-label"><i/> SADO CONNECT <span> / </span> 01</div><div className="visual-core" key={mode}><div className="visual-symbol"><Icon name={current.icon} size={82}/></div><div className="visual-points"><span/><span/><span/><span/><span/></div></div><div className="visual-input"><div className="visual-mini-icon"><Icon name={current.icon} size={20}/></div><div><small>KIRISH</small><strong>{current.input}</strong></div></div><div className="visual-output" aria-live="polite"><div className="visual-result-label"><span>{current.outputLabel}</span><Icon name={mode==="tts"?"wave":"check"} size={18}/></div><p key={current.output}>{current.output}</p><small>Namuna · jonli aniqlash emas</small></div><span className="visual-bottom">ISHORA <i/> MATN <i/> OVOZ</span></section>
-</div>
-<section className="welcome-modes" id="welcome-modes" aria-label="Muloqot usulini tanlang"><div className="modes-heading"><h2>Qanday muloqot qilmoqchisiz?</h2><span>Uch usul. Bitta maqsad.</span></div><div className="mode-grid">{modes.map((item,i)=><button className={"mode-option"+(item.id===mode?" selected":"")} key={item.id} type="button" aria-pressed={item.id===mode} onClick={()=>setMode(item.id)}><span className="mode-index">0{i+1}</span><span className="mode-icon"><Icon name={item.icon} size={25}/></span><span className="mode-details"><strong>{item.label}</strong><small>{item.description}</small></span><span className="mode-arrow"><Icon name={item.id===mode?"check":"arrow"} size={18}/></span></button>)}</div></section>
-<footer className="welcome-footer"><span>Sado AI <i/> O‘zbekiston uchun yaratilgan.</span><span>Imo-ishorani tanish tajribaviy va cheklangan.</span></footer></main>}
+
+const wave=[9,27,40,20,9,13,30,43,36,16,28,39,21,9,14,33,44,24,12,29,41,18,11,32,39,22,10,19,34,41,24,12];
+const stars=Array.from({length:24},(_,i)=>({left:((i*73+11)%97)+2,top:((i*47+13)%89)+5,size:i%5===0?3:2,delay:-(i%8)*.8}));
+export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
+ return <main id="intro" className="sado-welcome" aria-labelledby="welcome-title">
+  <div className="sado-atmosphere" aria-hidden="true"><div className="sado-light light-blue"/><div className="sado-light light-violet"/><div className="sado-light light-green"/><div className="sado-rings"><i/><i/><i/><i/></div><div className="sado-stars">{stars.map((s,i)=><i key={i} style={{left:s.left+"%",top:s.top+"%",width:s.size,height:s.size,animationDelay:s.delay+"s"}}/>)}</div></div>
+  <section className="sado-hero">
+   <h1 id="welcome-title" className="sado-wordmark" aria-label="Sado AI"><span className="sado-word">Sado</span><span className="sado-ai">AI</span></h1>
+   <p className="sado-description">Imo-ishora, matn va ovoz orqali kar va eshituvchi insonlarning bir-birini tushunishiga yordam beruvchi muloqot vositasi.</p>
+   <div className="sado-wave" aria-hidden="true">{wave.map((h,i)=><i key={i} style={{"--bar-height":h+"px","--bar-delay":-(i*0.13)+"s","--bar-speed":(1.8+(i%5)*.16)+"s"} as CSSProperties}/>)}</div>
+   <button id="startBtn" className="sado-start" type="button" onClick={()=>onStart("main")} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 12h14m-6-6 6 6-6 6"/></svg></button>
+   {status==="error"&&<p role="alert" className="sado-welcome-error">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
+  </section>
+  <footer className="sado-welcome-foot"><span aria-hidden="true" className="sado-foot-dot"/> Tajribaviy versiya · Imo-ishoralarni tanish imkoniyati cheklangan.</footer>
+ </main>
+}
