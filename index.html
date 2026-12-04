@@ -1548,15 +1548,15 @@ input:focus, textarea:focus, select:focus {
         <div class="intro-logo" role="heading" aria-level="1" aria-label="Sado AI"><span class="ltr" style="--n:0">S</span><span class="ltr" style="--n:1">a</span><span class="ltr" style="--n:2">d</span><span class="ltr" style="--n:3">o</span><span class="ai"><span class="ltr" style="--n:4">A</span><span class="ltr" style="--n:5">I</span></span></div>
         <div class="eq" aria-hidden="true"></div>
     </div>
-    <button class="intro-start" id="startBtn" type="button" onclick="startApp()"><span>Start</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button class="intro-start" id="startBtn" type="button" onclick="startApp()"><span>Boshlash</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <span class="intro-burst" aria-hidden="true"></span><span class="intro-burst second" aria-hidden="true"></span>
 </div>
 
 
-<div class="audience-modal hidden" id="audienceModal">
+<div class="audience-modal hidden" id="audienceModal" role="dialog" aria-modal="true" aria-labelledby="audienceTitle">
     <div class="modal-card">
         
-        <h2>Auditoriya tanlang</h2>
+        <h2 id="audienceTitle">Suhbat muhitini tanlang</h2>
         
 
         <div class="audience-grid">
@@ -1615,7 +1615,7 @@ input:focus, textarea:focus, select:focus {
     </header>
 
     <div class="drawer-overlay" id="drawerOverlay" hidden onclick="closeMenu()"></div>
-    <nav class="drawer" id="drawer" aria-label="Asosiy menyu" aria-hidden="true">
+    <nav class="drawer" id="drawer" inert aria-label="Asosiy menyu" aria-hidden="true">
         <div class="drawer-head">
             <strong>Sado<span>AI</span></strong>
             <button class="drawer-close" type="button" onclick="closeMenu()" aria-label="Menyuni yopish">✕</button>
@@ -1646,7 +1646,7 @@ input:focus, textarea:focus, select:focus {
                 <h2>📷 Jonli Kamera (Qo‘l Skeleti)</h2>
                 <div class="toolbar-mini">
                     <button class="chip-action" onclick="switchCamera()">🔄 Kamera</button>
-                    <button class="chip-action" onclick="resetHands()">⚡ Qotmaslik rejimi</button>
+                    <button class="chip-action" onclick="resetHands()">Ishorani tanishni qayta boshlash</button>
                     <button class="chip-action" id="calBtn" onclick="startCalibration()" title="Ochiq kaft, musht va bosh barmoqni 2 soniyadan ko‘rsatib, tanishni qo‘lingizga moslang">🖐️ Mening qo‘lim <small id="calState">standart</small></button>
                     <button class="chip-action" id="calResetBtn" onclick="resetCalibration()" hidden>↺ Standart</button>
                     <button class="chip-action" onclick="startCustomSign()" title="O‘zingiz xohlagan qo‘l holatini saqlab, unga so‘z biriktiring">➕ Mening ishoram</button>
@@ -1662,6 +1662,7 @@ input:focus, textarea:focus, select:focus {
                     <span id="badgeText">Kamera yuklanmoqda...</span>
                 </div>
             </div>
+            <button type="button" id="cameraFallback" class="btn btn-ghost" hidden onclick="showView('tts')">Yozib davom etish</button>
 
         </section>
 
@@ -1879,6 +1880,7 @@ input:focus, textarea:focus, select:focus {
     let lastDetectedWord = "";
     let holdCounter = 0;
     let currentStream = null;
+    let cameraRequest = 0;
     let preferredFacing = "user";
     let handsModel = null;
     let isSendingFrame = false;
@@ -1904,7 +1906,10 @@ input:focus, textarea:focus, select:focus {
     }
 
     function openAudienceModal() {
-        document.getElementById('audienceModal').classList.remove('hidden');
+        document.querySelector('.app-shell').inert = true;
+        const modal = byId('audienceModal');
+        modal.classList.remove('hidden');
+        modal.querySelector('button').focus();
     }
 
     function selectAudienceCore(key) {
@@ -1913,6 +1918,8 @@ input:focus, textarea:focus, select:focus {
         const prof = AUDIENCE_PROFILES[key];
 
         document.getElementById('audienceModal').classList.add('hidden');
+        document.querySelector('.app-shell').inert = false;
+        if (appStarted) byId('view-' + currentView).focus();
         document.getElementById('currentAudIcon').innerText = prof.icon;
         document.getElementById('currentAudLabel').innerText = prof.name;
         document.getElementById('activeAudienceSubtitle').innerText = prof.subtitle;
@@ -1934,11 +1941,8 @@ input:focus, textarea:focus, select:focus {
         let items = [];
 
         if (currentListTab === "context") {
-            items = [
-                ...prof.specialSigns.map(s => ({ ...s, isContextSpecial: true })),
-                ...CORE_24_SIGNS.map(s => ({ ...s, isContextSpecial: false }))
-            ];
-            document.getElementById('signListTitle').innerText = `${prof.name} qo‘l ishoralari + 24 ta asosiy`;
+            items = prof.specialSigns.map(s => ({ ...s, isContextSpecial: true }));
+            document.getElementById('signListTitle').innerText = `${prof.name} uchun ishoralar`;
         } else if (currentListTab === "core24") {
             items = CORE_24_SIGNS.map(s => ({ ...s, isContextSpecial: false }));
             document.getElementById('signListTitle').innerText = `24 ta asosiy qo‘l ishorasi`;
@@ -1947,15 +1951,16 @@ input:focus, textarea:focus, select:focus {
             document.getElementById('signListTitle').innerText = `Barcha qo‘l ishoralari`;
         }
 
-        items = [...customSignItems(), ...items];
+        if (currentListTab === "all") items = [...customSignItems(), ...items];
         document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
                 <div class="ref-emoji" aria-hidden="true">${item.sticker || '✋'}</div>
                 <div class="ref-text">
-                    <strong>${item.word} ${item.isContextSpecial ? "• " + prof.name.split(" ")[0] : ""}</strong>
+                    <strong>${escHtml(item.word)}</strong>
+                    <span>${escHtml(item.desc || item.handRule || "")}</span>
                     
-                    ${item.custom ? `<button type="button" class="ref-del" data-del="${item.word}">O‘chirish</button>` : ''}
+                    ${item.custom ? `<button type="button" class="ref-del" data-del="${escHtml(item.word)}">O‘chirish</button>` : ''}
                 </div>
             </div>`
         ).join('');
@@ -2189,7 +2194,9 @@ input:focus, textarea:focus, select:focus {
                 minDetectionConfidence: 0.7,
                 minTrackingConfidence: 0.6
             });
+            const model = handsModel;
             handsModel.onResults((results) => {
+                if (model !== handsModel || !currentStream || !videoElement.srcObject) return;
                 isSendingFrame = false;
                 handsReady = true;
                 const raw = results.multiHandLandmarks || [];
@@ -2266,6 +2273,7 @@ input:focus, textarea:focus, select:focus {
         if (videoLoopRunning) return;
         videoLoopRunning = true;
         function render() {
+            if (!currentStream) { videoLoopRunning = false; return; }
             if (videoElement.readyState >= 2) {
                 canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
                 canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
@@ -2301,6 +2309,8 @@ input:focus, textarea:focus, select:focus {
     }
 
     async function initCamera() {
+        const request = ++cameraRequest;
+        byId("cameraFallback").hidden = true;
         if (currentStream) {
             currentStream.getTracks().forEach(t => t.stop());
             currentStream = null;
@@ -2315,17 +2325,27 @@ input:focus, textarea:focus, select:focus {
         for (const c of attempts) {
             try {
                 stream = await navigator.mediaDevices.getUserMedia(c);
-                if (stream) break;
-            } catch (_) {}
+                if (request !== cameraRequest) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+                break;
+            } catch (error) {
+                if (request !== cameraRequest) return;
+                if (error.name !== "OverconstrainedError") break;
+            }
         }
         if (!stream) {
+            byId("cameraFallback").hidden = false;
             setBadge("⚠️", "Kamera ochilmadi — brauzer ruxsatini tekshiring");
             return;
         }
         currentStream = stream;
         videoElement.srcObject = stream;
         try { await videoElement.play(); } catch (_) {}
-        setBadge("📷", "Kamera tayyor — qo‘l ishorasi ko‘rsating");
+        if (request !== cameraRequest) return;
+        byId("cameraFallback").hidden = !!handsModel;
+        setBadge("📷", handsModel ? "Kamera tayyor — qo‘l ishorasi ko‘rsating" : "Ishorani tanish moduli yuklanmadi. Sahifani yangilang yoki yozib davom eting.");
         startVideoLoop();
         startAILoop();
     }
@@ -2547,6 +2567,7 @@ input:focus, textarea:focus, select:focus {
         isVisionBusy = true;
         setBadge("🤖", "AI qo‘l ishorasini o‘qimoqda...");
         const prof = AUDIENCE_PROFILES[currentAudienceKey];
+        const cameraAtCapture = cameraRequest;
 
         try {
             // kadr kichraytiriladi: tezroq yuboriladi va aniqlikka ta'sir qilmaydi
@@ -2568,6 +2589,7 @@ Javobni FAQAT JSON formatida qaytar:
                 { inline_data: { mime_type: "image/jpeg", data: base64Image } }
             ]);
 
+            if (cameraAtCapture !== cameraRequest || prof !== AUDIENCE_PROFILES[currentAudienceKey]) return;
             const soz = stripEmoji(String(parsed.soz || "")).trim();
             if (!soz) {
                 setBadge("🖐️", "Qo‘l ishorasi aniq ko‘rinmadi. Qo‘lni kameraga yaqinroq va yorug‘roq joyda tuting");
@@ -3078,7 +3100,8 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function speakWithBrowser(text, tone) {
-        if (!('speechSynthesis' in window)) return;
+        if (!('speechSynthesis' in window)) throw new Error("NO_BROWSER_VOICE");
+        const token = speakToken;
         const voice = pickPleasantVoice();
         const voiceLang = voice ? voice.lang : "uz-UZ";
         const prepared = prepareSpeechText(text, voiceLang);
@@ -3110,7 +3133,12 @@ Javobni FAQAT JSON formatida qaytar:
             u.pitch = Math.max(0.6, Math.min(1.5, pitch));
             u.volume = 1.0;
             if (idx === chunks.length - 1) u.onend = () => clearInterval(keepAlive);
-            u.onerror = () => clearInterval(keepAlive);
+            u.onerror = () => {
+                clearInterval(keepAlive);
+                if (token !== speakToken) return;
+                setSpeaking(false);
+                setVoiceStatus("Brauzer matnni ovozda o‘qiy olmadi.", "warn");
+            };
             window.speechSynthesis.speak(u);
         });
     }
@@ -3210,7 +3238,12 @@ Javobni FAQAT JSON formatida qaytar:
                 else updateIdleVoiceStatus();
                 return;
             } catch (e) {
+                if (token !== speakToken) return;
                 console.warn(engine + " ovozi ishlamadi:", e);
+                if (engine === "browser") {
+                    setSpeaking(false);
+                    setVoiceStatus("Bu brauzerda ovozli o‘qish ishlamadi.", "warn");
+                }
                 if (engine === 'mux') {
                     if (e.partial) {
                         setSpeaking(false);
@@ -3226,7 +3259,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function replayLastSentence(fromSelector = false) {
         const currentText = (finalSentenceEl.innerText || finalSentenceEl.textContent || "").trim();
-        const textToRead = lastSpokenSentence || (currentText !== "Natija shu yerda chiqadi..." ? currentText : "");
+        const textToRead = fromSelector ? lastSpokenSentence : (finalSentenceEl.classList.contains("loading") || currentText === "Natija shu yerda chiqadi..." ? "" : currentText);
         if (!textToRead) {
             if (fromSelector !== true) alert("Avval gap tuzing, shunda ovoz chiqarib o‘qiladi!");
             return;
@@ -3239,6 +3272,7 @@ Javobni FAQAT JSON formatida qaytar:
         window.speechSynthesis.onvoiceschanged = () => populateVoiceSelect();
     }
 
+    let sentenceRequest = 0;
     async function buildAndExplainSentence() {
         if (collectedWords.length === 0) {
             alert("Avval kameraga qo‘l ishorasi ko‘rsating, shunda so‘zlar zanjirga tushadi!");
@@ -3247,37 +3281,40 @@ Javobni FAQAT JSON formatida qaytar:
 
         const prof = AUDIENCE_PROFILES[currentAudienceKey];
         const apiKey = document.getElementById('apiKey').value.trim();
-        const rawWords = collectedWords.join(", ");
-        const chainStickers = collectedWords.map(w => getStickerForWord(w)).join(" ");
+        const request = ++sentenceRequest;
+        const words = [...collectedWords];
+        const audience = currentAudienceKey;
 
         finalSentenceEl.innerText = "AI qo‘l ishoralarini bog‘lab gap tuzmoqda...";
         setSentenceLoading(true);
 
         if (apiKey) {
             try {
-                const prompt = buildSentencePrompt(prof, collectedWords);
+                const prompt = buildSentencePrompt(prof, words);
 
                 const parsed = await geminiJSON([{ text: prompt }]);
 
+                if (request !== sentenceRequest) return;
                 parsed.gap = polishSentence(parsed.gap);
                 if (parsed.gap.length < 2) throw new Error("G_PARSE");
                 finalSentenceEl.innerText = parsed.gap;
                 animateSentence();
-                logSentence(parsed.gap);
+                logSentence(parsed.gap, words);
                 speakText(parsed.gap);
                 return;
             } catch (err) {
+                if (request !== sentenceRequest) return;
                 console.error("API xatosi, mahalliy bog'lash ishga tushdi:", err);
                 setBadge("⚠️", geminiErrorText(err) + " Mahalliy gap tuzildi.");
             }
         }
 
-        const offline = buildOfflineAudienceSentence(collectedWords, currentAudienceKey);
+        const offline = buildOfflineAudienceSentence(words, audience);
         offline.sentence = polishSentence(offline.sentence);
         offline.explanation = stripEmoji(offline.explanation);
         finalSentenceEl.innerText = offline.sentence;
         animateSentence();
-        logSentence(offline.sentence);
+        logSentence(offline.sentence, words);
         speakText(offline.sentence);
     }
 
@@ -3406,6 +3443,8 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function clearBuffer() {
+        sentenceRequest++;
+        stopSpeaking();
         collectedWords = [];
         lastSpokenSentence = "";
         renderWordsBuffer();
@@ -3425,9 +3464,10 @@ Javobni FAQAT JSON formatida qaytar:
         const meter = byId("micMeter");
         if (!btn || !meter) return;
         btn.classList.toggle("recording", state === "rec");
-        btn.disabled = state === "busy";
+        btn.disabled = state === "busy" || state === "opening";
         meter.classList.toggle("active", state === "rec");
         if (state === "rec") btn.textContent = "⏹️ To‘xtatish va yuborish";
+        else if (state === "opening") btn.textContent = "Mikrofon ochilmoqda...";
         else if (state === "busy") btn.textContent = "⏳ Muxlisa tanimoqda...";
         else btn.textContent = muxKey() ? "🎤 Gapirish (Muxlisa AI)" : "🎤 Mikrofonni yoqish";
         if (state !== "rec") byId("micMeterFill").style.width = "0%";
@@ -3527,64 +3567,74 @@ Javobni FAQAT JSON formatida qaytar:
         }
     }
 
+    let micRequest = 0;
     async function startMuxListening() {
         stopSpeaking();
-        let stream;
+        const request = ++micRequest;
+        setMicState("opening");
+        let stream, ac;
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-        } catch (_) {
-            setSpeechMessage("Mikrofonga ruxsat berilmadi. Brauzer manzil satridagi qulf belgisidan ruxsat bering.");
-            return;
-        }
-        const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
-            .find(t => MediaRecorder.isTypeSupported(t)) || "";
-        const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-        const chunks = [];
-        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+            if (request !== micRequest) throw new Error("CANCELLED");
+            const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
+                .find(t => MediaRecorder.isTypeSupported(t)) || "";
+            const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
 
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        try { await ac.resume(); } catch (_) {}
-        const analyser = ac.createAnalyser();
-        analyser.fftSize = 1024;
-        ac.createMediaStreamSource(stream).connect(analyser);
-        const samples = new Uint8Array(analyser.fftSize);
+            ac = new (window.AudioContext || window.webkitAudioContext)();
+            await ac.resume();
+            if (request !== micRequest) throw new Error("CANCELLED");
+            const analyser = ac.createAnalyser();
+            analyser.fftSize = 1024;
+            ac.createMediaStreamSource(stream).connect(analyser);
+            const samples = new Uint8Array(analyser.fftSize);
 
-        const session = { stream, recorder, ac, startedAt: performance.now(), lastVoice: 0, heardSpeech: false, timer: null };
-        micSession = session;
+            const session = { stream, recorder, ac, startedAt: performance.now(), lastVoice: 0, heardSpeech: false, timer: null };
+            micSession = session;
 
-        recorder.onstop = async () => {
-            clearInterval(session.timer);
-            session.stream.getTracks().forEach(t => t.stop());
-            try { await session.ac.close(); } catch (_) {}
+            recorder.onstop = async () => {
+                clearInterval(session.timer);
+                session.stream.getTracks().forEach(t => t.stop());
+                try { await session.ac.close(); } catch (_) {}
+                if (micSession === session) micSession = null;
+                if (request !== micRequest) return;
+                if (!session.heardSpeech || !chunks.length) {
+                    setMicState("idle");
+                    setSpeechMessage("Ovoz eshitilmadi. Mikrofonga yaqinroq va aniqroq gapirib, qayta urinib ko‘ring.");
+                    return;
+                }
+                await transcribeWithMuxlisa(new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" }));
+            };
+
+            recorder.start(250);
+            setMicState("rec");
+            setSpeechMessage("Eshitilmoqda... gapiring. Jim qolsangiz o‘zi to‘xtaydi.");
+
+            session.timer = setInterval(() => {
+                analyser.getByteTimeDomainData(samples);
+                let sum = 0;
+                for (let i = 0; i < samples.length; i++) {
+                    const x = (samples[i] - 128) / 128;
+                    sum += x * x;
+                }
+                const rms = Math.sqrt(sum / samples.length);
+                const now = performance.now();
+                byId("micMeterFill").style.width = Math.min(100, Math.round(rms * 400)) + "%";
+                if (rms > 0.03) { session.heardSpeech = true; session.lastVoice = now; }
+                const elapsed = now - session.startedAt;
+                const silentAfterSpeech = session.heardSpeech && now - session.lastVoice > 1500;
+                const nothingHeard = !session.heardSpeech && elapsed > 8000;
+                if (silentAfterSpeech || nothingHeard || elapsed > 25000) stopRecording();
+            }, 100);
+        } catch (error) {
+            stream?.getTracks().forEach(track => track.stop());
+            if (ac && ac.state !== "closed") await ac.close().catch(() => {});
+            if (request !== micRequest) return;
             micSession = null;
-            if (!session.heardSpeech || !chunks.length) {
-                setMicState("idle");
-                setSpeechMessage("Ovoz eshitilmadi. Mikrofonga yaqinroq va aniqroq gapirib, qayta urinib ko‘ring.");
-                return;
-            }
-            await transcribeWithMuxlisa(new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" }));
-        };
-
-        recorder.start(250);
-        setMicState("rec");
-        setSpeechMessage("Eshitilmoqda... gapiring. Jim qolsangiz o‘zi to‘xtaydi.");
-
-        session.timer = setInterval(() => {
-            analyser.getByteTimeDomainData(samples);
-            let sum = 0;
-            for (let i = 0; i < samples.length; i++) {
-                const x = (samples[i] - 128) / 128;
-                sum += x * x;
-            }
-            const rms = Math.sqrt(sum / samples.length);
-            const now = performance.now();
-            byId("micMeterFill").style.width = Math.min(100, Math.round(rms * 400)) + "%";
-            if (rms > 0.03) { session.heardSpeech = true; session.lastVoice = now; }
-            const elapsed = now - session.startedAt;
-            const silentAfterSpeech = session.heardSpeech && now - session.lastVoice > 1500;
-            const nothingHeard = !session.heardSpeech && elapsed > 8000;
-            if (silentAfterSpeech || nothingHeard || elapsed > 25000) stopRecording();
-        }, 100);
+            setMicState("idle");
+            setSpeechMessage(error.name === "NotAllowedError" ? "Mikrofonga ruxsat bering yoki matn yozing." : "Mikrofon ishga tushmadi. Qayta urinib ko‘ring.");
+        }
     }
 
     function stopRecording() {
@@ -3626,12 +3676,17 @@ Javobni FAQAT JSON formatida qaytar:
             btn.classList.remove("recording");
             setMicState("idle");
         };
-        recognition.start();
+        try { recognition.start(); }
+        catch (_) {
+            browserRec = null;
+            setMicState("idle");
+            setSpeechMessage("Nutqni tanish boshlanmadi. Mikrofon ruxsatini tekshiring.");
+        }
     }
 
     function startListening() {
         if (browserRec) { browserRec.stop(); return; }
-        if (micState === "busy") return;
+        if (micState === "busy" || micState === "opening") return;
         if (micState === "rec") { stopRecording(); return; }
         if (muxKey() && navigator.onLine !== false && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) startMuxListening();
         else startBrowserListening();
@@ -4154,8 +4209,8 @@ Javobni FAQAT JSON formatida qaytar:
         renderLog(true);
     }
 
-    function logSentence(sentence) {
-        logEvent("ishoralar", collectedWords.join(" → "));
+    function logSentence(sentence, words) {
+        logEvent("ishoralar", words.join(" → "));
         logEvent("gap", sentence);
     }
 
@@ -4228,6 +4283,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function clearLog() {
+        if (!convoLog.length || !window.confirm("Suhbat tarixini o‘chirasizmi?")) return;
         convoLog.length = 0;
         renderLog();
     }
@@ -4344,6 +4400,7 @@ Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
         const online = navigator.onLine !== false;
         let kind = "on", text = "Onlayn: Muxlisa ovozi va Gemini AI";
         if (!online) { kind = "off"; text = "Oflayn rejim: mahalliy lug‘at va brauzer ovozi ishlayapti"; }
+        else if (!muxKey() && !byId("apiKey").value.trim()) { kind = "off"; text = "Mahalliy rejim: ishoralar lug‘ati va brauzer ovozi"; }
         else if (svc.mux === "fail" && svc.gem === "fail") { kind = "warn"; text = "Muxlisa va Gemini javob bermayapti: mahalliy rejim"; }
         else if (svc.gem === "fail") { kind = "warn"; text = "Gemini AI javob bermayapti: mahalliy gap tuzish ishlayapti"; }
         else if (svc.mux === "fail") { kind = "warn"; text = "Muxlisa ovozi ishlamayapti: brauzer ovozi ishlatilmoqda"; }
@@ -4544,6 +4601,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     // ---- menyu ----
     function openMenu() {
+        byId("drawer").inert = false;
         byId("drawer").classList.add("open");
         byId("drawer").setAttribute("aria-hidden", "false");
         byId("drawerOverlay").hidden = false;
@@ -4556,6 +4614,7 @@ Javobni FAQAT JSON formatida qaytar:
     function closeMenu(returnFocus = true) {
         const d = byId("drawer");
         if (!d.classList.contains("open")) return;
+        d.inert = true;
         d.classList.remove("open");
         d.setAttribute("aria-hidden", "true");
         byId("drawerOverlay").hidden = true;
@@ -4574,6 +4633,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     // ---- kamera: faqat "Qo‘l ishoralari" bo‘limida ishlaydi ----
     function pauseCamera() {
+        cameraRequest++;
         if (typeof cancelGuided === "function") cancelGuided("");
         if (aiLoopInterval) { clearInterval(aiLoopInterval); aiLoopInterval = null; }
         if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
@@ -4640,7 +4700,11 @@ Javobni FAQAT JSON formatida qaytar:
         const apply = () => {
         closeMenu(false);
         if (currentView === "stt" && name !== "stt") {
-            if (micSession) stopRecording();
+            if (micState === "opening" || micState === "rec") {
+                micRequest++;
+                stopRecording();
+                setMicState("idle");
+            }
             if (browserRec) browserRec.stop();
         }
         if (currentView === "main" && name !== "main") pauseCamera();
@@ -4743,7 +4807,7 @@ Javobni FAQAT JSON formatida qaytar:
         const ta = byId("ttsInput");
         ta.value = text;
         updateTtsCount();
-        speakTyped();
+        ta.focus();
     }
 
     byId("ttsInput").addEventListener("input", updateTtsCount);
@@ -4827,6 +4891,7 @@ Javobni FAQAT JSON formatida qaytar:
 
   // DOM ichida dinamik paydo bo‘ladigan natijalarni ham muloyim jonlantirish.
   const watched = ".result-sentence, .token-pill, .transcript-box, .quick-replies .qr-btn";
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
