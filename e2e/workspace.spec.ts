@@ -130,3 +130,20 @@ test("context selection completes safely when viewport changes mid-animation",as
  await page.setViewportSize({width:390,height:844});await expect(page.locator(".sado-context-handoff")).toHaveCount(0);
  await expect(page.locator("#commandContextLabel")).toHaveText("Muzokara");await expect(page.locator(".app-shell")).not.toHaveAttribute("inert","");
 });
+
+test("context atmosphere reacts to pointer and has persistent motion control",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.setViewportSize({width:1365,height:768});await page.goto("/");
+ await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
+ const modal=page.locator("#audienceModal");await expect(modal).toHaveAttribute("data-context-motion","playing");
+ await expect(modal.locator(".context-ribbon path")).toHaveCount(42);
+ const card=modal.locator('[data-audience="teaching"]');await card.hover();
+ await expect.poll(()=>card.evaluate(el=>el.style.getPropertyValue("--mx"))).not.toBe("");
+ await expect(modal.locator(".context-ambient-light")).toHaveCSS("animation-name","context-ambient-drift");
+ await modal.getByRole("button",{name:"Fon animatsiyasini to‘xtatish"}).click();
+ await expect(modal).toHaveAttribute("data-context-motion","paused");
+ await expect(modal.locator(".context-ambient-light")).toHaveCSS("animation-name","none");
+ await page.reload();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
+ await expect(modal).toHaveAttribute("data-context-motion","paused");
+ await modal.getByRole("button",{name:"Fon animatsiyasini yoqish"}).click();
+ await expect(modal).toHaveAttribute("data-context-motion","playing");
+});

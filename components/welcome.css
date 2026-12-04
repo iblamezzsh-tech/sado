@@ -146,4 +146,62 @@ body.sado-entry-still.app-on .app-shell,body.sado-entry-still.app-on .panel{anim
 @media(max-width:530px){#audienceModal.sado-context{padding:18px 16px}#audienceModal .context-layout{gap:19px}#audienceModal .audience-grid{grid-template-columns:1fr;gap:10px}#audienceModal.sado-context .audience-option{min-height:104px!important;padding:14px 65px 14px 17px!important;justify-content:center;border-radius:17px}#audienceModal .context-number{display:none}#audienceModal .context-art{width:61px;height:61px;top:11px;right:9px;opacity:.72}#audienceModal .context-arrow{right:12px;bottom:9px;width:23px;height:23px}#audienceModal .context-arrow svg{width:15px}#audienceModal .aud-info{padding:0}#audienceModal.sado-context .aud-info strong{font-size:16px!important}#audienceModal .aud-info small{font-size:12px;max-width:250px}#audienceModal .context-top{padding-bottom:13px;margin-bottom:15px}#audienceModal.sado-context .context-intro p{font-size:14px;line-height:1.55}}
 @media(max-height:550px) and (min-width:851px){#audienceModal.sado-context{padding:20px 32px}#audienceModal .context-top{padding-bottom:14px;margin-bottom:19px}#audienceModal.sado-context .audience-option{min-height:150px!important;padding:15px!important}#audienceModal .context-art{width:72px;height:72px;top:4px}#audienceModal .context-number{top:11px;left:15px}}
 @media(prefers-reduced-motion:reduce){#audienceModal.sado-context *,#audienceModal.sado-context *::before,#audienceModal.sado-context *::after{transition:none!important;animation:none!important}}
-body.sado-entry-still #audienceModal.sado-context *{animation:none!important}
+body.sado-entry-still #audienceModal.sado-context:not([data-context-motion="playing"]) *{animation:none!important}
+
+/* Living Context: coherent spatial ribbon field and responsive card micro-motion. */
+#audienceModal.sado-context{isolation:isolate;--context-x:0;--context-y:0}
+#audienceModal .context-atmosphere{overflow:hidden;z-index:-1;opacity:1;contain:strict}
+#audienceModal .context-ambient-light{position:absolute;inset:-12%;background:radial-gradient(ellipse at 15% 10%,#2568a13b,transparent 43%),radial-gradient(ellipse at 91% 74%,#197c7252,transparent 40%),radial-gradient(ellipse at 53% 96%,#374e9340,transparent 42%);animation:context-ambient-drift 16s ease-in-out infinite alternate}
+#audienceModal .context-ribbon-scene{position:absolute;inset:-4%;width:108%;height:108%;transform:translate(calc(var(--context-x)*-15px),calc(var(--context-y)*-10px));transition:transform .65s cubic-bezier(.16,1,.3,1);opacity:.72}
+#audienceModal .context-ribbon-low{transform-origin:50% 75%;animation:context-ribbon-drift 12s ease-in-out infinite alternate}
+#audienceModal .context-ribbon-high{transform-origin:70% 20%;animation:context-ribbon-drift 15s ease-in-out infinite alternate-reverse;opacity:.62}
+#audienceModal .context-travel{animation:context-travel 8s linear infinite}
+#audienceModal .context-ribbon-high .context-travel{animation-delay:-3s;animation-direction:reverse}
+#audienceModal .context-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 22% 50%,#080f19d4 0%,#080f197a 25%,transparent 62%),linear-gradient(180deg,#070e1940,transparent 24%,transparent 83%,#070e1940)}
+#audienceModal.sado-context .modal-card{z-index:1}
+#audienceModal .context-top{position:relative;min-height:32px}
+#audienceModal .context-top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#8edbf09c,transparent);transform-origin:left;animation:context-header-flow 8s ease-in-out infinite;pointer-events:none;opacity:.48}
+#audienceModal .context-motion-toggle{position:absolute;right:0;top:0;min-width:74px;min-height:44px;padding:4px 8px;display:flex;align-items:center;justify-content:center;gap:10px;background:#101f2d6b;border:1px solid #9bd4ee28;color:#a3dbe5;border-radius:14px;cursor:pointer;transition:background .22s,border-color .22s}
+#audienceModal .context-motion-toggle:hover{background:#1b3445;border-color:#8dc7df80;transform:none}
+#audienceModal .context-motion-toggle:focus-visible{outline:2px solid #b4f2ff;outline-offset:4px}
+#audienceModal .context-signal{gap:3px;height:30px}
+#audienceModal .context-signal i{width:2.5px;opacity:.9;transform-origin:center;animation:context-equalizer 2.8s ease-in-out infinite}
+#audienceModal .context-signal i:nth-child(2n){animation-delay:-.4s}
+#audienceModal .context-signal i:nth-child(3n){animation-delay:-.9s}
+#audienceModal .context-signal i:nth-child(5){animation-delay:-1.45s}
+#audienceModal .context-motion-toggle .context-play-glyph{display:none}
+#audienceModal .context-motion-toggle[aria-pressed="true"] .context-play-glyph{display:block}
+#audienceModal .context-motion-toggle[aria-pressed="true"] .context-pause-glyph{display:none}
+#audienceModal .context-motion-toggle:disabled{cursor:default}
+#audienceModal .context-eyebrow i{animation:context-beacon 4.8s ease-in-out infinite}
+#audienceModal .context-intro h2 em{color:#90e0e4}
+#audienceModal.sado-context .audience-option{--mx:86%;--my:10%;--card-light:0;transform-origin:center;transition:transform .3s cubic-bezier(.16,1,.3,1),border-color .3s,box-shadow .3s}
+#audienceModal .audience-option::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at var(--mx) var(--my),var(--context-glow),transparent 65%);opacity:var(--card-light);transition:opacity .3s}
+#audienceModal .audience-option::after{content:"";position:absolute;inset:0;border-radius:inherit;border-top:1px solid color-mix(in srgb,var(--context-accent) 33%,transparent);opacity:.4;pointer-events:none}
+#audienceModal .context-art{z-index:1}
+#audienceModal .context-art>circle:nth-child(2){transform-box:fill-box;transform-origin:center;animation:context-orbit-turn 24s linear infinite}
+#audienceModal .context-art>g{transform-origin:50px 50px}
+#audienceModal .context-art>circle:last-child{animation:context-art-beacon 5.6s ease-in-out infinite}
+#audienceModal .context-mint .context-art>circle:last-child{animation-delay:-1.8s}
+#audienceModal .context-violet .context-art>circle:last-child{animation-delay:-2.7s}
+#audienceModal .context-cyan .context-art>circle:last-child{animation-delay:-.9s}
+#audienceModal .context-number,#audienceModal .context-arrow{z-index:2}
+@media(hover:hover) and (pointer:fine){
+ #audienceModal.sado-context .audience-option:hover{--card-light:1;transform:translateY(-4px);border-color:color-mix(in srgb,var(--context-accent) 78%,transparent);box-shadow:0 16px 36px #00000055,inset 0 1px 0 #ffffff20}
+ #audienceModal .audience-option:hover .context-art{transform:translate(-5px,3px) scale(1.09)}
+ #audienceModal .audience-option:hover .context-arrow{transform:translateX(3px);background:color-mix(in srgb,var(--context-accent) 16%,transparent)}
+}
+#audienceModal .audience-option:focus-visible{--card-light:1}
+#audienceModal.sado-context .audience-option:active{transform:scale(.985)}
+@keyframes context-ambient-drift{from{transform:translate(-2vw,0) scale(1)}to{transform:translate(5vw,-3vh) scale(1.12)}}
+@keyframes context-ribbon-drift{from{transform:translate(-12px,-12px) scaleY(.94)}to{transform:translate(18px,24px) scaleY(1.08)}}
+@keyframes context-travel{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes context-header-flow{0%,100%{transform:scaleX(.5);opacity:.18}50%{transform:scaleX(1);opacity:.58}}
+@keyframes context-equalizer{0%,100%{transform:scaleY(.55)}35%{transform:scaleY(1)}65%{transform:scaleY(.72)}}
+@keyframes context-beacon{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes context-orbit-turn{to{transform:rotate(360deg)}}
+@keyframes context-art-beacon{0%,100%{opacity:.4}50%{opacity:.95}}
+#audienceModal[data-context-motion="paused"] .context-ambient-light,#audienceModal[data-context-motion="paused"] .context-ribbon,#audienceModal[data-context-motion="paused"] .context-travel,#audienceModal[data-context-motion="paused"] .context-top::after,#audienceModal[data-context-motion="paused"] .context-signal i,#audienceModal[data-context-motion="paused"] .context-eyebrow i,#audienceModal[data-context-motion="paused"] .context-art>circle{animation:none!important}
+#audienceModal[data-context-motion="paused"] .context-ribbon-scene{transform:none;transition:none}
+@media(max-width:530px){#audienceModal .context-ribbon-scene{opacity:.5}#audienceModal .context-motion-toggle{min-height:44px;min-width:66px;gap:6px}#audienceModal .context-vignette{background:linear-gradient(180deg,#070e19a0,transparent 54%,#070e1940)}}
+@media(prefers-reduced-motion:reduce){#audienceModal.sado-context *::after{animation:none!important}#audienceModal .context-ribbon-scene{transform:none}}

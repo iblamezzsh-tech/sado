@@ -122,6 +122,50 @@
         return found ? found.sticker : "✋";
     }
 
+    // Context motion is decorative, never a microphone/camera status indicator.
+    const contextModal=byId("audienceModal");
+    const contextMotionButton=contextModal.querySelector(".context-motion-toggle");
+    const contextMotionMedia=window.matchMedia("(prefers-reduced-motion: reduce)");
+    let contextMotionChoice=null,contextMotionFrame=0,contextMotionCard=null;
+    try{contextMotionChoice=localStorage.getItem("sado.context.motion");}catch(_){}
+    function syncContextMotion(){
+        const paused=contextMotionMedia.matches || (contextMotionChoice===null?byId("intro").dataset.motion==="paused":contextMotionChoice==="paused");
+        contextModal.dataset.contextMotion=paused?"paused":"playing";
+        contextMotionButton.disabled=contextMotionMedia.matches;
+        contextMotionButton.setAttribute("aria-pressed",String(paused));
+        const label=contextMotionMedia.matches?"Fon animatsiyasi o‘chiq":paused?"Fon animatsiyasini yoqish":"Fon animatsiyasini to‘xtatish";
+        contextMotionButton.setAttribute("aria-label",label);contextMotionButton.title=label;
+        if(paused){contextModal.style.removeProperty("--context-x");contextModal.style.removeProperty("--context-y");}
+    }
+    contextMotionButton.addEventListener("click",()=>{
+        contextMotionChoice=contextModal.dataset.contextMotion==="paused"?"playing":"paused";
+        try{localStorage.setItem("sado.context.motion",contextMotionChoice);}catch(_){}
+        syncContextMotion();
+    });
+    contextMotionMedia.addEventListener("change",syncContextMotion);
+    const contextVisibility=new MutationObserver(syncContextMotion);
+    contextVisibility.observe(contextModal,{attributes:true,attributeFilter:["class"]});
+    contextModal.addEventListener("pointermove",e=>{
+        if(e.pointerType!=="mouse" || contextModal.inert || contextModal.dataset.contextMotion==="paused")return;
+        const card=e.target.closest(".audience-option");
+        const x=e.clientX,y=e.clientY;
+        cancelAnimationFrame(contextMotionFrame);
+        contextMotionFrame=requestAnimationFrame(()=>{
+            if(contextModal.classList.contains("hidden")||contextModal.inert||contextModal.dataset.contextMotion==="paused")return;
+            contextModal.style.setProperty("--context-x",(x/innerWidth*2-1).toFixed(3));
+            contextModal.style.setProperty("--context-y",(y/innerHeight*2-1).toFixed(3));
+            if(contextMotionCard&&contextMotionCard!==card){contextMotionCard.style.removeProperty("--mx");contextMotionCard.style.removeProperty("--my");}
+            contextMotionCard=card;
+            if(card){const r=card.getBoundingClientRect();card.style.setProperty("--mx",Math.max(0,Math.min(100,(x-r.left)/r.width*100))+"%");card.style.setProperty("--my",Math.max(0,Math.min(100,(y-r.top)/r.height*100))+"%");}
+        });
+    },{passive:true});
+    contextModal.addEventListener("pointerleave",()=>{
+        cancelAnimationFrame(contextMotionFrame);
+        contextModal.style.removeProperty("--context-x");contextModal.style.removeProperty("--context-y");
+        if(contextMotionCard){contextMotionCard.style.removeProperty("--mx");contextMotionCard.style.removeProperty("--my");contextMotionCard=null;}
+    });
+    syncContextMotion();
+
     function openAudienceModal() {
         document.querySelector('.app-shell').inert = true;
         const modal = byId('audienceModal');
@@ -2916,7 +2960,7 @@ Javobni FAQAT JSON formatida qaytar:
         const card=modal.querySelector('[data-audience="'+key+'"]');
         const media=window.matchMedia("(prefers-reduced-motion: reduce)");
         const shell=document.querySelector(".app-shell");
-        if(!card || media.matches || byId("intro").dataset.motion==="paused" || typeof card.animate!=="function"){
+        if(!card || media.matches || modal.dataset.contextMotion==="paused" || typeof card.animate!=="function"){
             selectAudienceCore(key);return;
         }
         const art=card.querySelector(".context-art");

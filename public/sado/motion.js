@@ -6,7 +6,7 @@
   // Tugmalar bosilganda mayin ripple effekti.
   document.addEventListener("click", (event) => {
     const target = event.target.closest("button, .btn, .chip-action");
-    if (!target || target.closest("#intro") || target.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!target || target.closest("#intro, #audienceModal") || target.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const rect = target.getBoundingClientRect();
     const ripple = document.createElement("span");
     const size = Math.max(rect.width, rect.height) * 1.25;
