@@ -196,3 +196,5 @@ test("studio edition exposes real camera fallback and does not replace drafted t
  await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="library"]').click();
  await page.locator("#tabAll").click();const first=page.locator(".atlas-open").first();const word=await first.locator("strong").textContent();await first.click();await expect(page.locator("#atlasReaderTitle")).toHaveText(word!);
 });
+
+test("workspace boot completes without uncaught runtime errors",async({page})=>{const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();expect(await page.evaluate(()=>Boolean((window as Window & {sadoWorkspaceReady?:boolean}).sadoWorkspaceReady))).toBeTruthy();await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();expect(errors).toEqual([]);});

@@ -203,16 +203,6 @@
     }
 
     document.getElementById("signSearch").addEventListener("input",renderSignGuide);
-    byId("signGuideList").addEventListener("click",e=>{
-        const b=e.target.closest(".atlas-open");if(!b)return;
-        const card=b.closest(".ref-card");
-        byId("signGuideList").querySelectorAll(".atlas-open").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-        byId("atlasReaderTitle").textContent=b.querySelector("strong").textContent;
-        const desc=card.querySelector(".ref-text > span");
-        byId("atlasReaderDesc").textContent=desc?.textContent||"Qo‘shimcha tavsif mavjud emas.";
-        byId("atlasReader").classList.add("has-selection");
-        if(innerWidth<=950)byId("atlasReader").scrollIntoView({block:"nearest",behavior:"instant"});
-    });
     const videoElement = document.getElementById('input_video');
     const canvasElement = document.getElementById('output_canvas');
     const canvasCtx = canvasElement.getContext('2d');
@@ -920,6 +910,16 @@ Javobni FAQAT JSON formatida qaytar:
     let desiredEngine = "auto";
 
     const byId = (id) => document.getElementById(id);
+    byId("signGuideList").addEventListener("click",e=>{
+        const b=e.target.closest(".atlas-open");if(!b)return;
+        const card=b.closest(".ref-card");
+        byId("signGuideList").querySelectorAll(".atlas-open").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+        byId("atlasReaderTitle").textContent=b.querySelector("strong").textContent;
+        const desc=card.querySelector(".ref-text > span");
+        byId("atlasReaderDesc").textContent=desc?.textContent||"Qo‘shimcha tavsif mavjud emas.";
+        byId("atlasReader").classList.add("has-selection");
+        if(innerWidth<=950)byId("atlasReader").scrollIntoView({block:"nearest",behavior:"instant"});
+    });
 
     // Context motion is decorative, never a microphone/camera status indicator.
     const contextModal=byId("audienceModal");
@@ -3399,3 +3399,5 @@ Javobni FAQAT JSON formatida qaytar:
     window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
 
+
+    window.sadoWorkspaceReady = true;
