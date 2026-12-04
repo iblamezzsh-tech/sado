@@ -7,14 +7,16 @@ import "./welcome.css";
 const count=33;
 const bars=Array.from({length:count},(_,i)=>{
  const x=(i-16)/16;
- return {height:Math.round(9+43*(.27+.73*Math.cos(x*Math.PI/2))*(.4+.6*Math.abs(Math.sin(i*1.16+.5)))),phase:-(i*4.8/count)};
+ const envelope=Math.pow(Math.max(0,Math.cos(x*Math.PI/2)),.72);
+ const harmonics=.64+.24*Math.cos(i*.73)+.12*Math.cos(i*1.43+.6);
+ return {height:Math.round(7+47*envelope*harmonics),phase:-(i*4.8/count)};
 });
 // Each strand follows the same three-dimensional ribbon, with a varying cross-section.
 // Two complementary ribbons frame an intentionally quiet reading area.
 const strands=Array.from({length:34},(_,i)=>{
  const u=(i-16.5)/16.5;
  const p0=[-150,710+u*130],p1=[145,790+u*80],p2=[220,135+u*145],p3=[535,174+u*42],p4=[690,194+u*24];
- return {d:`M${p0[0]} ${p0[1]} C${p1[0]} ${p1[1]},${p2[0]} ${p2[1]},${p3[0]} ${p3[1]} Q600 ${172+u*34},${p4[0]} ${p4[1]}`,alpha:.22+.64*(1-Math.abs(u)),width:i%7===0?1.45:.78};
+ return {d:`M${p0[0]} ${p0[1]} C${p1[0]} ${p1[1]},${p2[0]} ${p2[1]},${p3[0]} ${p3[1]} Q600 ${172+u*34},${p4[0]} ${p4[1]}`,alpha:.15+.67*Math.pow(1-Math.abs(u),.75),width:i%7===0?1.32:.76};
 });
 const motionKey="sado.welcome.motion";
 export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
@@ -34,7 +36,7 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   let frame=0,x=0,y=0;
   const render=()=>{frame=0;el.style.setProperty("--px",x.toFixed(3));el.style.setProperty("--py",y.toFixed(3));};
   const queue=()=>{if(!frame)frame=requestAnimationFrame(render)};
-  const move=(e:PointerEvent)=>{if(el.hidden||el.classList.contains("leaving"))return;x=e.clientX/innerWidth*2-1;y=e.clientY/innerHeight*2-1;queue()};
+  const move=(e:PointerEvent)=>{if(el.hidden||el.classList.contains("leaving")||e.pointerType==="touch")return;const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return;x=Math.max(-1,Math.min(1,(e.clientX-rect.left)/rect.width*2-1));y=Math.max(-1,Math.min(1,(e.clientY-rect.top)/rect.height*2-1));queue()};
   const reset=()=>{x=0;y=0;queue()};
   el.addEventListener("pointermove",move);el.addEventListener("pointerleave",reset);
   return()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerleave",reset);cancelAnimationFrame(frame);el.style.removeProperty("--px");el.style.removeProperty("--py")};
@@ -43,6 +45,8 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
  return <main ref={root} id="intro" className="sado-welcome resonance" data-motion={still?"paused":"playing"} aria-labelledby="welcome-title">
   <div className="sado-backdrop" aria-hidden="true">
    <div className="resonance-field"/>
+   <div className="resonance-optics"/>
+   <div className="resonance-grain"/>
    <div className="ribbon-depth">
     <svg className="sado-flow" viewBox="0 0 1600 900" preserveAspectRatio="none">
      <defs>
@@ -51,13 +55,13 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
       <filter id="ribbon-bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13"/></filter>
      </defs>
      <g className="ribbon-left">
-      <path d={strands[16].d} fill="none" stroke="url(#ribbon-a)" strokeWidth="19" opacity=".34" filter="url(#ribbon-bloom)"/>
+      <path d={strands[16].d} fill="none" stroke="url(#ribbon-a)" strokeWidth="19" opacity=".25" filter="url(#ribbon-bloom)"/>
       <g fill="none" stroke="url(#ribbon-a)">{strands.map((p,i)=><path key={i} d={p.d} opacity={p.alpha} strokeWidth={p.width}/>)}</g>
       <path className="ribbon-signal" d={strands[16].d} fill="none" stroke="url(#ribbon-a)" pathLength="100" strokeDasharray="9 91" strokeWidth="3.1" strokeLinecap="round"/>
      </g>
      <g transform="translate(1600 900) rotate(180)">
       <g className="ribbon-right">
-       <path d={strands[16].d} fill="none" stroke="url(#ribbon-b)" strokeWidth="19" opacity=".32" filter="url(#ribbon-bloom)"/>
+       <path d={strands[16].d} fill="none" stroke="url(#ribbon-b)" strokeWidth="19" opacity=".24" filter="url(#ribbon-bloom)"/>
        <g fill="none" stroke="url(#ribbon-b)">{strands.map((p,i)=><path key={i} d={p.d} opacity={p.alpha} strokeWidth={p.width}/>)}</g>
        <path className="ribbon-signal" d={strands[16].d} fill="none" stroke="url(#ribbon-b)" pathLength="100" strokeDasharray="9 91" strokeWidth="3.1" strokeLinecap="round"/>
       </g>
@@ -65,6 +69,7 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
     </svg>
    </div>
    <div className="resonance-vignette"/>
+   <div className="resonance-horizon"/>
    <div className="resonance-seed"/>
   </div>
   <div className="sado-content">

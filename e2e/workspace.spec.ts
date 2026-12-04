@@ -198,3 +198,21 @@ test("studio edition exposes real camera fallback and does not replace drafted t
 });
 
 test("workspace boot completes without uncaught runtime errors",async({page})=>{const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();expect(await page.evaluate(()=>Boolean((window as Window & {sadoWorkspaceReady?:boolean}).sadoWorkspaceReady))).toBeTruthy();await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();expect(errors).toEqual([]);});
+
+ test("cinematic welcome layers are decorative and preserve the primary action",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+  await page.setViewportSize(viewport);await page.goto("/");
+  await expect(page.locator("#startBtn")).toBeEnabled();
+  for(const name of [".resonance-optics",".resonance-grain",".resonance-horizon"]){
+   const layer=page.locator(name);await expect(layer).toHaveCount(1);
+   await expect(layer).toHaveCSS("pointer-events","none");
+  }
+  await expect(page.locator(".sado-backdrop")).toHaveAttribute("aria-hidden","true");
+  await expect(page.locator(".eq i")).toHaveCount(33);
+  await expect(page.locator("#startBtn")).toBeInViewport();
+  await page.locator("#startBtn").focus();await expect(page.locator("#startBtn")).toBeFocused();
+  await page.keyboard.press("Enter");await expect(page.locator("#audienceModal")).toBeVisible();
+ }
+});

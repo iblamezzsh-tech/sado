@@ -77,4 +77,11 @@
   --sado-shadow-inset: inset 0 1px 0 #ffffff08;
   --sado-context-blue: #92c7ff;
   --sado-context-cyan: #85e2f0;
+  /* Welcome scene: atmospheric light and editorial typography. */
+  --sado-hero-ink: #f7faff;
+  --sado-hero-muted: #c2cede;
+  --sado-hero-blue: #478beb;
+  --sado-hero-blue-deep: #2861d1;
+  --sado-hero-motion: 900ms;
+  --sado-hero-ambient: 24s;
 }
