@@ -1,19 +1,26 @@
 "use client";
+import {useEffect,useRef} from "react";
 import type {CSSProperties} from "react";
 import "./welcome.css";
-
-const wave=[9,27,40,20,9,13,30,43,36,16,28,39,21,9,14,33,44,24,12,29,41,18,11,32,39,22,10,19,34,41,24,12];
-const stars=Array.from({length:24},(_,i)=>({left:((i*73+11)%97)+2,top:((i*47+13)%89)+5,size:i%5===0?3:2,delay:-(i%8)*.8}));
+const bars=[15,30,42,24,12,18,34,44,36,16,27,40,21,12,18,35,46,27,14,30,42,20,11,29,40,24,12,18,33,42,26,13];
+const particles=Array.from({length:26},(_,i)=>({x:(i*53+7)%100,y:(i*29+13)%100,size:2+(i%4===0?1.5:0),delay:-(i%9)*.9}));
 export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
- return <main id="intro" className="sado-welcome" aria-labelledby="welcome-title">
-  <div className="sado-atmosphere" aria-hidden="true"><div className="sado-light light-blue"/><div className="sado-light light-violet"/><div className="sado-light light-green"/><div className="sado-rings"><i/><i/><i/><i/></div><div className="sado-stars">{stars.map((s,i)=><i key={i} style={{left:s.left+"%",top:s.top+"%",width:s.size,height:s.size,animationDelay:s.delay+"s"}}/>)}</div></div>
-  <section className="sado-hero">
-   <h1 id="welcome-title" className="sado-wordmark" aria-label="Sado AI"><span className="sado-word">Sado</span><span className="sado-ai">AI</span></h1>
-   <p className="sado-description">Imo-ishora, matn va ovoz orqali kar va eshituvchi insonlarning bir-birini tushunishiga yordam beruvchi muloqot vositasi.</p>
-   <div className="sado-wave" aria-hidden="true">{wave.map((h,i)=><i key={i} style={{"--bar-height":h+"px","--bar-delay":-(i*0.13)+"s","--bar-speed":(1.8+(i%5)*.16)+"s"} as CSSProperties}/>)}</div>
-   <button id="startBtn" className="sado-start" type="button" onClick={()=>onStart("main")} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 12h14m-6-6 6 6-6 6"/></svg></button>
-   {status==="error"&&<p role="alert" className="sado-welcome-error">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
-  </section>
-  <footer className="sado-welcome-foot"><span aria-hidden="true" className="sado-foot-dot"/> Tajribaviy versiya · Imo-ishoralarni tanish imkoniyati cheklangan.</footer>
+ const root=useRef<HTMLElement>(null);
+ useEffect(()=>{const el=root.current;if(!el||matchMedia("(prefers-reduced-motion: reduce)").matches||!matchMedia("(pointer:fine)").matches)return;
+ let frame=0;let x=0,y=0;const draw=()=>{frame=0;el.style.setProperty("--mx",x.toFixed(3));el.style.setProperty("--my",y.toFixed(3));};
+ const move=(event:PointerEvent)=>{x=event.clientX/innerWidth*2-1;y=event.clientY/innerHeight*2-1;if(!frame)frame=requestAnimationFrame(draw);};const reset=()=>{x=0;y=0;if(!frame)frame=requestAnimationFrame(draw);};
+ el.addEventListener("pointermove",move);el.addEventListener("pointerleave",reset);return()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerleave",reset);cancelAnimationFrame(frame);};},[]);
+ return <main ref={root} id="intro" className="intro sado-original" aria-labelledby="welcome-title">
+  <div className="intro-bg" aria-hidden="true"><span className="blob b1"/><span className="blob b2"/><span className="blob b3"/><div className="dots">{particles.map((p,i)=><b key={i} style={{left:p.x+"%",top:p.y+"%","--s":p.size+"px","--t":(9+i%6)+"s","--w":p.delay+"s"} as CSSProperties}/>)}</div></div>
+  <div className="intro-rings" aria-hidden="true"><i/><i/><i/><i/></div>
+  <div className="sado-orbits" aria-hidden="true"><i/><i/><i/></div>
+  <div className="intro-center">
+   <h1 id="welcome-title" className="intro-logo" aria-label="Sado AI">{["S","a","d","o"].map((c,i)=><span className="ltr" key={i} style={{"--n":i} as CSSProperties}>{c}</span>)}<span className="ai">{["A","I"].map((c,i)=><span className="ltr" key={i} style={{"--n":i+4} as CSSProperties}>{c}</span>)}</span></h1>
+   <p className="sado-description">Kar va eshituvchi insonlar uchun <span>imo-ishora, matn va ovoz</span> orqali muloqot qilishga yordam beruvchi platforma.</p>
+   <div className="eq" aria-hidden="true">{bars.map((h,i)=><i key={i} style={{"--i":i,"--h":h+"px","--d":(1.7+(i%5)*.16)+"s"} as CSSProperties}/>)}</div>
+  </div>
+  <button id="startBtn" className="intro-start" type="button" onClick={()=>onStart("main")} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  {status==="error"&&<p className="sado-welcome-error" role="alert">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
+  <p className="sado-stage-note">Tajribaviy versiya · Imo-ishoralarni tanish imkoniyati cheklangan.</p>
  </main>
 }
