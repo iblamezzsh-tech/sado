@@ -421,7 +421,7 @@
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
-        window.SadoSequenceStudio?.stop();autoStaticLatched=false;autoNeutralSince=0;
+        window.SadoSequenceStudio?.stop();window.SadoUzSLR?.stop();autoStaticLatched=false;autoNeutralSince=0;
         visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
         latestHands=[];latestFace=[];latestPose=[];frameSequence=0;
@@ -460,6 +460,8 @@
                 if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length)smoothedHands=[];}
                 latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];overlayDirty=true;
                 updateVisionStatus(model.name);
+                if(window.SadoUzSLR?.active()&&(window.SadoSequenceStudio?.active()||guided||isVisionBusy))window.SadoUzSLR.stop("Mahalliy tahlil boshlandi; UzSLR uzildi.");
+                if(window.SadoUzSLR?.feed(results))return;
                 if(window.SadoSequenceStudio?.feed(results,(videoElement.videoWidth||640)/(videoElement.videoHeight||480))||window.SadoSequenceStudio?.active())return;
                 if (isVisionBusy||results.updated!=="hands") return;
                 if (guided) { guidedTick(latestHands); return; }
@@ -472,7 +474,7 @@
                     const instant=experimental?resolveInstantGesture(latestHands):(latestHands.length===1?matchCustomSign(latestHands[0]):"");
                     if(!experimental&&!instant){
                         setCandidate("");gestureHistory=[];stableSince=0;stableWord="";wordAlreadyAdded=false;
-                        setBadge("✋","Qo‘l kuzatilmoqda. Shaxsiy ishora mos kelmadi; o‘zbek tili modeli hali mavjud emas.");
+                        setBadge("✋","Qo‘l kuzatilmoqda. Shaxsiy ishora mos kelmadi. UzSLR modelini ulash yoki ishorani o‘rgatish mumkin.");
                         return;
                     }
                     const detected = voteGesture(instant);
@@ -1764,7 +1766,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function clearBuffer() {
-        window.SadoSequenceStudio?.resetAutomatic();autoStaticLatched=true;autoNeutralSince=0;
+        window.SadoSequenceStudio?.resetAutomatic();window.SadoUzSLR?.stop();autoStaticLatched=true;autoNeutralSince=0;
         invalidateDraft(); setCandidate("");
         stopSpeaking();
         collectedWords = [];
@@ -3432,4 +3434,5 @@ Javobni FAQAT JSON formatida qaytar:
     window.sadoResetGesture=()=>{resetGestureState();autoStaticLatched=true;autoNeutralSince=0;};
     window.sadoSequenceCandidate=word=>{setCandidate(word);if(word)setBadge("","O‘rgatilgan ishora: "+word+" — tekshiring va tasdiqlang")};
     window.SadoSequenceStudio?.init();
+    window.SadoUzSLR?.init();
     window.sadoWorkspaceReady = true;
