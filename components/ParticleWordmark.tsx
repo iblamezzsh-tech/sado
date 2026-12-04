@@ -1,0 +1,203 @@
+"use client";
+import {useEffect,useRef} from "react";
+
+const TAU=Math.PI*2;
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
+const smooth=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n)};
+const hash=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)};
+const INK=["#dae8f5","#f4f8ff","#ffffff","#79d6e4","#a2f4e8","#5bbde9","#d6fff4"];
+type Dot={x:number;y:number;hx:number;hy:number;vx:number;vy:number;r:number;ink:number;seed:number};
+type Pointer={x:number;y:number;active:boolean};
+
+/** The visible wordmark is an opt-in enhancement of the original semantic H1.
+ * Its sampling mask follows the actual DOM glyph boxes, not a second guessed font size. */
+export default function ParticleWordmark(){
+ const canvasRef=useRef<HTMLCanvasElement>(null);
+ useEffect(()=>{
+  const element=canvasRef.current;
+  const heading=element?.closest<HTMLElement>("#welcome-title");
+  const intro=heading?.closest<HTMLElement>("#intro");
+  const rendering=element?.getContext("2d");
+  const mask=document.createElement("canvas"),sampling=mask.getContext("2d",{willReadFrequently:true});
+  if(!element||!heading||!intro||!rendering||!sampling)return;
+  const canvas=element,logo=heading,root=intro,ctx=rendering,mctx=sampling;
+  const media=matchMedia("(prefers-reduced-motion: reduce)");
+  const coarse=matchMedia("(pointer:coarse)").matches;
+  const limit=coarse?2800:7600;
+  const pointer:Pointer={x:0,y:0,active:false};
+  let dots:Dot[]=[],groups:Dot[][]=[],width=0,height=0,dpr=1,step=2.6,radius=90;
+  let disposed=false,raf=0,resizeFrame=0,last=0,clock=0,age=0,energy=0,everBuilt=false,needsPaint=true,touchId:number|null=null;
+  let box:DOMRect|null=null;
+  const isPaused=()=>media.matches||root.dataset.motion==="paused";
+  const visible=()=>!disposed&&!root.hidden&&!root.classList.contains("leaving")&&!document.hidden;
+  function ready(value:boolean){if(value)canvas.dataset.ready="true";else delete canvas.dataset.ready}
+  function home(){
+   for(const p of dots){p.x=p.hx;p.y=p.hy;p.vx=0;p.vy=0}
+   pointer.active=false;energy=0;age=2;needsPaint=true;
+  }
+  function rebuild(){
+   resizeFrame=0;if(disposed||root.hidden||root.classList.contains("leaving"))return;
+   const rect=canvas.getBoundingClientRect(),title=logo.getBoundingClientRect();
+   if(rect.width<30||rect.height<20||title.width<20)return;
+   const nw=Math.round(rect.width),nh=Math.round(rect.height);
+   // Rebuild on actual size change, or on font completion; never on pointer motion.
+   width=nw;height=nh;box=rect;
+   dpr=Math.min(window.devicePixelRatio||1,coarse?1.6:2);
+   radius=clamp(title.height*.66,coarse?36:48,coarse?66:108);
+   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+   mask.width=width;mask.height=height;mctx.clearRect(0,0,width,height);
+   const spans=Array.from(logo.querySelectorAll<HTMLElement>(".wordmark-sado,.ai .ltr"));
+   if(spans.length!==3){ready(false);return}
+   const aiStart=spans[1].getBoundingClientRect().left-rect.left;
+   const aiEnd=spans[2].getBoundingClientRect().right-rect.left;
+   const baseFont=getComputedStyle(logo);
+   for(const span of spans){
+    const style=getComputedStyle(span),r=span.getBoundingClientRect(),node=span.firstChild;
+    if(!node||node.nodeType!==Node.TEXT_NODE)continue;
+    const value=node.textContent||"";
+    mctx.font=style.fontWeight+" "+style.fontSize+" "+style.fontFamily;
+    mctx.textAlign="left";mctx.textBaseline="alphabetic";
+    const mt=mctx.measureText("Hgj");
+    const fs=parseFloat(baseFont.fontSize);
+    const asc=mt.fontBoundingBoxAscent||fs*.8,desc=mt.fontBoundingBoxDescent||fs*.2;
+    const baseline=r.top-rect.top+(r.height-asc-desc)/2+asc;
+    mctx.fillStyle=span.classList.contains("wordmark-sado")?"#ffffff":"#30c9e5";
+    for(let i=0;i<value.length;i++){
+     const range=document.createRange();range.setStart(node,i);range.setEnd(node,i+1);
+     const glyph=range.getBoundingClientRect();
+     mctx.fillText(value[i],glyph.left-rect.left,baseline);
+    }
+   }
+   let pixels:Uint8ClampedArray;
+   try{pixels=mctx.getImageData(0,0,width,height).data}catch{ready(false);return}
+   let area=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128)area++;
+   if(area<150){ready(false);return}
+   step=Math.max(coarse?2.05:2.35,Math.sqrt(area/limit)*1.035);
+   const next:Dot[]=[];
+   for(let row=0,y=step*.5;y<height;y+=step,row++){
+    for(let x=step*.5+(row%2)*step*.5;x<width;x+=step){
+     const idx=(Math.floor(y)*width+Math.floor(x))*4;
+     if(pixels[idx+3]<120)continue;
+     const seed=hash(next.length+17),jitter=step*.13;
+     const hx=x+(hash(next.length+31)-.5)*jitter,hy=y+(hash(next.length+113)-.5)*jitter;
+     const ai=pixels[idx]<150;
+     const v=clamp((hx-aiStart)/Math.max(1,aiEnd-aiStart),0,1);
+     const ink=ai?(seed>.94?6:v<.35?4:v<.72?3:5):(seed>.93?2:seed<.22?0:1);
+     const radiusDot=step*(.36+seed*.075);
+     next.push({hx,hy,x:hx,y:hy,vx:0,vy:0,r:radiusDot,ink,seed});
+    }
+   }
+   if(next.length<80){ready(false);return}
+   dots=next;groups=INK.map((_,i)=>dots.filter(p=>p.ink===i));
+   const animate=!everBuilt&&!isPaused()&&root.dataset.reveal!=="settled";
+   age=animate?0:2;energy=0;
+   if(animate){for(const p of dots){
+    const side=p.hx<width*.5?-1:1;
+    const a=p.seed*TAU,spread=radius*(.4+p.seed*.75);
+    p.x=p.hx+side*spread*.65+Math.cos(a)*spread*.38;
+    p.y=p.hy+Math.sin(a)*spread*.6+(p.seed-.5)*radius*.7;
+   }}
+   everBuilt=true;canvas.dataset.count=String(dots.length);
+   draw(0);ready(true);sync();
+  }
+  function queueResize(){if(!resizeFrame)resizeFrame=requestAnimationFrame(rebuild)}
+  function draw(dt:number){
+   if(!width||!height||!dots.length)return;
+   const tick=clamp(dt,0,2.4),radius2=radius*radius;
+   let displaced=0,peak=0;
+   const damping=Math.pow(.79,tick);
+   const assembly=age<1.45;
+   for(const p of dots){
+    let tx=p.hx,ty=p.hy;
+    if(pointer.active){
+     // Target-space repulsion prevents dots creeping back under a stationary pointer.
+     const dx=p.hx-pointer.x,dy=p.hy-pointer.y,d2=dx*dx+dy*dy;
+     if(d2<radius2){
+      const dist=Math.sqrt(d2),angle=dist>.1?Math.atan2(dy,dx):p.seed*TAU;
+      const force=Math.pow(1-dist/radius,1.55)*radius*.88;
+      const twist=force*(p.seed-.5)*.52;
+      tx+=Math.cos(angle)*force-Math.sin(angle)*twist;
+      ty+=Math.sin(angle)*force+Math.cos(angle)*twist;
+     }
+    }
+    if(tick>0){
+     p.vx=(p.vx+(tx-p.x)*.105*tick)*damping;
+     p.vy=(p.vy+(ty-p.y)*.105*tick)*damping;
+     p.x+=p.vx*tick;p.y+=p.vy*tick;
+     if(!pointer.active&&!assembly&&Math.abs(p.x-p.hx)+Math.abs(p.y-p.hy)+Math.abs(p.vx)+Math.abs(p.vy)<.24){p.x=p.hx;p.y=p.hy;p.vx=p.vy=0}
+    }
+    const drift=Math.abs(p.x-p.hx)+Math.abs(p.y-p.hy);
+    if(drift>2)displaced++;peak=Math.max(peak,drift);
+   }
+   energy=peak;
+   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+   // Short velocity streaks, only for moving particles. No O(n²) neighbour search.
+   if(peak>5){
+    ctx.beginPath();let trails=0;
+    for(let i=0;i<dots.length&&trails<180;i+=3){
+     const p=dots[i],speed=Math.abs(p.vx)+Math.abs(p.vy);if(speed<1.5)continue;
+     ctx.moveTo(p.x-p.vx*2.1,p.y-p.vy*2.1);ctx.lineTo(p.x,p.y);trails++;
+    }
+    ctx.strokeStyle="#80dfe5";ctx.globalAlpha=.18;ctx.lineWidth=.7;ctx.stroke();
+   }
+   ctx.globalAlpha=1;
+   for(let i=0;i<groups.length;i++){
+    const group=groups[i];ctx.beginPath();ctx.fillStyle=INK[i];
+    for(const p of group){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r,0,TAU)}
+    ctx.fill();
+   }
+   // A restrained travelling glint crosses the real dots, rather than a rectangular overlay.
+   if(!isPaused()){
+    const phase=(clock%8.8)/8.8;
+    if(phase<.20&&age>1.45){
+     const sweep=(phase/.20)*width;
+     ctx.beginPath();for(const p of dots){const dx=Math.abs(p.x-sweep);if(dx<10&&p.seed>.42){ctx.moveTo(p.x+p.r*.8,p.y);ctx.arc(p.x,p.y,p.r*.8,0,TAU)}}
+     ctx.fillStyle="#ffffff";ctx.globalAlpha=.48;ctx.fill();
+    }
+   }
+   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);needsPaint=false;
+  }
+  function tick(now:number){
+   raf=0;if(!visible()||isPaused())return;
+   // Cap to ~30fps at rest and on touch devices, maintain a responsive pointer on desktop.
+   const interval=coarse||(!pointer.active&&energy<1&&age>1.45)?30:15;
+   if(!last||now-last>=interval){
+    const delta=last?Math.min(40,now-last):16.67;last=now;clock+=delta/1000;age+=delta/1000;
+    draw(delta/16.67);
+   }
+   raf=requestAnimationFrame(tick);
+  }
+  function sync(){
+   if(!visible()||isPaused()){
+    cancelAnimationFrame(raf);raf=0;last=0;
+    if(isPaused()&&dots.length){home();draw(0)}
+    return;
+   }
+   if(!raf&&dots.length){last=0;raf=requestAnimationFrame(tick)}
+  }
+  function move(ev:PointerEvent){
+   if(!visible()||isPaused()||(ev.pointerType==="touch"&&touchId!==ev.pointerId))return;
+   box=canvas.getBoundingClientRect();
+   const x=ev.clientX-box.left,y=ev.clientY-box.top;
+   pointer.active=x>=0&&x<=width&&y>=0&&y<=height;
+   pointer.x=x;pointer.y=y;
+  }
+  function down(ev:PointerEvent){
+   if(ev.pointerType!=="touch")return;
+   const r=logo.getBoundingClientRect();
+   if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){touchId=ev.pointerId;move(ev)}
+  }
+  function release(ev:PointerEvent){if(ev.pointerType==="touch"&&touchId===ev.pointerId){touchId=null;pointer.active=false}}
+  function leave(){pointer.active=false;touchId=null}
+  const ro=new ResizeObserver(queueResize);ro.observe(logo);
+  const state=new MutationObserver(sync);state.observe(root,{attributes:true,attributeFilter:["hidden","class","data-motion"]});
+  root.addEventListener("pointermove",move,{passive:true});root.addEventListener("pointerdown",down,{passive:true});
+  root.addEventListener("pointerup",release);root.addEventListener("pointercancel",release);root.addEventListener("pointerleave",leave);
+  document.addEventListener("visibilitychange",sync);media.addEventListener("change",sync);
+  // Font readiness is essential: the original text stays visible if sampling fails.
+  document.fonts.ready.then(()=>{if(!disposed)queueResize()});
+  document.fonts.addEventListener("loadingdone",queueResize);
+  return()=>{disposed=true;cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame);ro.disconnect();state.disconnect();ready(false);root.removeEventListener("pointermove",move);root.removeEventListener("pointerdown",down);root.removeEventListener("pointerup",release);root.removeEventListener("pointercancel",release);root.removeEventListener("pointerleave",leave);document.removeEventListener("visibilitychange",sync);media.removeEventListener("change",sync);document.fonts.removeEventListener("loadingdone",queueResize)};
+ },[]);
+ return <canvas ref={canvasRef} className="particle-wordmark" aria-hidden="true"/>;
+}

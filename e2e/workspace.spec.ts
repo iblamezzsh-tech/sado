@@ -255,3 +255,38 @@ test("luminous convergence canvas renders and keeps the welcome accessible",asyn
   await page.evaluate(()=>localStorage.removeItem("sado.welcome.motion"));
  }
 });
+
+ test("particle wordmark samples the real text, repels and reassembles",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.setViewportSize({width:1440,height:900});await page.goto("/");
+ const title=page.locator("#welcome-title"),canvas=title.locator(".particle-wordmark");
+ await expect(title).toHaveAccessibleName("Sado AI");await expect(canvas).toHaveAttribute("data-ready","true");
+ await expect(canvas).toHaveAttribute("aria-hidden","true");await expect(canvas).toHaveCSS("pointer-events","none");
+ expect(Number(await canvas.getAttribute("data-count"))).toBeGreaterThan(400);
+ await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:7000});
+ await expect(title.locator(".wordmark-sado")).toHaveCSS("opacity","0");
+ await page.screenshot({path:testInfo.outputPath("welcome-particle-rest-1440.png")});
+ const r=await title.locator(".wordmark-sado").boundingBox();if(!r)throw Error("missing glyph box");
+ await page.mouse.move(r.x+r.width*.23,r.y+r.height*.47);
+ await expect.poll(async()=>Number(await canvas.getAttribute("data-displaced"))).toBeGreaterThan(20);
+ await page.screenshot({path:testInfo.outputPath("welcome-particle-repel-1440.png")});
+ await page.mouse.move(2,2);await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:7000});
+ await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await expect(canvas).toHaveAttribute("data-displaced","0");
+ const image=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
+ const before=await image();await page.waitForTimeout(180);expect(await image()).toBe(before);
+ await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();
+ await page.setViewportSize({width:390,height:844});await expect(canvas).toHaveAttribute("data-ready","true");
+ await expect(title).toBeInViewport();await expect(page.locator("#startBtn")).toBeEnabled();
+ await page.screenshot({path:testInfo.outputPath("welcome-particle-mobile.png")});
+ await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();
+});
+test("particle logo has a stable reduced-motion rendering and native text fallback",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");
+ const logo=page.locator("#welcome-title"),canvas=logo.locator(".particle-wordmark");
+ await expect(canvas).toHaveAttribute("data-ready","true");await expect(canvas).toHaveAttribute("data-displaced","0");
+ await expect(logo).toHaveAccessibleName("Sado AI");
+ await canvas.evaluate(el=>el.removeAttribute("data-ready"));
+ await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","1");
+ await expect(page.locator("#startBtn")).toBeEnabled();
+});
