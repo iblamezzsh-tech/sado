@@ -26,17 +26,17 @@ export default function ParticleWordmark(){
   const limit=coarse?2800:7600;
   const pointer:Pointer={x:0,y:0,active:false};
   let dots:Dot[]=[],groups:Dot[][]=[],width=0,height=0,dpr=1,step=2.6,radius=90;
-  let disposed=false,raf=0,resizeFrame=0,last=0,clock=0,age=0,energy=0,everBuilt=false,needsPaint=true,touchId:number|null=null;
+  let disposed=false,raf=0,resizeFrame=0,last=0,clock=0,age=0,energy=0,everBuilt=false,fontReady=false,touchId:number|null=null;
   let box:DOMRect|null=null;
   const isPaused=()=>media.matches||root.dataset.motion==="paused";
   const visible=()=>!disposed&&!root.hidden&&!root.classList.contains("leaving")&&!document.hidden;
   function ready(value:boolean){if(value)canvas.dataset.ready="true";else delete canvas.dataset.ready}
   function home(){
    for(const p of dots){p.x=p.hx;p.y=p.hy;p.vx=0;p.vy=0}
-   pointer.active=false;energy=0;age=2;needsPaint=true;
+   pointer.active=false;energy=0;age=2;
   }
   function rebuild(){
-   resizeFrame=0;if(disposed||root.hidden||root.classList.contains("leaving"))return;
+   resizeFrame=0;if(!fontReady||disposed||root.hidden||root.classList.contains("leaving"))return;
    const rect=canvas.getBoundingClientRect(),title=logo.getBoundingClientRect();
    if(rect.width<30||rect.height<20||title.width<20)return;
    const nw=Math.round(rect.width),nh=Math.round(rect.height);
@@ -100,7 +100,7 @@ export default function ParticleWordmark(){
    everBuilt=true;canvas.dataset.count=String(dots.length);
    draw(0);ready(true);sync();
   }
-  function queueResize(){if(!resizeFrame)resizeFrame=requestAnimationFrame(rebuild)}
+  function queueResize(){if(fontReady&&!resizeFrame)resizeFrame=requestAnimationFrame(rebuild)}
   function draw(dt:number){
    if(!width||!height||!dots.length)return;
    const tick=clamp(dt,0,2.4),radius2=radius*radius;
@@ -155,7 +155,7 @@ export default function ParticleWordmark(){
      ctx.fillStyle="#ffffff";ctx.globalAlpha=.48;ctx.fill();
     }
    }
-   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);needsPaint=false;
+   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);
   }
   function tick(now:number){
    raf=0;if(!visible()||isPaused())return;
@@ -195,9 +195,10 @@ export default function ParticleWordmark(){
   root.addEventListener("pointerup",release);root.addEventListener("pointercancel",release);root.addEventListener("pointerleave",leave);
   document.addEventListener("visibilitychange",sync);media.addEventListener("change",sync);
   // Font readiness is essential: the original text stays visible if sampling fails.
-  document.fonts.ready.then(()=>{if(!disposed)queueResize()});
-  document.fonts.addEventListener("loadingdone",queueResize);
-  return()=>{disposed=true;cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame);ro.disconnect();state.disconnect();ready(false);root.removeEventListener("pointermove",move);root.removeEventListener("pointerdown",down);root.removeEventListener("pointerup",release);root.removeEventListener("pointercancel",release);root.removeEventListener("pointerleave",leave);document.removeEventListener("visibilitychange",sync);media.removeEventListener("change",sync);document.fonts.removeEventListener("loadingdone",queueResize)};
+  const fontsLoaded=()=>{if(!disposed){fontReady=true;queueResize()}};
+  document.fonts.ready.then(fontsLoaded);
+  document.fonts.addEventListener("loadingdone",fontsLoaded);
+  return()=>{disposed=true;cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame);ro.disconnect();state.disconnect();ready(false);root.removeEventListener("pointermove",move);root.removeEventListener("pointerdown",down);root.removeEventListener("pointerup",release);root.removeEventListener("pointercancel",release);root.removeEventListener("pointerleave",leave);document.removeEventListener("visibilitychange",sync);media.removeEventListener("change",sync);document.fonts.removeEventListener("loadingdone",fontsLoaded)};
  },[]);
  return <canvas ref={canvasRef} className="particle-wordmark" aria-hidden="true"/>;
 }

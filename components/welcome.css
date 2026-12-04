@@ -152,11 +152,11 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 /* 02D / Living wordmark — exact semantic text stays in flow, particles are an overlay. */
 #intro .particle-logo{position:relative;isolation:isolate;overflow:visible;--particle-pad:clamp(42px,6vw,92px)}
 #intro:not(.leaving) .particle-logo .wordmark-sado,
-#intro:not(.leaving) .particle-logo .ai{animation:none;transform:none;translate:none;filter:none;clip-path:none}
+#intro:not(.leaving) .particle-logo .ai{animation:none!important;transform:none!important;translate:none!important;filter:none!important;clip-path:none!important}
 #intro .particle-logo .wordmark-sado::after{display:none}
 #intro .particle-wordmark{position:absolute;left:calc(-1 * var(--particle-pad));top:calc(-1 * var(--particle-pad));width:calc(100% + 2 * var(--particle-pad));height:calc(100% + 2 * var(--particle-pad));display:block;pointer-events:none;opacity:0;z-index:2;filter:drop-shadow(0 0 7px #79d6e425);transition:opacity 160ms ease}
 #intro:not(.leaving) .particle-logo:has(.particle-wordmark[data-ready="true"]) .wordmark-sado,
-#intro:not(.leaving) .particle-logo:has(.particle-wordmark[data-ready="true"]) .ai{opacity:0}
+#intro:not(.leaving) .particle-logo:has(.particle-wordmark[data-ready="true"]) .ai{opacity:0!important}
 #intro:not(.leaving) .particle-wordmark[data-ready="true"]{opacity:1}
 #intro.leaving .particle-wordmark,#intro.sado-flight-active .particle-wordmark{opacity:0;transition:none}
 @media(forced-colors:active){#intro .particle-wordmark{display:none!important}#intro:not(.leaving) .particle-logo .wordmark-sado,#intro:not(.leaving) .particle-logo .ai{opacity:1!important;color:CanvasText!important}#intro .particle-logo .ai .ltr{-webkit-text-fill-color:CanvasText!important;background:none!important}}
