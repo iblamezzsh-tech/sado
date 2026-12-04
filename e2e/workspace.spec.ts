@@ -6,6 +6,8 @@ test("welcome remains centered and cannot scroll at desktop and mobile dimension
   await expect(page.locator("#startBtn")).toBeEnabled();
   await expect(page.getByRole("heading",{name:"Sado AI",exact:true})).toBeVisible();
   await expect(page.locator(".sado-description")).toContainText(/kar va eshituvchi/i);
+  await expect(page.locator("#intro")).not.toContainText("Tajribaviy versiya");
+  await expect(page.locator(".sado-flow")).toBeVisible();
   await page.waitForTimeout(1150);
   const measure=()=>page.evaluate(()=>{const root=document.getElementById("intro")!;const a=root.getBoundingClientRect();const items=["#welcome-title",".sado-description",".eq","#startBtn"].map(s=>{const r=document.querySelector(s)!.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};});return {a:{top:a.top,bottom:a.bottom,left:a.left,right:a.right},items,scroll:root.scrollTop,docScroll:window.scrollY,overflow:document.documentElement.scrollHeight>innerHeight,center:(items[0].top+items[3].bottom)/2};});
   const before=await measure();
@@ -19,3 +21,5 @@ test("welcome remains centered and cannot scroll at desktop and mobile dimension
 });
 test("start opens audience selection",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();await expect(page.locator("#intro")).toBeHidden();});
 test("cloud disabled without operator opt-in",async({request})=>{const r=await request.get("/api/cloud/status");expect(await r.json()).toEqual({gemini:false,mux:false});});
+
+test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".sado-aurora i").first().evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
