@@ -42,11 +42,13 @@ test("start stages the real destination before the welcome exits, then unlocks i
  await expect(modal).toHaveClass(/sado-arriving-active/);
  await expect(modal).toHaveAttribute("inert","");
  await expect(page.locator(".sado-entry-signal")).toHaveCount(1);
+ await expect(page.locator(".sado-brand-flight")).toHaveCount(1);
  await expect(page.locator("#intro")).toHaveClass(/leaving/);
  await expect(page.locator(".app-shell")).toHaveAttribute("inert","");
  await expect(page.locator("#intro")).toBeHidden();
  await expect(modal).toHaveClass(/sado-arrived/);
  await expect(page.locator(".sado-entry-signal")).toHaveCount(0);
+ await expect(page.locator(".sado-brand-flight")).toHaveCount(0);
  await expect(modal).not.toHaveAttribute("inert","");
  await expect(modal.locator("button").first()).toBeFocused();
 });
@@ -56,7 +58,9 @@ test("capture transition destination desktop and mobile",async({page},testInfo)=
   await page.setViewportSize({width,height});await page.goto("/");
   await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();
   await expect(page.locator(".sado-entry-signal")).toHaveCount(1);
-  await page.waitForTimeout(480);
+  await page.waitForTimeout(300);
+  await page.screenshot({path:testInfo.outputPath("transition-wave-"+width+".png")});
+  await page.waitForTimeout(350);
   await page.screenshot({path:testInfo.outputPath("transition-mid-"+width+".png")});
   await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal")).toBeVisible();
   await page.screenshot({path:testInfo.outputPath("transition-"+width+".png")});

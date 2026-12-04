@@ -2913,88 +2913,137 @@ Javobni FAQAT JSON formatida qaytar:
     // An actual spatial handoff: sample the welcome waveform and the real destination cards.
     // Canvas exists only for the duration of entry, and never owns interaction or accessibility.
     function createEntrySignal(intro, modal) {
-        const canvas = document.createElement("canvas");
-        canvas.className = "sado-entry-signal";
-        canvas.setAttribute("aria-hidden", "true");
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-        const w = window.innerWidth, h = window.innerHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2600000 / Math.max(1, w*h)));
-        canvas.width = Math.max(1, Math.round(w*dpr));
-        canvas.height = Math.max(1, Math.round(h*dpr));
+        const canvas=document.createElement("canvas");
+        canvas.className="sado-entry-signal";
+        canvas.setAttribute("aria-hidden","true");
+        const ctx=canvas.getContext("2d");
+        if(!ctx)return null;
+        const w=window.innerWidth,h=window.innerHeight;
+        const dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(2400000/Math.max(1,w*h)));
+        canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
         ctx.setTransform(dpr,0,0,dpr,0,0);
-        const bars = Array.from(intro.querySelectorAll(".eq i")).map(el => {
-            const b=el.getBoundingClientRect();
-            return {x:b.left+b.width/2,y:b.top+b.height/2,h:b.height};
-        });
-        const targets = Array.from(modal.querySelectorAll(".audience-option")).map(el => {
-            const b=el.getBoundingClientRect();
-            return {x:b.left+b.width/2,y:b.top+b.height/2,w:b.width,h:b.height};
-        });
-        if (!bars.length || !targets.length) return null;
+        const box=el=>el.getBoundingClientRect();
+        const eq=box(intro.querySelector(".eq"));
+        const logo=intro.querySelector("#welcome-title"),brand=modal.querySelector(".context-brand");
+        const cards=Array.from(modal.querySelectorAll(".audience-option")).map(box);
+        if(!cards.length)return null;
+        const ox=eq.left+eq.width/2,oy=eq.top+eq.height/2;
+        const clamp=x=>Math.max(0,Math.min(1,x));
+        const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+        const mix=(a,b,t)=>a+(b-a)*t;
+        const palette=[[112,184,255],[103,226,246],[122,237,205],[171,177,255]];
+        // Shared-element match cut: the actual wordmark travels into the onboarding header.
+        let flight=null,flightAnimation=null;
+        if(logo&&brand&&typeof logo.animate==="function"){
+            const src=box(logo),dst=box(brand),font=getComputedStyle(logo);
+            if(src.width&&src.height&&dst.width&&dst.height){
+                flight=document.createElement("div");flight.className="sado-brand-flight";
+                flight.setAttribute("aria-hidden","true");
+                const s=document.createElement("span"),ai=document.createElement("span");
+                s.textContent="Sado";ai.textContent="AI";ai.className="sado-flight-ai";flight.append(s,ai);
+                Object.assign(flight.style,{left:src.left+"px",top:src.top+"px",width:src.width+"px",height:src.height+"px",fontFamily:font.fontFamily,fontSize:font.fontSize,fontWeight:font.fontWeight,letterSpacing:font.letterSpacing,lineHeight:font.lineHeight});
+                const dx=dst.left+dst.width/2-src.left-src.width/2;
+                const dy=dst.top+dst.height/2-src.top-src.height/2;
+                const scale=dst.width/src.width;
+                document.body.appendChild(flight);
+                flightAnimation=flight.animate([
+                    {transform:"translate(0,0) scale(1)",opacity:1,offset:0},
+                    {transform:"translate(0,0) scale(1)",opacity:1,offset:.09},
+                    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:1,offset:.76},
+                    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:0,offset:1}
+                ],{duration:1120,easing:"cubic-bezier(.2,.7,.25,1)",fill:"both"});
+                intro.classList.add("sado-flight-active");modal.classList.add("sado-flight-active");
+            }
+        }
         document.body.appendChild(canvas);
-        const clamp = x => Math.max(0,Math.min(1,x));
-        const ease = x => {x=clamp(x); return x*x*(3-2*x);};
-        const mix = (a,b,t) => a+(b-a)*t;
-        const mid = bars[(bars.length-1)>>1];
-        let frame=0, stopped=false, began=performance.now();
-        function draw(now) {
-            if (stopped) return;
-            const t=clamp((now-began)/1280);
-            ctx.clearRect(0,0,w,h);
-            const converge=ease(t/.28);
-            const travel=ease((t-.20)/.52);
-            const release=ease((t-.68)/.27);
-            const envelope=ease(t/.10)*(1-ease((t-.78)/.22));
-            ctx.globalCompositeOperation="lighter";
-            // A soft local halo travels with the wave. No full-screen flash.
-            const mx=mix(mid.x,w*.5,travel), my=mix(mid.y,h*.5,travel);
-            const radius=Math.min(w,h)*(.10+.19*Math.sin(Math.PI*travel));
-            const glow=ctx.createRadialGradient(mx,my,0,mx,my,Math.max(1,radius));
-            glow.addColorStop(0,"rgba(81,182,230,"+(.13*envelope)+")");
-            glow.addColorStop(1,"rgba(81,182,230,0)");
-            ctx.fillStyle=glow;ctx.fillRect(mx-radius,my-radius,radius*2,radius*2);
-            // The 33 waveform bars become luminous filaments and branch into four choices.
-            bars.forEach((b,i)=>{
-                const k=Math.min(targets.length-1,Math.floor(i*targets.length/bars.length));
-                const dest=targets[k];
-                const local=((i*targets.length/bars.length)%1)-.5;
-                const tx=dest.x+local*dest.w*.66, ty=dest.y-dest.h*.5;
-                const spread=(i-(bars.length-1)/2)/bars.length;
-                const bx=mix(b.x,mid.x+spread*42,converge);
-                const by=mix(b.y,mid.y,converge);
-                const delay=(i%7)*.006;
-                const p=ease((t-.20-delay)/.51);
-                const dx=mix(bx,tx,p), dy=mix(by,ty,p);
-                const length=mix(Math.max(4,b.h),Math.min(75,24+dest.w*.10),Math.sin(Math.PI*p));
-                const bend=Math.sin(Math.PI*p)*(k%2===0?-1:1)*Math.min(w*.13,110);
-                const alpha=envelope*(.36+.42*(1-Math.abs(spread)*1.7))*(1-release);
-                ctx.beginPath();
-                ctx.moveTo(dx,dy+length*.5);
-                ctx.quadraticCurveTo(dx+bend,dy-length*.1,dx+bend*.30,dy-length*.5);
-                ctx.strokeStyle=k%2===0?"rgba(107,204,255,"+alpha+")":"rgba(109,241,213,"+alpha+")";
-                ctx.lineWidth=i%5===0?1.8:1;
-                ctx.lineCap="round";ctx.stroke();
-            });
-            // At arrival, each actual card receives its own short, restrained light sweep.
-            targets.forEach((b,i)=>{
-                const p=ease((t-.58-i*.025)/.25);
-                const a=(1-ease((t-.83)/.17))*Math.sin(Math.PI*p)*.85;
-                if (a<=0)return;
-                const x=b.x-b.w*.5+b.w*p;
-                const gr=ctx.createLinearGradient(x-45,0,x+45,0);
-                gr.addColorStop(0,"rgba(112,225,232,0)");
-                gr.addColorStop(.5,"rgba(157,245,241,"+a+")");
-                gr.addColorStop(1,"rgba(112,225,232,0)");
-                ctx.strokeStyle=gr;ctx.lineWidth=2;
-                ctx.beginPath();ctx.moveTo(b.x-b.w*.5+12,b.y-b.h*.5);
-                ctx.lineTo(b.x+b.w*.5-12,b.y-b.h*.5);ctx.stroke();
-            });
+        const duration=1460;
+        const routes=cards.map((rect,k)=>{
+            // The grid changes shape on phones: paths follow measured cards, not a desktop mockup.
+            const tx=rect.left+rect.width*.5,ty=rect.top+Math.min(22,rect.height*.16);
+            const side=tx>=ox?1:-1;
+            const c1={x:ox+side*Math.min(w*.22,280),y:oy-Math.min(h*.24,190)};
+            const c2={x:tx-side*Math.min(w*.15,170),y:ty+Math.min(h*.18,140)};
+            return {rect,tx,ty,c1,c2,k};
+        });
+        const point=(route,u,offset)=>{
+            const v=1-u,spread=Math.sin(Math.PI*u)*offset;
+            return {
+                x:v*v*v*ox+3*v*v*u*route.c1.x+3*v*u*u*route.c2.x+u*u*u*route.tx,
+                y:v*v*v*oy+3*v*v*u*route.c1.y+3*v*u*u*route.c2.y+u*u*u*route.ty+spread
+            };
+        };
+        let frame=0,stopped=false,began=performance.now();
+        function draw(now){
+            if(stopped)return;
+            const t=clamp((now-began)/duration);
+            ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation="lighter";
+            const charge=ease(t/.16)*(1-ease((t-.29)/.30));
+            // A single continuous wave grows directly out of the existing equalizer.
+            if(charge>.001){
+                const spread=ease(t/.26),half=mix(eq.width*.5,w*.64,spread);
+                for(let i=0;i<17;i++){
+                    const u=(i-8)/8;
+                    ctx.beginPath();
+                    for(let p=0;p<=64;p++){
+                        const q=p/64*2-1;
+                        const y=oy+Math.sin(q*4.7-t*10)*(12+Math.min(h*.15,105)*spread)*Math.exp(-q*q*1.5)+u*(6+38*spread)*(1-q*q);
+                        const x=ox+half*q;
+                        p?ctx.lineTo(x,y):ctx.moveTo(x,y);
+                    }
+                    const g=ctx.createLinearGradient(ox-half,0,ox+half,0);
+                    const alpha=charge*(.18+.52*(1-Math.abs(u)));
+                    g.addColorStop(0,"rgba(71,135,247,0)");
+                    g.addColorStop(.35,"rgba(92,177,255,"+alpha+")");
+                    g.addColorStop(.65,"rgba(121,240,221,"+alpha+")");
+                    g.addColorStop(1,"rgba(79,212,187,0)");
+                    ctx.strokeStyle=g;ctx.lineWidth=i===8?2.1:.85;ctx.stroke();
+                }
+            }
+            // Long, curved light trails flow to the four real cards.
+            for(const route of routes){
+                const rgb=palette[route.k%palette.length].join(",");
+                const p=ease((t-.17-route.k*.024)/.51);
+                const fade=ease((t-.14)/.14)*(1-ease((t-.67-route.k*.025)/.25));
+                if(fade<=.001)continue;
+                const tail=Math.max(0,p-.48);
+                for(let i=0;i<9;i++){
+                    const offset=(i-4)*Math.min(h*.022,17);
+                    ctx.beginPath();
+                    for(let n=0;n<=28;n++){
+                        const u=mix(tail,p,n/28),q=point(route,u,offset);
+                        n?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);
+                    }
+                    const q0=point(route,tail,offset),q1=point(route,p,offset);
+                    const g=ctx.createLinearGradient(q0.x,q0.y,q1.x,q1.y);
+                    const alpha=fade*(i===4?.94:.43);
+                    g.addColorStop(0,"rgba("+rgb+",0)");
+                    g.addColorStop(.55,"rgba("+rgb+","+alpha*.58+")");
+                    g.addColorStop(1,"rgba("+rgb+","+alpha+")");
+                    ctx.strokeStyle=g;ctx.lineWidth=i===4?2.8:1;ctx.lineCap="round";ctx.stroke();
+                }
+                const head=point(route,p,0),radius=Math.max(1,Math.min(w,h)*.075);
+                const halo=ctx.createRadialGradient(head.x,head.y,0,head.x,head.y,radius);
+                halo.addColorStop(0,"rgba("+rgb+","+fade*.26+")");halo.addColorStop(1,"rgba("+rgb+",0)");
+                ctx.fillStyle=halo;ctx.fillRect(head.x-radius,head.y-radius,radius*2,radius*2);
+                // Signal traces the real card perimeter as the content becomes readable.
+                const arrival=ease((t-.59-route.k*.028)/.24);
+                const rimAlpha=Math.sin(Math.PI*arrival)*.9;
+                if(rimAlpha>.001){
+                    const r=route.rect,x=r.left+2,y=r.top+2,rw=r.width-4,rh=r.height-4;
+                    const sweep=ctx.createLinearGradient(x,y,x+rw,y+rh);
+                    sweep.addColorStop(0,"rgba("+rgb+",0)");
+                    sweep.addColorStop(clamp(arrival*.7+.1),"rgba("+rgb+","+rimAlpha+")");
+                    sweep.addColorStop(1,"rgba("+rgb+",0)");
+                    ctx.strokeStyle=sweep;ctx.lineWidth=2.2;ctx.beginPath();
+                    if(ctx.roundRect)ctx.roundRect(x,y,rw,rh,20);else ctx.rect(x,y,rw,rh);
+                    ctx.stroke();
+                }
+            }
             ctx.globalCompositeOperation="source-over";
             if(t<1)frame=requestAnimationFrame(draw);
         }
         frame=requestAnimationFrame(draw);
-        return ()=>{stopped=true;cancelAnimationFrame(frame);canvas.remove();};
+        return ()=>{stopped=true;cancelAnimationFrame(frame);canvas.remove();if(flightAnimation)flightAnimation.cancel();if(flight)flight.remove();intro.classList.remove("sado-flight-active");modal.classList.remove("sado-flight-active")};
     }
 
     function startApp(mode = "main") {
@@ -3035,7 +3084,7 @@ Javobni FAQAT JSON formatida qaytar:
         media.addEventListener("change",motionChange);
         intro.classList.add("leaving");
         modal.classList.add("sado-arriving-active");
-        timer=setTimeout(finish,1450);
+        timer=setTimeout(finish,1650);
     }
 
     // auditoriya tanlangach: asosiy bo‘limda kamera yoqiladi

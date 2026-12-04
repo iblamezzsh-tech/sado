@@ -61,23 +61,29 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 #intro .intro-logo .ai .ltr{line-height:inherit}
 
 
-/* Signal transfer: outgoing waveform is sampled and delivered to actual audience cards.
-   The canvas is a short-lived visual layer, independent of the accessible destination. */
+/* Resonant handoff — shared wordmark, broad wave and the real context cards. */
 .sado-entry-signal{position:fixed;inset:0;width:100%;height:100%;z-index:210;pointer-events:none;contain:strict}
-#intro.leaving{pointer-events:none;animation:sado-scene-depart 1.28s linear both}
-#intro.leaving .intro-logo{animation:sado-title-release .48s cubic-bezier(.4,0,.25,1) both}
-#intro.leaving .sado-description{animation:sado-copy-release .32s ease both}
-#intro.leaving .intro-start{animation:sado-button-release .34s cubic-bezier(.4,0,.2,1) both}
+.sado-brand-flight{position:fixed;z-index:211;pointer-events:none;display:flex;align-items:center;justify-content:center;transform-origin:center;color:#f7faff;white-space:nowrap;text-shadow:0 8px 40px #9fcbff30}
+.sado-brand-flight *{font:inherit;letter-spacing:inherit}
+.sado-brand-flight .sado-flight-ai{color:#7de2dd}
+#intro.leaving{pointer-events:none;animation:sado-scene-depart 1.46s linear both}
+#intro.leaving .intro-logo{animation:sado-title-release .52s cubic-bezier(.4,0,.25,1) both}
+#intro.leaving.sado-flight-active .intro-logo{visibility:hidden;animation:none}
+#intro.leaving .sado-description{animation:sado-copy-release .35s ease both}
+#intro.leaving .intro-start{animation:sado-button-release .35s cubic-bezier(.4,0,.2,1) both}
 #intro.leaving .resonance-motion{animation:sado-copy-release .2s ease both}
-#intro.leaving .ribbon-depth{animation:sado-ribbon-release .95s cubic-bezier(.2,.8,.2,1) both}
+#intro.leaving .ribbon-depth{animation:sado-ribbon-release 1.05s cubic-bezier(.2,.8,.2,1) both}
 #intro.leaving .eq{animation:sado-wave-release .32s ease both}
 #intro .resonance-exit{display:none}
 #audienceModal.sado-arriving{opacity:0;pointer-events:none;overflow-y:auto;overscroll-behavior:contain}
 #audienceModal.sado-arriving .modal-card,#audienceModal.sado-arriving .audience-option{animation:none;opacity:0}
-#audienceModal.sado-arriving-active{animation:sado-destination-backdrop 1.28s linear both}
-#audienceModal.sado-arriving-active .modal-card{animation:sado-destination-card .74s .32s cubic-bezier(.16,1,.3,1) both}
-#audienceModal.sado-arriving-active .modal-card h2{animation:sado-destination-title .52s .53s cubic-bezier(.16,1,.3,1) both}
-#audienceModal.sado-arriving-active .audience-option{animation:sado-destination-item .44s calc(.64s + var(--arrival-i,0)*.045s) cubic-bezier(.16,1,.3,1) both}
+#audienceModal.sado-arriving-active{animation:sado-destination-backdrop 1.46s linear both}
+#audienceModal.sado-arriving-active .modal-card{animation:sado-destination-card .8s .26s ease both}
+#audienceModal.sado-arriving-active .context-top{animation:sado-top-arrive .60s .42s cubic-bezier(.16,1,.3,1) both}
+#audienceModal.sado-arriving-active.sado-flight-active .context-brand{animation:sado-brand-arrive .22s .87s linear both}
+#audienceModal.sado-arriving-active .context-intro{animation:sado-intro-arrive .65s .42s cubic-bezier(.16,1,.3,1) both}
+#audienceModal.sado-arriving-active .audience-option{animation:sado-destination-item .48s calc(.63s + var(--arrival-i,0)*.065s) cubic-bezier(.16,1,.3,1) both}
+#audienceModal.sado-arriving-active .context-art{animation:sado-art-arrive .45s calc(.74s + var(--arrival-i,0)*.065s) cubic-bezier(.16,1,.3,1) both}
 #audienceModal.sado-arriving-active .audience-option:nth-child(1){--arrival-i:0}
 #audienceModal.sado-arriving-active .audience-option:nth-child(2){--arrival-i:1}
 #audienceModal.sado-arriving-active .audience-option:nth-child(3){--arrival-i:2}
@@ -85,17 +91,20 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 #audienceModal.sado-arrived:not(.hidden){opacity:1}
 #audienceModal.sado-arrived:not(.hidden) .modal-card,#audienceModal.sado-arrived:not(.hidden) .audience-option{animation:none;opacity:1}
 body.sado-entry-still.app-on .app-shell,body.sado-entry-still.app-on .panel{animation:none}
-@keyframes sado-scene-depart{0%,21%{opacity:1}46%{opacity:.91}72%{opacity:.18}100%{opacity:0}}
-@keyframes sado-title-release{0%{opacity:1;transform:none;clip-path:inset(-20% -12%)}70%{opacity:.8}100%{opacity:0;transform:translateY(18px) scale(.96);clip-path:inset(48% -12%)}}
-@keyframes sado-copy-release{to{opacity:0;translate:0 -9px}}
-@keyframes sado-button-release{0%{opacity:1;transform:none}28%{transform:scale(.97)}100%{opacity:0;transform:translateY(-14px) scale(.75)}}
-@keyframes sado-wave-release{0%{opacity:1}32%{opacity:1;filter:brightness(1.15)}100%{opacity:0;transform:scaleX(.28)}}
-@keyframes sado-ribbon-release{0%{transform:scale(1)}100%{transform:scale(1.38);opacity:.18}}
-@keyframes sado-destination-backdrop{0%,18%{opacity:0}60%{opacity:.91}78%,100%{opacity:1}}
-@keyframes sado-destination-card{0%{opacity:0;transform:translateY(16px) scale(.98)}100%{opacity:1;transform:none}}
-@keyframes sado-destination-title{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
-@keyframes sado-destination-item{0%{opacity:0;transform:translateY(13px) scale(.985)}100%{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.sado-entry-signal{display:none}#intro.leaving,#intro.leaving *,#intro.leaving *::before,#audienceModal.sado-arriving-active,#audienceModal.sado-arriving-active *{animation:none!important;transition:none!important}}
+@keyframes sado-scene-depart{0%,16%{opacity:1}42%{opacity:.72}65%{opacity:.12}81%,100%{opacity:0}}
+@keyframes sado-title-release{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-20px) scale(.92)}}
+@keyframes sado-copy-release{to{opacity:0;translate:0 10px}}
+@keyframes sado-button-release{0%{opacity:1;transform:none}30%{transform:scale(.96)}100%{opacity:0;transform:translateY(-20px) scale(.8)}}
+@keyframes sado-wave-release{0%,24%{opacity:1}100%{opacity:0;transform:scaleX(1.18)}}
+@keyframes sado-ribbon-release{0%{transform:scale(1)}100%{transform:scale(1.38);opacity:.12}}
+@keyframes sado-destination-backdrop{0%,12%{opacity:0}55%{opacity:1}100%{opacity:1}}
+@keyframes sado-destination-card{0%{opacity:0}100%{opacity:1}}
+@keyframes sado-top-arrive{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes sado-brand-arrive{from{opacity:0}to{opacity:1}}
+@keyframes sado-intro-arrive{from{opacity:0;transform:translateY(16px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+@keyframes sado-destination-item{0%{opacity:0;transform:translateY(15px) scale(.97);clip-path:inset(0 0 96% 0 round 20px)}100%{opacity:1;transform:none;clip-path:inset(0 round 20px)}}
+@keyframes sado-art-arrive{from{opacity:0;transform:scale(.88)}to{opacity:.9;transform:none}}
+@media(prefers-reduced-motion:reduce){.sado-entry-signal,.sado-brand-flight{display:none}#intro.leaving,#intro.leaving *,#intro.leaving *::before,#audienceModal.sado-arriving-active,#audienceModal.sado-arriving-active *{animation:none!important;transition:none!important}}
 
 /* Context selection — same visual language as the welcome, no enclosing dashboard box. */
 #audienceModal.sado-context{background:radial-gradient(ellipse at 12% 12%,#18385b80,transparent 48%),radial-gradient(ellipse at 90% 90%,#123d3d65,transparent 44%),#070e19;backdrop-filter:none;padding:clamp(20px,4vw,64px);overflow:auto;overscroll-behavior:contain;align-items:safe center;justify-content:center}
