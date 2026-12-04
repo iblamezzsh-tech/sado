@@ -463,6 +463,7 @@
             handsModel=model;visionLoading=false;visionErrors=0;frameDelay=90;nextFrameAt=0;
             if(model.lite&&!visionLite){visionLite=true;byId('visionLite').checked=true;}
             updateVisionStatus(model.name,true);
+            setBadge("📷","Model tayyor. Birinchi kadr tahlil qilinmoqda…");
             byId("cameraFallback").hidden=true;
             model.onResults((results) => {
                 if (generation!==visionEpoch||cameraGeneration!==cameraRequest||model!==handsModel||!currentStream||!videoElement.srcObject) return;
@@ -579,7 +580,7 @@
         aiLoopInterval=setInterval(async()=>{
             if(!currentStream||visionLoading||visionFailure||!handsModel||isVisionBusy)return;
             if(isSendingFrame){
-                if(Date.now()-sendStartedAt>5000){if(!visionLite){visionLite=true;byId("visionLite").checked=true;void resetHands();}else{clearVision();visionFailure=true;updateVisionStatus("Kuzatuv to‘xtadi",true);byId("cameraFallback").hidden=false;}}
+                if(Date.now()-sendStartedAt>(handsReady?8000:28000)){if(!visionLite){visionLite=true;byId("visionLite").checked=true;void resetHands();}else{clearVision();visionFailure=true;updateVisionStatus("Kuzatuv to‘xtadi",true);byId("cameraFallback").hidden=false;}}
                 return;
             }
             if(!videoElement.srcObject||videoElement.readyState<2||performance.now()<nextFrameAt||videoElement.currentTime===lastVideoTime)return;
@@ -596,6 +597,7 @@
             }catch(error){
                 if(generation!==visionEpoch)return;
                 visionErrors++;
+                if(/timed out|closed|unavailable|worker error/i.test(String(error?.message||error)))visionErrors=3;
                 if(visionErrors>=3){
                     if(!visionLite){visionLite=true;const input=byId("visionLite");if(input)input.checked=true;void resetHands();}
                     else{clearVision();visionFailure=true;updateVisionStatus("Kuzatuv xatosi",true);byId("cameraFallback").hidden=false;setBadge("⚠️","Kuzatuv to‘xtadi. Qayta urinib ko‘ring.");}

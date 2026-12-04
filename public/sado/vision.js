@@ -40,7 +40,7 @@
             const bitmap=await createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(w*scale)),resizeHeight:Math.max(1,Math.round(h*scale)),resizeQuality:"low"});
             if(closed){bitmap.close();throw new Error("Cancelled")}
             return new Promise((ok,fail)=>{
-              const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),3500);
+              const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),id===1?25000:6500);
               pending={id,timer,resolve:ok,reject:fail};
               try{worker.postMessage({type:"frame",id,image:bitmap,time:performance.now()},[bitmap])}catch(e){bitmap.close();clearTimeout(timer);pending=null;fail(e)}
             })
