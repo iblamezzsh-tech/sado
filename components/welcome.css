@@ -205,3 +205,9 @@ body.sado-entry-still #audienceModal.sado-context:not([data-context-motion="play
 #audienceModal[data-context-motion="paused"] .context-ribbon-scene{transform:none;transition:none}
 @media(max-width:530px){#audienceModal .context-ribbon-scene{opacity:.5}#audienceModal .context-motion-toggle{min-height:44px;min-width:66px;gap:6px}#audienceModal .context-vignette{background:linear-gradient(180deg,#070e19a0,transparent 54%,#070e1940)}}
 @media(prefers-reduced-motion:reduce){#audienceModal.sado-context *::after{animation:none!important}#audienceModal .context-ribbon-scene{transform:none}}
+
+/* Destination geometry stays stable until an actual pointer movement after entry. */
+#audienceModal.sado-context:not([data-hover-ready="true"]) .audience-option:hover{transform:none}
+#audienceModal.sado-context:not([data-hover-ready="true"]) .audience-option:hover .context-art{transform:none}
+#audienceModal.sado-context:not([data-hover-ready="true"]) .audience-option:hover .context-arrow{transform:none}
+#audienceModal.sado-arriving:not(.sado-arriving-active) .audience-option,#audienceModal.sado-arriving:not(.sado-arriving-active) .context-art{transform:none!important;transition:none!important}

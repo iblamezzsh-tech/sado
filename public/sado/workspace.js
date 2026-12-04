@@ -211,6 +211,7 @@
         const desc=card.querySelector(".ref-text > span");
         byId("atlasReaderDesc").textContent=desc?.textContent||"Qo‘shimcha tavsif mavjud emas.";
         byId("atlasReader").classList.add("has-selection");
+        if(innerWidth<=950)byId("atlasReader").scrollIntoView({block:"nearest",behavior:"instant"});
     });
     const videoElement = document.getElementById('input_video');
     const canvasElement = document.getElementById('output_canvas');
@@ -929,6 +930,7 @@ Javobni FAQAT JSON formatida qaytar:
     function syncContextMotion(){
         const paused=contextMotionMedia.matches || (contextMotionChoice===null?byId("intro").dataset.motion==="paused":contextMotionChoice==="paused");
         contextModal.dataset.contextMotion=paused?"paused":"playing";
+        if(contextModal.classList.contains("hidden")||contextModal.inert||paused)delete contextModal.dataset.hoverReady;
         contextMotionButton.disabled=contextMotionMedia.matches;
         contextMotionButton.setAttribute("aria-pressed",String(paused));
         const label=contextMotionMedia.matches?"Fon animatsiyasi o‘chiq":paused?"Fon animatsiyasini yoqish":"Fon animatsiyasini to‘xtatish";
@@ -950,6 +952,7 @@ Javobni FAQAT JSON formatida qaytar:
         cancelAnimationFrame(contextMotionFrame);
         contextMotionFrame=requestAnimationFrame(()=>{
             if(contextModal.classList.contains("hidden")||contextModal.inert||contextModal.dataset.contextMotion==="paused")return;
+            contextModal.dataset.hoverReady="true";
             contextModal.style.setProperty("--context-x",(x/innerWidth*2-1).toFixed(3));
             contextModal.style.setProperty("--context-y",(y/innerHeight*2-1).toFixed(3));
             if(contextMotionCard&&contextMotionCard!==card){contextMotionCard.style.removeProperty("--mx");contextMotionCard.style.removeProperty("--my");}

@@ -157,6 +157,8 @@ test("entry signal is not mirrored and routes land at the four actual card illus
   const routes=JSON.parse((await canvas.getAttribute("data-routes"))!);
   expect(routes.map((r:{key:string})=>r.key)).toEqual(["director","teaching","hospital","meeting"]);
   await expect(page.locator("#intro")).toBeHidden();
+  await page.mouse.move(0,0);
+  await page.locator("#audienceModal").evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished.catch(()=>{})));});
   for(const route of routes){
    const art=page.locator('[data-audience="'+route.key+'"] .context-art');
    const b=await art.boundingBox();expect(b).not.toBeNull();
