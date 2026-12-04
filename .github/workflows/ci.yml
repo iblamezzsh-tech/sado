@@ -24,4 +24,5 @@ jobs:
           path: |
             test-results/**/welcome-*.png
             test-results/**/transition-*.png
+            test-results/**/navbar-*.png
           if-no-files-found: ignore

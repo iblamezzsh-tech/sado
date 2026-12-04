@@ -85,3 +85,24 @@ test("context onboarding presents four real options and remains responsive",asyn
   await page.screenshot({path:testInfo.outputPath("transition-context-"+width+".png")});
  }
 });
+
+test("command bar tracks real context and navigation and drawer focus",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height] of [[1365,768],[390,844],[320,568]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+  const bar=page.locator("#commandBar");await expect(bar).toBeVisible();await expect(page.locator("#commandContextLabel")).toHaveText("Tibbiyot");
+  const rect=await bar.boundingBox();expect(rect!.x).toBeGreaterThanOrEqual(0);expect(rect!.x+rect!.width).toBeLessThanOrEqual(width+1);
+  await page.locator("#menuBtn").click();await expect(page.locator("#drawer")).toHaveClass(/open/);
+  await expect(page.locator("#menuBtn")).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");await expect(page.locator("#menuBtn")).toBeFocused();
+  await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="tts"]').click();
+  await expect(page.locator("#view-tts")).toBeVisible();await expect(page.locator(".command-tab[data-view=tts]")).toHaveAttribute("aria-current","page");
+  await expect(page.locator("#commandCurrent")).toHaveText("Matndan ovozga");
+  await page.screenshot({path:testInfo.outputPath("navbar-"+width+".png")});
+  await page.locator("#commandContext").click();await expect(page.locator("#audienceModal")).toBeVisible();
+  await page.locator('[data-audience="teaching"]').click();await expect(page.locator("#commandContextLabel")).toHaveText("Ta’lim");
+ }
+});

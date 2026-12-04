@@ -1520,3 +1520,63 @@ input:focus, textarea:focus, select:focus {
 }
 
 .legacy-root{display:contents}.sado-notice{display:block;padding:12px;margin:12px 0;border:1px solid var(--border);border-radius:10px;color:var(--text-secondary);font-size:.9rem;line-height:1.5}.sado-notice input{accent-color:#38bdf8;margin-right:6px}.sado-draft{display:block;width:100%;min-height:84px;resize:vertical;background:var(--bg-base);color:var(--text-primary);border:1px solid var(--border);border-radius:10px;padding:12px}.sado-draft:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}
+
+/* Sado Command Bar: one restrained, functional control surface. */
+body.app-on .topbar.sado-command{--command-accent:#87dfe8;position:sticky;top:max(10px,env(safe-area-inset-top));z-index:85;isolation:isolate;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(12px,2vw,28px);padding:10px 14px;margin:0 0 22px;min-height:72px;max-width:100%;border:1px solid #92b6d32c;border-radius:23px;background:linear-gradient(120deg,#15273be8,#0c182bdc 55%,#102435e6);backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 14px 38px #00000032,inset 0 1px 0 #ffffff0c;animation:command-in .45s cubic-bezier(.16,1,.3,1) both;transition:background .25s,box-shadow .25s}
+body.app-on .topbar.sado-command.is-scrolled{background:linear-gradient(120deg,#14263af7,#0b1729f7);box-shadow:0 10px 34px #00000066,inset 0 1px 0 #ffffff14}
+.sado-command::after{content:"";position:absolute;bottom:0;left:24px;right:24px;height:1px;background:linear-gradient(90deg,transparent,#6bbef54d 24%,var(--command-accent) 50%,#64b9cc35 76%,transparent);opacity:.55;pointer-events:none}
+.sado-command[data-context="director"]{--command-accent:#92c7ff}
+.sado-command[data-context="teaching"]{--command-accent:#85e2f0}
+.sado-command[data-context="hospital"]{--command-accent:#97ead1}
+.sado-command[data-context="meeting"]{--command-accent:#b8b9fc}
+.sado-command,.sado-command *,#drawer.command-drawer,#drawer.command-drawer *{font-family:"Manrope Variable","Segoe UI",system-ui,sans-serif}
+.sado-command .command-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.sado-command .brand{gap:10px;white-space:nowrap;display:flex;align-items:center}
+.sado-command .brand h1{font-size:clamp(23px,2vw,29px);font-weight:800;letter-spacing:-.065em;line-height:1.1;color:#f5f8ff;margin:0}
+.sado-command .brand h1 span{color:#7de2dd}
+.sado-command .command-wave{display:flex;align-items:center;gap:3px;height:22px;opacity:.74}
+.sado-command .command-wave i{width:2px;height:var(--bar);border-radius:4px;background:linear-gradient(#a7e7f5,#51b5bb)}
+.sado-command .command-menu{width:46px;height:46px;border-radius:16px;background:radial-gradient(ellipse at 30% 15%,#477bbc2e,transparent 85%),#102338;border:1px solid #86c4e449;box-shadow:inset 0 1px 0 #ffffff10;gap:5px;display:grid;place-content:center;flex:none}
+.sado-command .command-menu span{height:2px;width:20px;background:#b0e8f6;border-radius:4px;transition:transform .25s,opacity .2s,width .25s}
+.sado-command .command-menu span:nth-child(2){width:14px}
+.sado-command .command-menu[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.sado-command .command-menu[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.sado-command .command-menu:hover{background:#1b3954;border-color:#8edbf0;transform:none}
+.sado-command .command-nav{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.sado-command .command-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 11px;border:1px solid transparent;border-radius:13px;background:transparent;color:#a9bdd0;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer;position:relative;transition:background .22s,color .22s,border-color .22s}
+.sado-command .command-tab svg{flex:none;width:17px;height:17px}
+.sado-command .command-tab.active{background:linear-gradient(135deg,#3c7ba92e,#386c8e19);border-color:#82cbe331;color:#dff8ff}
+.sado-command .command-tab.active::after{content:"";position:absolute;bottom:4px;left:34%;right:34%;height:2px;background:#82e0e7;border-radius:4px}
+.sado-command .command-tab:hover:not(:disabled){color:#fff;background:#ffffff0b;transform:none}
+.sado-command .command-current{display:none;color:#bdd2e2;font-size:13px;font-weight:650;text-align:center;min-width:0}
+.sado-command .command-context{display:flex;align-items:center;gap:10px;min-width:0;min-height:46px;max-width:220px;padding:7px 12px;border:1px solid #a2c9e52e;background:#0a1728c9;color:var(--command-accent);border-radius:15px;cursor:pointer;text-align:left}
+.sado-command .command-context>svg{flex:none}
+.sado-command .command-context-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sado-command .command-context-copy small{font-size:10px;color:#a9bed1;line-height:1.2;font-weight:500}
+.sado-command .command-context-copy strong{font-size:13px;font-weight:750;color:#edf7ff;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sado-command .command-chevron{opacity:.7;margin-left:3px}
+.sado-command .command-context:hover:not(:disabled){border-color:var(--command-accent);background:#172b40;transform:none}
+.sado-command button:focus-visible,#drawer.command-drawer button:focus-visible{outline:2px solid #b4f1ff;outline-offset:3px}
+#drawer.command-drawer{z-index:90;top:max(92px,calc(env(safe-area-inset-top) + 82px));left:clamp(10px,2vw,28px);bottom:auto;width:min(365px,calc(100vw - 20px));max-height:calc(100dvh - 105px);border:1px solid #87b9df35;border-radius:23px;background:linear-gradient(150deg,#16283cf9,#0a1424fc);box-shadow:0 26px 80px #0009,inset 0 1px 0 #ffffff10;backdrop-filter:blur(22px);padding:16px;transform:translateY(-12px) scale(.965);transform-origin:top left;opacity:0;transition:opacity .24s,transform .3s cubic-bezier(.16,1,.3,1),visibility 0s linear .3s}
+#drawer.command-drawer.open{transform:none;opacity:1;visibility:visible;transition-delay:0s}
+#drawer.command-drawer .drawer-head{padding:4px 5px 15px;border-bottom:1px solid #b6d6f01c;margin-bottom:6px}
+#drawer.command-drawer .command-drawer-brand{display:flex;flex-direction:column;gap:3px}
+#drawer.command-drawer .command-drawer-brand strong{font-size:24px;letter-spacing:-.06em;line-height:1.12}
+#drawer.command-drawer .command-drawer-brand strong span{color:#7de2dd}
+#drawer.command-drawer .command-drawer-brand small{font-size:11px;color:#a7bbcf}
+#drawer.command-drawer .drawer-close{width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
+#drawer.command-drawer .drawer-item{min-height:58px;padding:10px 11px;border-radius:14px;gap:12px}
+#drawer.command-drawer .drawer-ico{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#19314b;color:#9bdceb}
+#drawer.command-drawer .drawer-ico svg{width:20px;height:20px}
+#drawer.command-drawer .drawer-item.active{background:#25537945;box-shadow:inset 2px 0 0 #83dce3;border-color:#80cfe63a}
+#drawer.command-drawer .drawer-item:hover .drawer-ico{animation:none;transform:none}
+#drawer.command-drawer .drawer-item strong{font-size:13px;font-weight:750}
+#drawer.command-drawer .drawer-item small{font-size:11px}
+#drawerOverlay{z-index:80}
+@keyframes command-in{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
+@media(max-width:1150px){.sado-command .command-tab{padding:8px 9px;gap:5px}.sado-command .command-wave{display:none}.sado-command .command-identity{gap:10px}}
+@media(max-width:950px){.sado-command .command-nav{display:none}.sado-command .command-current{display:block}}
+@media(max-width:560px){body.app-on .topbar.sado-command{grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:64px;padding:8px;border-radius:19px;top:8px;margin-bottom:16px}.sado-command .command-menu{width:44px;height:44px;border-radius:13px}.sado-command .brand h1{font-size:23px}.sado-command .command-current{display:none}.sado-command .command-context{max-width:140px;min-height:44px;padding:6px 9px;gap:6px}.sado-command .command-context>svg:first-child{width:16px;height:16px}.sado-command .command-chevron{display:none}.sado-command .command-context-copy small{font-size:9px}.sado-command .command-context-copy strong{font-size:12px}#drawer.command-drawer{top:82px;max-height:calc(100dvh - 94px)}}
+@media(max-width:350px){.sado-command .command-context{max-width:120px}.sado-command .command-context>svg:first-child{display:none}.sado-command .command-identity{gap:8px}.sado-command .brand h1{font-size:21px}}
+@media(prefers-reduced-motion:reduce){body.app-on .topbar.sado-command,.sado-command *,#drawer.command-drawer,#drawer.command-drawer *{animation:none!important;transition:none!important}}
+body.sado-entry-still .sado-command,body.sado-entry-still .sado-command *,body.sado-entry-still #drawer.command-drawer,body.sado-entry-still #drawer.command-drawer *{animation:none!important;transition:none!important}
