@@ -1,0 +1,2 @@
+# Research plan (not a trained model)
+Collect consented, expert-validated Uzbek sign-language video clips; include hand, face and body landmarks, signer-disjoint training/validation/test, out-of-vocabulary and no-sign examples. Compare simple temporal baseline with PyTorch sequence model; measure per-class precision/recall, false acceptance, latency, and abstention coverage. Export a validated model for local inference only after evaluation. No dataset or weights currently available.

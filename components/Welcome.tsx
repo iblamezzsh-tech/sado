@@ -1,0 +1,84 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import type {CSSProperties} from "react";
+import "@fontsource-variable/manrope";
+import "./welcome.css";
+
+const count=33;
+const bars=Array.from({length:count},(_,i)=>{
+ const x=(i-16)/16;
+ return {height:Math.round(9+43*(.27+.73*Math.cos(x*Math.PI/2))*(.4+.6*Math.abs(Math.sin(i*1.16+.5)))),phase:-(i*4.8/count)};
+});
+// Each strand follows the same three-dimensional ribbon, with a varying cross-section.
+// Two complementary ribbons frame an intentionally quiet reading area.
+const strands=Array.from({length:34},(_,i)=>{
+ const u=(i-16.5)/16.5;
+ const p0=[-150,710+u*130],p1=[145,790+u*80],p2=[220,135+u*145],p3=[535,174+u*42],p4=[690,194+u*24];
+ return {d:`M${p0[0]} ${p0[1]} C${p1[0]} ${p1[1]},${p2[0]} ${p2[1]},${p3[0]} ${p3[1]} Q600 ${172+u*34},${p4[0]} ${p4[1]}`,alpha:.22+.64*(1-Math.abs(u)),width:i%7===0?1.45:.78};
+});
+const motionKey="sado.welcome.motion";
+export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
+ const root=useRef<HTMLElement>(null);
+ const [paused,setPaused]=useState(false);
+ const [systemReduce,setSystemReduce]=useState(false);
+ useEffect(()=>{
+  const mq=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const sync=()=>setSystemReduce(mq.matches);sync();mq.addEventListener("change",sync);
+  try{setPaused(localStorage.getItem(motionKey)==="paused")}catch{}
+  return()=>mq.removeEventListener("change",sync);
+ },[]);
+ const still=paused||systemReduce;
+ useEffect(()=>{
+  const el=root.current;
+  if(!el||still||!matchMedia("(pointer:fine)").matches)return;
+  let frame=0,x=0,y=0;
+  const render=()=>{frame=0;el.style.setProperty("--px",x.toFixed(3));el.style.setProperty("--py",y.toFixed(3));};
+  const queue=()=>{if(!frame)frame=requestAnimationFrame(render)};
+  const move=(e:PointerEvent)=>{if(el.hidden||el.classList.contains("leaving"))return;x=e.clientX/innerWidth*2-1;y=e.clientY/innerHeight*2-1;queue()};
+  const reset=()=>{x=0;y=0;queue()};
+  el.addEventListener("pointermove",move);el.addEventListener("pointerleave",reset);
+  return()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerleave",reset);cancelAnimationFrame(frame);el.style.removeProperty("--px");el.style.removeProperty("--py")};
+ },[still]);
+ function toggleMotion(){const next=!paused;setPaused(next);try{localStorage.setItem(motionKey,next?"paused":"playing")}catch{}}
+ return <main ref={root} id="intro" className="sado-welcome resonance" data-motion={still?"paused":"playing"} aria-labelledby="welcome-title">
+  <div className="sado-backdrop" aria-hidden="true">
+   <div className="resonance-field"/>
+   <div className="ribbon-depth">
+    <svg className="sado-flow" viewBox="0 0 1600 900" preserveAspectRatio="none">
+     <defs>
+      <linearGradient id="ribbon-a" gradientUnits="userSpaceOnUse" x1="-100" y1="710" x2="700" y2="185"><stop stopColor="#1363ba" stopOpacity=".08"/><stop offset=".24" stopColor="#347aef" stopOpacity=".7"/><stop offset=".53" stopColor="#66c8ff"/><stop offset=".73" stopColor="#b4f8ff" stopOpacity=".95"/><stop offset="1" stopColor="#66dbed" stopOpacity="0"/></linearGradient>
+      <linearGradient id="ribbon-b" gradientUnits="userSpaceOnUse" x1="-100" y1="710" x2="700" y2="185"><stop stopColor="#0e756e" stopOpacity=".1"/><stop offset=".26" stopColor="#16a598" stopOpacity=".75"/><stop offset=".55" stopColor="#43dece"/><stop offset=".74" stopColor="#a9ffeb" stopOpacity=".9"/><stop offset="1" stopColor="#48c9c7" stopOpacity="0"/></linearGradient>
+      <filter id="ribbon-bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13"/></filter>
+     </defs>
+     <g className="ribbon-left">
+      <path d={strands[16].d} fill="none" stroke="url(#ribbon-a)" strokeWidth="19" opacity=".34" filter="url(#ribbon-bloom)"/>
+      <g fill="none" stroke="url(#ribbon-a)">{strands.map((p,i)=><path key={i} d={p.d} opacity={p.alpha} strokeWidth={p.width}/>)}</g>
+      <path className="ribbon-signal" d={strands[16].d} fill="none" stroke="url(#ribbon-a)" pathLength="100" strokeDasharray="9 91" strokeWidth="3.1" strokeLinecap="round"/>
+     </g>
+     <g transform="translate(1600 900) rotate(180)">
+      <g className="ribbon-right">
+       <path d={strands[16].d} fill="none" stroke="url(#ribbon-b)" strokeWidth="19" opacity=".32" filter="url(#ribbon-bloom)"/>
+       <g fill="none" stroke="url(#ribbon-b)">{strands.map((p,i)=><path key={i} d={p.d} opacity={p.alpha} strokeWidth={p.width}/>)}</g>
+       <path className="ribbon-signal" d={strands[16].d} fill="none" stroke="url(#ribbon-b)" pathLength="100" strokeDasharray="9 91" strokeWidth="3.1" strokeLinecap="round"/>
+      </g>
+     </g>
+    </svg>
+   </div>
+   <div className="resonance-vignette"/>
+   <div className="resonance-seed"/>
+  </div>
+  <div className="sado-content">
+   <div className="intro-center">
+    <h1 id="welcome-title" className="intro-logo" aria-label="Sado AI"><span className="wordmark-sado">Sado</span><span className="ai"><span className="ltr">A</span><span className="ltr">I</span></span></h1>
+    <p className="sado-description">Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun <span>imo-ishora, matn va ovoz</span> orqali muloqot qilishga yordam beruvchi platforma.</p>
+    <div className="eq" aria-hidden="true">{bars.map((b,i)=><i key={i} style={{"--h":b.height+"px","--phase":b.phase+"s"} as CSSProperties}/>)}</div>
+   </div>
+   <button id="startBtn" className="intro-start" type="button" onClick={()=>onStart("main")} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   {status==="error"&&<p className="sado-welcome-error" role="alert">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
+  </div>
+  <button type="button" className="resonance-motion" aria-label={systemReduce?"Animatsiya o‘chiq":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} title={systemReduce?"Tizim animatsiyani cheklagan":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} aria-pressed={still} disabled={systemReduce} onClick={toggleMotion}>
+   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{still?<path d="m8 5 12 7-12 7Z"/>:<><path d="M9 5v14m6-14v14"/></>}</svg>
+  </button>
+  <div className="resonance-exit" aria-hidden="true"/>
+ </main>
+}

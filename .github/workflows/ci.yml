@@ -1,0 +1,29 @@
+name: Sado CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Upload welcome screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: welcome-visual-evidence
+          path: |
+            test-results/**/welcome-*.png
+            test-results/**/transition-*.png
+            test-results/**/navbar-*.png
+            test-results/**/workspace-*.png
+          if-no-files-found: ignore

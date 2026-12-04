@@ -1,0 +1,200 @@
+import {test,expect} from "@playwright/test";
+test("welcome remains centered and cannot scroll at desktop and mobile dimensions",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1363,586],[1280,720],[1920,1080],[390,844],[360,640],[320,568],[844,390]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await expect(page.locator("#startBtn")).toBeEnabled();
+  await expect(page.getByRole("heading",{name:"Sado AI",exact:true})).toBeVisible();
+  await expect(page.locator(".sado-description")).toHaveText("Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
+  await expect(page.locator("#intro")).not.toContainText("Tajribaviy versiya");
+  await expect(page.locator(".sado-flow")).toBeVisible();
+  await page.waitForTimeout(1150);
+  await expect(page.locator(".ribbon-left path")).toHaveCount(36);
+  const letters=page.locator("#welcome-title .ai .ltr");await expect(letters).toHaveCount(2);for(const letter of await letters.all()){await expect(letter).toHaveCSS("background-clip","text");await expect(letter).toHaveCSS("-webkit-text-fill-color","rgba(0, 0, 0, 0)");await expect(letter).toHaveCSS("color","rgba(0, 0, 0, 0)");}
+  const measure=()=>page.evaluate(()=>{const root=document.getElementById("intro")!;const a=root.getBoundingClientRect();const items=["#welcome-title",".sado-description",".eq","#startBtn"].map(s=>{const r=document.querySelector(s)!.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};});return {a:{top:a.top,bottom:a.bottom,left:a.left,right:a.right},items,scroll:root.scrollTop,docScroll:window.scrollY,overflow:document.documentElement.scrollHeight>innerHeight,center:(items[0].top+items[3].bottom)/2};});
+  const before=await measure();
+  expect(Math.abs(before.a.top)).toBeLessThan(1);expect(Math.abs(before.a.bottom-height)).toBeLessThan(2);
+  for(const item of before.items){expect(item.top).toBeGreaterThanOrEqual(0);expect(item.bottom).toBeLessThanOrEqual(height);expect(item.left).toBeGreaterThanOrEqual(0);expect(item.right).toBeLessThanOrEqual(width);}
+  expect(Math.abs(before.center-height/2)).toBeLessThan(30);expect(before.overflow).toBeFalsy();
+  await page.mouse.move(width/2,height/2);await page.mouse.wheel(0,1200);await page.waitForTimeout(150);
+  const after=await measure();expect(after.scroll).toBe(0);expect(after.docScroll).toBe(0);expect(Math.abs(after.center-before.center)).toBeLessThan(2);
+  await expect(page.locator("#cloudConsent")).not.toBeChecked();await expect(page.locator("#acceptGesture")).toBeDisabled();
+ }
+});
+test("start opens audience selection",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();await expect(page.locator("#intro")).toBeHidden();});
+test("cloud disabled without operator opt-in",async({request})=>{const r=await request.get("/api/cloud/status");expect(await r.json()).toEqual({gemini:false,mux:false});});
+
+test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".resonance-field").evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
+
+test("motion switch pauses and resumes the unified signal",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();const toggle=page.getByRole("button",{name:"Animatsiyani to‘xtatish"});await toggle.click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.locator(".resonance-field")).toHaveCSS("animation-name","none");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","none");await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","playing");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","resonance-wave");});
+test("paused motion starts without animated transition and moves focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal button").first()).toBeFocused();});
+
+test("motion preference survives a reload",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();await page.reload();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.getByRole("button",{name:"Animatsiyani yoqish"})).toBeVisible();});
+test("capture welcome desktop and mobile",async({page},testInfo)=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());for(const [width,height] of [[1440,900],[390,844]]){await page.setViewportSize({width,height});await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.waitForTimeout(1400);await page.screenshot({path:testInfo.outputPath("welcome-"+width+".png"),animations:"allow"});}});
+
+test("welcome loads its bundled typography instead of system fallback",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.evaluate(async()=>{await document.fonts.ready});expect(await page.evaluate(()=>document.fonts.check('800 64px "Manrope Variable"',"SadoAI"))).toBeTruthy();await expect(page.locator(".wordmark-sado")).toHaveCSS("font-family",/Manrope Variable/);await expect(page.locator(".sado-description")).toHaveCSS("font-family",/Manrope Variable/);});
+
+test("start stages the real destination before the welcome exits, then unlocks it",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();
+ await page.locator("#startBtn").click();
+ const modal=page.locator("#audienceModal");
+ await expect(modal).toHaveClass(/sado-arriving-active/);
+ await expect(modal).toHaveAttribute("inert","");
+ await expect(page.locator(".sado-entry-signal")).toHaveCount(1);
+ await expect(page.locator(".sado-brand-flight")).toHaveCount(1);
+ await expect(page.locator("#intro")).toHaveClass(/leaving/);
+ await expect(page.locator(".app-shell")).toHaveAttribute("inert","");
+ await expect(page.locator("#intro")).toBeHidden();
+ await expect(modal).toHaveClass(/sado-arrived/);
+ await expect(page.locator(".sado-entry-signal")).toHaveCount(0);
+ await expect(page.locator(".sado-brand-flight")).toHaveCount(0);
+ await expect(modal).not.toHaveAttribute("inert","");
+ await expect(modal.locator("button").first()).toBeFocused();
+});
+test("capture transition destination desktop and mobile",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1440,900],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();
+  await expect(page.locator(".sado-entry-signal")).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await page.screenshot({path:testInfo.outputPath("transition-wave-"+width+".png")});
+  await page.waitForTimeout(350);
+  await page.screenshot({path:testInfo.outputPath("transition-mid-"+width+".png")});
+  await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal")).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath("transition-"+width+".png")});
+ }
+});
+
+test("entry signal cleans up on viewport resize and preserves keyboard focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();await expect(page.locator(".sado-entry-signal")).toHaveCount(1);await page.setViewportSize({width:390,height:844});await expect(page.locator("#intro")).toBeHidden();await expect(page.locator(".sado-entry-signal")).toHaveCount(0);await expect(page.locator("#audienceModal button").first()).toBeFocused();});
+
+test("context onboarding presents four real options and remains responsive",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ for(const [width,height] of [[1365,600],[390,844],[320,568]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await page.locator("#startBtn").click();
+  const dialog=page.locator("#audienceModal");await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".audience-option")).toHaveCount(4);
+  await expect(dialog.locator(".context-art")).toHaveCount(4);
+  await expect(dialog.locator("#audienceTitle")).toHaveText("Suhbat muhitini tanlang.");
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  for(const card of await dialog.locator(".audience-option").all()){await card.scrollIntoViewIfNeeded();await expect(card).toBeInViewport();}
+  await dialog.evaluate(el=>el.scrollTop=0);
+  await page.screenshot({path:testInfo.outputPath("transition-context-"+width+".png")});
+ }
+});
+
+test("command bar tracks real context and navigation and drawer focus",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height] of [[1365,768],[390,844],[320,568]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+  const bar=page.locator("#commandBar");await expect(bar).toBeVisible();await expect(page.locator("#commandContextLabel")).toHaveText("Tibbiyot");
+  const rect=await bar.boundingBox();expect(rect!.x).toBeGreaterThanOrEqual(0);expect(rect!.x+rect!.width).toBeLessThanOrEqual(width+1);
+  await page.locator("#menuBtn").click();await expect(page.locator("#drawer")).toHaveClass(/open/);
+  await expect(page.locator("#menuBtn")).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");await expect(page.locator("#menuBtn")).toBeFocused();
+  await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="tts"]').click();
+  await expect(page.locator("#view-tts")).toBeVisible();await expect(page.locator(".command-tab[data-view=tts]")).toHaveAttribute("aria-current","page");
+  await expect(page.locator("#commandCurrent")).toHaveText("Matndan ovozga");
+  await page.screenshot({path:testInfo.outputPath("navbar-"+width+".png")});
+  await page.locator("#commandContext").click();await expect(page.locator("#audienceModal")).toBeVisible();
+  await page.locator('[data-audience="teaching"]').click();await expect(page.locator("#commandContextLabel")).toHaveText("Ta’lim");
+ }
+});
+
+test("context match cut commits exactly once and leaves the real workspace usable",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height,key,label] of [[1365,768,"director","Rahbariyat"],[390,844,"hospital","Tibbiyot"]] as const){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
+  await expect(page.locator("#intro")).toBeHidden();await page.locator('[data-audience="'+key+'"]').click();
+  await expect(page.locator(".sado-context-handoff")).toHaveCount(1);
+  await page.waitForTimeout(390);await page.screenshot({path:testInfo.outputPath("transition-selection-"+width+".png")});
+  await expect(page.locator(".sado-context-handoff")).toHaveCount(0);
+  await expect(page.locator("#audienceModal")).toBeHidden();
+  await expect(page.locator("#commandContextLabel")).toHaveText(label);
+  await expect(page.locator(".app-shell")).not.toHaveAttribute("inert","");
+  await expect(page.locator("#view-main")).toBeFocused();
+ }
+});
+test("context selection completes safely when viewport changes mid-animation",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
+ await page.locator('[data-audience="meeting"]').click();await expect(page.locator(".sado-context-handoff")).toHaveCount(1);
+ await page.setViewportSize({width:390,height:844});await expect(page.locator(".sado-context-handoff")).toHaveCount(0);
+ await expect(page.locator("#commandContextLabel")).toHaveText("Muzokara");await expect(page.locator(".app-shell")).not.toHaveAttribute("inert","");
+});
+
+test("context atmosphere reacts to pointer and has persistent motion control",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.setViewportSize({width:1365,height:768});await page.goto("/");
+ await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
+ const modal=page.locator("#audienceModal");await expect(modal).toHaveAttribute("data-context-motion","playing");
+ await expect(modal.locator(".context-ribbon path")).toHaveCount(42);
+ const card=modal.locator('[data-audience="teaching"]');await card.hover();
+ await expect.poll(()=>card.evaluate(el=>el.style.getPropertyValue("--mx"))).not.toBe("");
+ await expect(modal.locator(".context-ambient-light")).toHaveCSS("animation-name","context-ambient-drift");
+ await modal.getByRole("button",{name:"Fon animatsiyasini to‘xtatish"}).click();
+ await expect(modal).toHaveAttribute("data-context-motion","paused");
+ await expect(modal.locator(".context-ambient-light")).toHaveCSS("animation-name","none");
+ await page.reload();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
+ await expect(modal).toHaveAttribute("data-context-motion","paused");
+ await modal.getByRole("button",{name:"Fon animatsiyasini yoqish"}).click();
+ await expect(modal).toHaveAttribute("data-context-motion","playing");
+});
+
+test("entry signal is not mirrored and routes land at the four actual card illustrations",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1365,600],[1440,900],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
+  const canvas=page.locator(".sado-entry-signal");await expect(canvas).toHaveCount(1);
+  await expect(canvas).toHaveCSS("transform","none");
+  const routes=JSON.parse((await canvas.getAttribute("data-routes"))!);
+  expect(routes.map((r:{key:string})=>r.key)).toEqual(["director","teaching","hospital","meeting"]);
+  await expect(page.locator("#intro")).toBeHidden();
+  await page.mouse.move(0,0);
+  await page.locator("#audienceModal").evaluate(async el=>{await Promise.all(el.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished.catch(()=>{})));});
+  for(const route of routes){
+   const art=page.locator('[data-audience="'+route.key+'"] .context-art');
+   const b=await art.boundingBox();expect(b).not.toBeNull();
+   expect(Math.abs(route.x-b!.x-b!.width/2)).toBeLessThan(3);
+   expect(Math.abs(route.y-b!.y-b!.height/2)).toBeLessThan(3);
+   const lo=Math.min(route.sourceX,route.x),hi=Math.max(route.sourceX,route.x);
+   expect(route.c1x).toBeGreaterThanOrEqual(lo);expect(route.c1x).toBeLessThanOrEqual(hi);
+   expect(route.c2x).toBeGreaterThanOrEqual(lo);expect(route.c2x).toBeLessThanOrEqual(hi);
+   if(width>1000)expect(route.x).toBeGreaterThan(route.sourceX);
+  }
+ }
+});
+
+test("Human Resonance workspace preserves controls, state and search across all views",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height] of [[1365,768],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
+  await expect(page.locator("#view-main")).toBeVisible();await expect(page.locator("#acceptGesture")).toBeDisabled();await expect(page.locator("#cloudConsent")).not.toBeChecked();
+  await page.screenshot({path:testInfo.outputPath("workspace-vision-"+width+".png"),fullPage:true});
+  const go=async(v:string)=>{await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="'+v+'"]').click();await expect(page.locator("#view-"+v)).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();};
+  await go("tts");await page.locator("#ttsInput").fill("Salom, suhbat sinovi");await page.screenshot({path:testInfo.outputPath("workspace-voice-"+width+".png"),fullPage:true});
+  await go("stt");await expect(page.locator("#historyConsent")).not.toBeChecked();await page.screenshot({path:testInfo.outputPath("workspace-listen-"+width+".png"),fullPage:true});
+  await go("library");await page.locator("#tabAll").click();await page.locator("#signSearch").fill("zzzzzz");await expect(page.locator("#signSearchEmpty")).toBeVisible();await page.locator("#signSearch").clear();await expect(page.locator("#signGuideList .ref-card").first()).toBeVisible();await page.screenshot({path:testInfo.outputPath("workspace-atlas-"+width+".png"),fullPage:true});
+  await go("tts");await expect(page.locator("#ttsInput")).toHaveValue("Salom, suhbat sinovi");
+ }
+});
+
+test("studio edition exposes real camera fallback and does not replace drafted text when adding phrases",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
+ await expect(page.locator("#studioCameraState")).toHaveText("Kamera ochilmadi");await expect(page.locator("#cameraFallback")).toBeVisible();
+ await page.locator("#cameraFallback").click();await page.locator("#ttsInput").fill("Salom");await page.locator('#phraseChips [data-phrase="Rahmat!"]').click();await expect(page.locator("#ttsInput")).toHaveValue("Salom Rahmat!");
+ await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="library"]').click();
+ await page.locator("#tabAll").click();const first=page.locator(".atlas-open").first();const word=await first.locator("strong").textContent();await first.click();await expect(page.locator("#atlasReaderTitle")).toHaveText(word!);
+});
+
+test("workspace boot completes without uncaught runtime errors",async({page})=>{const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();expect(await page.evaluate(()=>Boolean((window as Window & {sadoWorkspaceReady?:boolean}).sadoWorkspaceReady))).toBeTruthy();await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();expect(errors).toEqual([]);});
