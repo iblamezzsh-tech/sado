@@ -125,6 +125,8 @@
     function openAudienceModal() {
         document.querySelector('.app-shell').inert = true;
         const modal = byId('audienceModal');
+        modal.classList.remove('sado-arrived', 'sado-arriving', 'sado-arriving-active');
+        modal.inert = false;
         modal.classList.remove('hidden');
         modal.querySelector('button').focus();
     }
@@ -2912,20 +2914,62 @@ Javobni FAQAT JSON formatida qaytar:
         if (appStarted) return;
         appStarted = true;
         const intro = byId("intro");
-        const button = byId("startBtn").getBoundingClientRect();
-        intro.style.setProperty("--exit-x", (button.left + button.width / 2) + "px");
-        intro.style.setProperty("--exit-y", (button.top + button.height / 2) + "px");
+        const button = byId("startBtn");
+        const modal = byId("audienceModal");
+        const card = modal.querySelector(".modal-card");
+        const shell = document.querySelector(".app-shell");
+        const origin = button.getBoundingClientRect();
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || intro.dataset.motion === "paused";
-        intro.classList.add("leaving");
+
+        // Prepare the destination before revealing it. Neither screen accepts input mid-flight.
         intro.inert = true;
+        shell.inert = true;
+        modal.inert = true;
+        modal.classList.add("sado-arriving");
+        if (still) document.body.classList.add("sado-entry-still");
+        document.body.classList.add("app-on");
+        modal.classList.remove("hidden");
         try { const c = getAudioCtx(); if (c.state === "suspended") c.resume(); } catch (_) {}
         if (["tts","stt"].includes(mode)) showView(mode);
+
+        let finished = false;
+        let timer;
         const finish = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            intro.removeEventListener("animationend", complete);
             intro.hidden = true;
-            document.body.classList.add("app-on");
-            openAudienceModal();
+            modal.classList.add("sado-arrived");
+            modal.classList.remove("sado-arriving", "sado-arriving-active");
+            modal.inert = false;
+            modal.querySelector("button")?.focus({preventScroll:true});
         };
-        if (still) finish(); else setTimeout(finish, 620);
+        const complete = event => {
+            if (event.target === intro && event.animationName === "sado-scene-depart") finish();
+        };
+        if (still) { finish(); return; }
+
+        const target = card.getBoundingClientRect();
+        // Shared geometry: the luminous button outline travels into the next card.
+        const cx = origin.left + origin.width / 2;
+        const cy = origin.top + origin.height / 2;
+        const tx = target.left + target.width / 2;
+        const ty = target.top + target.height / 2;
+        const set = (key, value) => intro.style.setProperty(key, value);
+        set("--portal-x", tx + "px");
+        set("--portal-y", ty + "px");
+        set("--portal-w", Math.max(1,target.width) + "px");
+        set("--portal-h", Math.max(1,target.height) + "px");
+        set("--portal-dx", (cx-tx) + "px");
+        set("--portal-dy", (cy-ty) + "px");
+        set("--portal-sx", Math.max(.01,origin.width/Math.max(1,target.width)));
+        set("--portal-sy", Math.max(.01,origin.height/Math.max(1,target.height)));
+        modal.style.setProperty("--arrival-offset", Math.max(-32,Math.min(32,(cy-ty)*.18))+"px");
+        intro.addEventListener("animationend", complete);
+        intro.classList.add("leaving");
+        modal.classList.add("sado-arriving-active");
+        timer = setTimeout(finish, 1050);
     }
 
     // auditoriya tanlangach: asosiy bo‘limda kamera yoqiladi

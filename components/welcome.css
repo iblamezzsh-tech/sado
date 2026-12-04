@@ -39,10 +39,6 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 #intro .resonance-motion:disabled{cursor:default}
 #intro .sado-welcome-error{font-size:14px;color:#ffc0c0;text-align:center}
 #intro .sado-welcome-error button{background:none;color:inherit;border:0;text-decoration:underline;cursor:pointer}
-#intro .resonance-exit{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--exit-x,50%) var(--exit-y,65%),#6ac7eb 0%,#255695 13%,#0b1a31 42%,#080e1a 70%);clip-path:circle(0 at var(--exit-x,50%) var(--exit-y,65%))}
-#intro.leaving{pointer-events:none}
-#intro.leaving .resonance-exit{animation:resonance-exit .62s cubic-bezier(.55,.03,.35,1) both}
-#intro.leaving .sado-content,#intro.leaving .resonance-motion{animation:resonance-out .32s ease both}
 @keyframes resonance-field{to{transform:translate(3vw,-2vh) scale(1.08)}}
 @keyframes ribbon-breathe{0%{transform:translateY(-16px) scaleY(.95) rotate(-2deg)}100%{transform:translateY(22px) scaleY(1.06) rotate(2deg)}}
 @keyframes ribbon-signal{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
@@ -50,8 +46,6 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 @keyframes wordmark-reveal{0%{opacity:0;clip-path:inset(50% -8% 50% -8%);transform:scale(.96)}100%{opacity:1;clip-path:inset(-30% -12% -30% -12%);transform:scale(1)}}
 @keyframes content-reveal{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 @keyframes resonance-wave{0%,100%{transform:scaleY(.45)}18%{transform:scaleY(1)}39%{transform:scaleY(.66)}57%{transform:scaleY(.88)}77%{transform:scaleY(.5)}}
-@keyframes resonance-exit{0%{opacity:0;clip-path:circle(0 at var(--exit-x) var(--exit-y))}32%{opacity:.9}100%{opacity:1;clip-path:circle(150vmax at var(--exit-x) var(--exit-y))}}
-@keyframes resonance-out{to{opacity:0;transform:scale(.985)}}
 @media(max-width:600px){#intro .intro-logo{font-size:clamp(56px,min(17vw,23vh),100px)}#intro .sado-description{max-width:350px;font-size:16px}#intro .sado-content{padding:20px;gap:28px}#intro .eq{gap:3px}#intro .sado-flow{opacity:.82}#intro .intro-start{min-width:216px;min-height:56px;font-size:19px}#intro .resonance-motion{right:12px;bottom:12px}}
 @media(max-height:500px){#intro .sado-content{padding:10px 20px;gap:12px}#intro .intro-center{gap:9px}#intro .intro-logo{font-size:clamp(48px,min(16vw,21vh),96px)}#intro .sado-description{font-size:14px;line-height:1.4}#intro .eq{height:30px}#intro .eq i{max-height:30px}#intro .intro-start{min-height:44px;padding:8px 28px;font-size:17px}#intro .resonance-motion{bottom:4px;right:8px}}
 @media(max-height:330px){#intro .sado-content{gap:7px;padding:8px 16px}#intro .intro-center{gap:5px}#intro .intro-logo{font-size:clamp(36px,18vh,58px)}#intro .sado-description{font-size:12px}#intro .eq{height:22px}#intro .eq i{max-height:22px}#intro .intro-start{min-height:44px;padding:5px 22px}}
@@ -65,3 +59,47 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 #intro .intro-logo{font-optical-sizing:auto;font-kerning:normal}
 #intro .intro-logo .ai{letter-spacing:-.07em}
 #intro .intro-logo .ai .ltr{line-height:inherit}
+
+/* Scene handoff / one continuous 920ms timeline; destination is already mounted. */
+#intro .resonance-exit{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
+#intro .resonance-exit::before{
+ content:"";position:absolute;left:var(--portal-x,50%);top:var(--portal-y,50%);
+ width:var(--portal-w,260px);height:var(--portal-h,64px);
+ border:1px solid #8cdbe0b0;border-radius:24px;
+ box-shadow:0 0 26px #4aa8d648,inset 0 0 16px #5bd2c51a;
+ transform:translate(-50%,-50%);opacity:0;
+}
+#intro.leaving{pointer-events:none;animation:sado-scene-depart .92s cubic-bezier(.3,.05,.22,1) both}
+#intro.leaving .sado-content{animation:sado-content-release .46s cubic-bezier(.32,.02,.24,1) both}
+#intro.leaving .resonance-motion{animation:sado-motion-release .2s ease both}
+#intro.leaving .ribbon-depth{animation:sado-ribbon-release .92s cubic-bezier(.2,.8,.2,1) both}
+#intro.leaving .resonance-exit{opacity:1}
+#intro.leaving .resonance-exit::before{animation:sado-portal-morph .72s cubic-bezier(.18,.75,.22,1) both}
+#intro.leaving .eq i{animation-duration:.44s}
+#audienceModal.sado-arriving{opacity:0;pointer-events:none;overflow-y:auto;overscroll-behavior:contain}
+#audienceModal.sado-arriving .modal-card{animation:none;opacity:0}
+#audienceModal.sado-arriving .audience-option{animation:none;opacity:0}
+#audienceModal.sado-arriving-active{animation:sado-destination-backdrop .92s ease both}
+#audienceModal.sado-arriving-active .modal-card{animation:sado-destination-card .67s .20s cubic-bezier(.16,1,.3,1) both}
+#audienceModal.sado-arriving-active .audience-option{animation:sado-destination-item .42s calc(.35s + var(--arrival-i,0)*.045s) cubic-bezier(.16,1,.3,1) both}
+#audienceModal.sado-arriving-active .audience-option:nth-child(1){--arrival-i:0}
+#audienceModal.sado-arriving-active .audience-option:nth-child(2){--arrival-i:1}
+#audienceModal.sado-arriving-active .audience-option:nth-child(3){--arrival-i:2}
+#audienceModal.sado-arriving-active .audience-option:nth-child(4){--arrival-i:3}
+#audienceModal.sado-arrived:not(.hidden){opacity:1}
+#audienceModal.sado-arrived:not(.hidden) .modal-card,#audienceModal.sado-arrived:not(.hidden) .audience-option{animation:none;opacity:1}
+body.sado-entry-still.app-on .app-shell,body.sado-entry-still.app-on .panel{animation:none}
+@keyframes sado-scene-depart{0%,20%{opacity:1}50%{opacity:.62}100%{opacity:0}}
+@keyframes sado-content-release{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-13px) scale(.965)}}
+@keyframes sado-motion-release{to{opacity:0}}
+@keyframes sado-ribbon-release{0%{transform:scale(1)}100%{transform:scale(1.32);opacity:.3}}
+@keyframes sado-portal-morph{
+ 0%{opacity:0;transform:translate(calc(-50% + var(--portal-dx,0px)),calc(-50% + var(--portal-dy,0px))) scale(var(--portal-sx,1),var(--portal-sy,1));border-radius:80px}
+ 18%{opacity:.85}
+ 72%{opacity:.65;transform:translate(-50%,-50%) scale(1);border-radius:24px}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.015)}
+}
+@keyframes sado-destination-backdrop{0%,15%{opacity:0}70%,100%{opacity:1}}
+@keyframes sado-destination-card{0%{opacity:0;transform:translateY(var(--arrival-offset,16px)) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes sado-destination-item{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#intro.leaving,#intro.leaving *,#intro.leaving *::before,#audienceModal.sado-arriving-active,#audienceModal.sado-arriving-active *{animation:none!important;transition:none!important}}

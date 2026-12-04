@@ -33,3 +33,27 @@ test("motion preference survives a reload",async({page})=>{await page.route("htt
 test("capture welcome desktop and mobile",async({page},testInfo)=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());for(const [width,height] of [[1440,900],[390,844]]){await page.setViewportSize({width,height});await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.waitForTimeout(1400);await page.screenshot({path:testInfo.outputPath("welcome-"+width+".png"),animations:"allow"});}});
 
 test("welcome loads its bundled typography instead of system fallback",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.evaluate(async()=>{await document.fonts.ready});expect(await page.evaluate(()=>document.fonts.check('800 64px "Manrope Variable"',"SadoAI"))).toBeTruthy();await expect(page.locator(".wordmark-sado")).toHaveCSS("font-family",/Manrope Variable/);await expect(page.locator(".sado-description")).toHaveCSS("font-family",/Manrope Variable/);});
+
+test("start stages the real destination before the welcome exits, then unlocks it",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();
+ await page.locator("#startBtn").click();
+ const modal=page.locator("#audienceModal");
+ await expect(modal).toHaveClass(/sado-arriving-active/);
+ await expect(modal).toHaveAttribute("inert","");
+ await expect(page.locator("#intro")).toHaveClass(/leaving/);
+ await expect(page.locator(".app-shell")).toHaveAttribute("inert","");
+ await expect(page.locator("#intro")).toBeHidden();
+ await expect(modal).toHaveClass(/sado-arrived/);
+ await expect(modal).not.toHaveAttribute("inert","");
+ await expect(modal.locator("button").first()).toBeFocused();
+});
+test("capture transition destination desktop and mobile",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1440,900],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();
+  await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal")).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath("transition-"+width+".png")});
+ }
+});

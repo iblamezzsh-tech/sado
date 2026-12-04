@@ -21,5 +21,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: welcome-visual-evidence
-          path: test-results/**/welcome-*.png
+          path: |
+            test-results/**/welcome-*.png
+            test-results/**/transition-*.png
           if-no-files-found: ignore
