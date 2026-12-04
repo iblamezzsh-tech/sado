@@ -368,3 +368,17 @@ test("context selection uses clear editorial copy and readable cards",async({pag
   await page.screenshot({path:testInfo.outputPath("context-editorial-"+width+".png")});
  }
 });
+
+test("context scene has one hidden scrollbar and keeps short-screen content reachable",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.setViewportSize({width:390,height:568});await page.goto("/");await page.locator("#startBtn").click();
+ const modal=page.locator("#audienceModal");
+ await expect(modal).toBeVisible();
+ await expect(page.locator("html")).toHaveCSS("overflow-y","hidden");
+ await expect(modal).toHaveCSS("scrollbar-width","none");
+ await expect(modal).toHaveCSS("overflow-y","auto");
+ await modal.locator('[data-audience="meeting"]').scrollIntoViewIfNeeded();
+ await expect(modal.locator('[data-audience="meeting"]')).toBeInViewport();
+ await modal.locator('[data-audience="meeting"]').click();await expect(modal).toBeHidden();
+ await expect(page.locator("html")).not.toHaveCSS("overflow-y","hidden");
+});
