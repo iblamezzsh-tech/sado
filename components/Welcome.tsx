@@ -23,7 +23,7 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   <div className="sado-content">
   <div className="intro-center">
    <h1 id="welcome-title" className="intro-logo" aria-label="Sado AI">{["S","a","d","o"].map((c,i)=><span className="ltr" key={i} style={{"--n":i} as CSSProperties}>{c}</span>)}<span className="ai">{["A","I"].map((c,i)=><span className="ltr" key={i} style={{"--n":i+4} as CSSProperties}>{c}</span>)}</span></h1>
-   <p className="sado-description">Kar va eshituvchi insonlar uchun <span>imo-ishora, matn va ovoz</span> orqali muloqot qilishga yordam beruvchi platforma.</p>
+   <p className="sado-description">Gapirish va Eshitish imkoniyatlari cheklangan insonlar uchun <span>imo-ishora, matn va ovoz</span> orqali muloqot qilishga yordam beruvchi platforma.</p>
    <div className="eq" aria-hidden="true">{bars.map((h,i)=><i key={i} style={{"--i":i,"--h":h+"px","--d":(1.7+(i%5)*.16)+"s"} as CSSProperties}/>)}</div>
   </div>
   <button id="startBtn" className="intro-start" type="button" onClick={()=>onStart("main")} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>

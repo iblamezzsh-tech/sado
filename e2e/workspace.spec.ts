@@ -5,10 +5,11 @@ test("welcome remains centered and cannot scroll at desktop and mobile dimension
   await page.setViewportSize({width,height});await page.goto("/");
   await expect(page.locator("#startBtn")).toBeEnabled();
   await expect(page.getByRole("heading",{name:"Sado AI",exact:true})).toBeVisible();
-  await expect(page.locator(".sado-description")).toContainText(/kar va eshituvchi/i);
+  await expect(page.locator(".sado-description")).toHaveText("Gapirish va Eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
   await expect(page.locator("#intro")).not.toContainText("Tajribaviy versiya");
   await expect(page.locator(".sado-flow")).toBeVisible();
   await page.waitForTimeout(1150);
+  const letters=page.locator("#welcome-title .ai .ltr");await expect(letters).toHaveCount(2);for(const letter of await letters.all()){await expect(letter).toHaveCSS("background-clip","text");await expect(letter).toHaveCSS("-webkit-text-fill-color","rgba(0, 0, 0, 0)");await expect(letter).toHaveCSS("color","rgba(0, 0, 0, 0)");}
   const measure=()=>page.evaluate(()=>{const root=document.getElementById("intro")!;const a=root.getBoundingClientRect();const items=["#welcome-title",".sado-description",".eq","#startBtn"].map(s=>{const r=document.querySelector(s)!.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};});return {a:{top:a.top,bottom:a.bottom,left:a.left,right:a.right},items,scroll:root.scrollTop,docScroll:window.scrollY,overflow:document.documentElement.scrollHeight>innerHeight,center:(items[0].top+items[3].bottom)/2};});
   const before=await measure();
   expect(Math.abs(before.a.top)).toBeLessThan(1);expect(Math.abs(before.a.bottom-height)).toBeLessThan(2);
