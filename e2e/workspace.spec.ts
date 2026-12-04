@@ -78,7 +78,7 @@ test("context onboarding presents four real options and remains responsive",asyn
   const dialog=page.locator("#audienceModal");await expect(dialog).toBeVisible();
   await expect(dialog.locator(".audience-option")).toHaveCount(4);
   await expect(dialog.locator(".context-art")).toHaveCount(4);
-  await expect(dialog.locator("#audienceTitle")).toHaveText("Suhbat muhitini tanlang.");
+  await expect(dialog.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan suhbatlashmoqchisiz?");
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   for(const card of await dialog.locator(".audience-option").all()){await card.scrollIntoViewIfNeeded();await expect(card).toBeInViewport();}
   await dialog.evaluate(el=>el.scrollTop=0);
@@ -347,5 +347,22 @@ test("resonant command rail stays accessible and tracks selection at every width
   const bar=await page.locator("#commandBar").boundingBox(),drawer=await page.locator("#drawer").boundingBox();
   expect(drawer!.y).toBeGreaterThanOrEqual(bar!.y+bar!.height-1);
   await page.keyboard.press("Escape");await expect(page.locator("#menuBtn")).toBeFocused();
+ }
+});
+
+test("context selection uses clear editorial copy and readable cards",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,568]]){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
+  const modal=page.locator("#audienceModal");await expect(modal).toBeVisible();
+  await expect(modal.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan suhbatlashmoqchisiz?");
+  await expect(modal.locator("#audienceDescription")).toHaveText("Muloqotingizga mos muhitni tanlang.");
+  await expect(modal.locator(".context-eyebrow,.context-number")).toHaveCount(0);
+  await expect(modal.locator(".audience-option")).toHaveCount(4);
+  const sizes=await modal.locator(".aud-info strong,.aud-info small,.context-note").evaluateAll(nodes=>nodes.map(n=>parseFloat(getComputedStyle(n).fontSize)));
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(15);
+  expect(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  await page.screenshot({path:testInfo.outputPath("context-editorial-"+width+".png")});
  }
 });

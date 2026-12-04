@@ -341,3 +341,56 @@ body.sado-entry-still #audienceModal.sado-context:not([data-context-motion="play
 #audienceModal.sado-context:not([data-hover-ready="true"]) .audience-option:hover .context-art{transform:none}
 #audienceModal.sado-context:not([data-hover-ready="true"]) .audience-option:hover .context-arrow{transform:none}
 #audienceModal.sado-arriving:not(.sado-arriving-active) .audience-option,#audienceModal.sado-arriving:not(.sado-arriving-active) .context-art{transform:none!important;transition:none!important}
+
+/* 04A / Context editorial hierarchy: no duplicate title, no ornamental indices.
+   Real text is the focus. Artwork stays in a separate upper zone. */
+#audienceModal.sado-context .context-intro #audienceTitle{
+ font-size:clamp(30px,3.35vw,49px)!important;line-height:1.14!important;
+ letter-spacing:-.045em!important;font-weight:760!important;
+ margin:0 0 18px!important;text-wrap:balance;overflow-wrap:break-word;
+}
+#audienceModal.sado-context .context-intro .context-lead{
+ color:#9ae3e5;font-size:clamp(19px,1.85vw,26px);font-weight:680;
+ letter-spacing:-.025em;line-height:1.4;max-width:none;margin:0 0 26px;text-wrap:pretty;
+}
+#audienceModal .context-note{gap:11px;font-size:clamp(15px,1.18vw,17px);line-height:1.55;color:#b4c9da;align-items:flex-start}
+#audienceModal .context-note svg{width:22px;height:22px;margin-top:1px}
+#audienceModal.sado-context .audience-option{
+ min-height:clamp(198px,26vh,244px)!important;
+ padding:clamp(18px,1.75vw,24px)!important;justify-content:flex-end;
+}
+#audienceModal .aud-info{padding-right:32px}
+#audienceModal.sado-context .aud-info strong{
+ display:block;font-size:clamp(19px,1.72vw,25px)!important;line-height:1.24!important;
+ font-weight:760;letter-spacing:-.028em;margin:0 0 9px!important;
+ color:#f4f8ff;text-wrap:pretty;
+}
+#audienceModal .aud-info small{
+ font-size:clamp(15px,1.22vw,17px);font-weight:480;line-height:1.52;
+ max-width:none;color:#c0d0df;text-wrap:pretty;
+}
+#audienceModal .context-art{width:84px;height:84px;top:7px;right:12px}
+@media(min-width:851px) and (max-width:1100px){
+ #audienceModal .context-layout{gap:clamp(24px,3vw,38px)}
+ #audienceModal.sado-context .audience-option{min-height:224px!important;padding:17px!important}
+ #audienceModal .context-art{width:66px;height:66px}
+ #audienceModal .aud-info{padding-right:20px}
+}
+@media(max-width:850px){
+ #audienceModal.sado-context .context-intro #audienceTitle{font-size:clamp(29px,4.7vw,43px)!important;margin-bottom:10px!important;text-wrap:pretty}
+ #audienceModal.sado-context .context-intro .context-lead{font-size:clamp(18px,2.8vw,23px);margin-bottom:16px}
+ #audienceModal .context-note{font-size:15px}
+}
+@media(max-width:530px){
+ #audienceModal.sado-context .audience-option{min-height:128px!important;padding:17px 71px 17px 16px!important;justify-content:center}
+ #audienceModal .context-art{width:60px;height:60px;top:10px;right:9px}
+ #audienceModal .aud-info{padding-right:0}
+ #audienceModal.sado-context .aud-info strong{font-size:19px!important;margin-bottom:7px!important;line-height:1.28!important}
+ #audienceModal .aud-info small{font-size:15px;line-height:1.48}
+ #audienceModal .context-note svg{width:20px;height:20px}
+}
+@media(max-height:550px) and (min-width:851px){
+ #audienceModal.sado-context .audience-option{min-height:190px!important;padding:16px!important}
+ #audienceModal .context-art{width:56px;height:56px;top:3px}
+ #audienceModal.sado-context .context-intro #audienceTitle{font-size:clamp(28px,3vw,40px)!important}
+}
