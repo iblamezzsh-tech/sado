@@ -122,15 +122,15 @@ body.sado-entry-still.app-on .app-shell,body.sado-entry-still.app-on .panel{anim
 #audienceModal .context-intro{min-width:0}
 #audienceModal .context-eyebrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#91dce3;letter-spacing:.035em;margin-bottom:16px}
 #audienceModal .context-eyebrow i{width:7px;height:7px;border-radius:50%;background:#80e2d6;box-shadow:0 0 12px #80e2d666}
-#audienceModal.sado-context .modal-card h2{font-size:clamp(34px,4.15vw,62px)!important;font-weight:760!important;line-height:1.12!important;letter-spacing:-.055em!important;margin:0 0 20px!important;text-wrap:balance;color:#f4f7ff!important}
+#audienceModal.sado-context .modal-card h2{font-size:clamp(34px,4.15vw,62px)!important;font-weight:760!important;line-height:1.12!important;letter-spacing:var(--sado-track-display)!important;margin:0 0 20px!important;text-wrap:balance;color:#f4f7ff!important}
 #audienceModal .context-intro h2 em{font-style:normal;color:#85dce2}
 #audienceModal.sado-context .context-intro p{color:#b9c9dc;font-size:clamp(15px,1.2vw,17px);line-height:1.7;max-width:340px;margin:0 0 28px}
 #audienceModal .context-note{display:flex;align-items:center;gap:9px;color:#a3b9cd;font-size:12px;line-height:1.5}
 #audienceModal .context-note svg{flex:none;color:#7bd3d9}
 #audienceModal .audience-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-#audienceModal.sado-context .audience-option{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;gap:0;min-width:0;min-height:clamp(178px,24vh,222px)!important;padding:20px!important;border-radius:22px;border:1px solid #8aa8c92b;background:radial-gradient(ellipse at 86% 10%,var(--context-glow),transparent 66%),linear-gradient(145deg,#142235,#0c1524 72%);box-shadow:0 10px 28px #00000024,inset 0 1px 0 #ffffff0b;cursor:pointer;text-align:left;transition:transform .25s var(--sado-ease-standard),border-color .25s,box-shadow .25s}
-#audienceModal .context-blue{--context-accent:#92c7ff;--context-glow:#2454a94a}
-#audienceModal .context-cyan{--context-accent:#85e2f0;--context-glow:#16697845}
+#audienceModal.sado-context .audience-option{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;gap:0;min-width:0;min-height:clamp(178px,24vh,222px)!important;padding:20px!important;border-radius:var(--sado-radius-card);border:1px solid #8aa8c92b;background:radial-gradient(ellipse at 86% 10%,var(--context-glow),transparent 66%),linear-gradient(145deg,#142235,#0c1524 72%);box-shadow:0 10px 28px #00000024,inset 0 1px 0 #ffffff0b;cursor:pointer;text-align:left;transition:transform .25s var(--sado-ease-standard),border-color .25s,box-shadow .25s}
+#audienceModal .context-blue{--context-accent:var(--sado-context-blue);--context-glow:#2454a94a}
+#audienceModal .context-cyan{--context-accent:var(--sado-context-cyan);--context-glow:#16697845}
 #audienceModal .context-mint{--context-accent:#97ead1;--context-glow:#2477613f}
 #audienceModal .context-violet{--context-accent:#b8b9fc;--context-glow:#4f4c9c45}
 #audienceModal .context-number{position:absolute;top:17px;left:20px;color:var(--context-accent);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.06em;opacity:.88}
