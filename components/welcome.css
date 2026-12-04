@@ -34,3 +34,20 @@
 @media(max-width:600px){.intro.sado-original{gap:26px;padding:28px 20px 48px}.sado-original .intro-logo{font-size:clamp(66px,17.2vw,100px)}.sado-description{font-size:16px;max-width:340px}.sado-original .eq{width:min(84vw,360px);gap:3px;height:46px}.sado-original .eq i{max-width:7px}.sado-original .intro-start{min-width:220px;min-height:58px;font-size:19px}.sado-stage-note{font-size:10px}}
 @media(max-height:500px) and (orientation:landscape){.intro.sado-original{gap:13px;padding:10px 20px 30px}.sado-original .intro-center{gap:8px}.sado-original .intro-logo{font-size:80px}.sado-description{font-size:15px;max-width:590px}.sado-original .eq{height:40px}.sado-original .intro-start{min-height:48px;padding:8px 38px;font-size:17px}.sado-stage-note{bottom:5px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.intro.sado-original,.sado-original *{animation:none!important;transition:none!important;transform:none!important}.sado-original .eq i{transform:scaleY(.8)!important}.sado-orbits{transform:translate(-50%,-50%)!important}}
+
+/* Layout regression fix: decorations never contribute to scrollable geometry. */
+html:has(#intro:not([hidden])){overflow:hidden;overscroll-behavior:none}
+body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;height:100dvh;min-height:0}
+#intro.intro.sado-original{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;max-height:100dvh;margin:0;padding:0;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;gap:0;overflow:clip;perspective:none;box-sizing:border-box}
+#intro[hidden]{display:none!important}
+#intro .sado-backdrop{position:absolute;inset:0;overflow:hidden;contain:strict;pointer-events:none;z-index:-1}
+#intro .sado-content{position:relative;z-index:1;width:100%;min-width:0;min-height:0;max-height:100%;padding:clamp(16px,4vh,32px) 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,4vh,32px);overflow:clip}
+#intro .intro-center{flex:none;width:min(100%,660px);gap:clamp(12px,2.4vh,22px)}
+#intro .intro-logo{flex:none;font-size:clamp(60px,min(17vw,24vh),168px);line-height:1.02}
+#intro .sado-description{flex:none;max-width:530px;font-size:clamp(15px,1.48vw,20px);line-height:1.55}
+#intro .eq{flex:none;height:clamp(30px,7vh,48px);margin:0}
+#intro .intro-start{flex:none;min-height:58px}
+#intro .sado-stage-note{position:absolute;z-index:1;bottom:max(14px,env(safe-area-inset-bottom));margin:0}
+@media(max-width:600px){#intro .intro-logo{font-size:clamp(56px,min(17vw,23vh),100px)}#intro .sado-description{max-width:350px}#intro .sado-content{padding:20px;gap:26px}}
+@media(max-height:500px){#intro .sado-content{padding:10px 20px 18px;gap:12px}#intro .intro-center{gap:9px}#intro .intro-logo{font-size:clamp(48px,min(16vw,21vh),96px)}#intro .sado-description{font-size:14px;line-height:1.4}#intro .eq{height:30px}#intro .eq i{max-height:30px}#intro .intro-start{min-height:44px;padding:8px 28px;font-size:17px}#intro .sado-stage-note{bottom:5px;font-size:9px}}
+@media(max-height:330px){#intro .sado-content{gap:7px;padding:8px 16px 16px}#intro .intro-center{gap:5px}#intro .intro-logo{font-size:clamp(36px,18vh,58px)}#intro .sado-description{font-size:12px}#intro .eq{height:22px}#intro .eq i{max-height:22px}#intro .intro-start{min-height:40px;padding:5px 22px}}

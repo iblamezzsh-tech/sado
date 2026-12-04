@@ -1,4 +1,21 @@
 import {test,expect} from "@playwright/test";
-test("welcome preserves brand and fits desktop and mobile",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());for(const width of [360,390,1280]){await page.setViewportSize({width,height:850});await page.goto("/");await expect(page.getByRole("heading",{name:"Sado AI",exact:true})).toBeVisible();await expect(page.locator(".sado-description")).toContainText("kar va eshituvchi");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#startBtn")).toBeInViewport();expect(await page.locator("#intro").evaluate(e=>e.scrollWidth<=e.clientWidth)).toBeTruthy();await expect(page.locator("#cloudConsent")).not.toBeChecked();await expect(page.locator("#acceptGesture")).toBeDisabled();}});
+test("welcome remains centered and cannot scroll at desktop and mobile dimensions",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ for(const [width,height] of [[1363,586],[1280,720],[1920,1080],[390,844],[360,640],[320,568],[844,390]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await expect(page.locator("#startBtn")).toBeEnabled();
+  await expect(page.getByRole("heading",{name:"Sado AI",exact:true})).toBeVisible();
+  await expect(page.locator(".sado-description")).toContainText(/kar va eshituvchi/i);
+  await page.waitForTimeout(1150);
+  const measure=()=>page.evaluate(()=>{const root=document.getElementById("intro")!;const a=root.getBoundingClientRect();const items=["#welcome-title",".sado-description",".eq","#startBtn"].map(s=>{const r=document.querySelector(s)!.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};});return {a:{top:a.top,bottom:a.bottom,left:a.left,right:a.right},items,scroll:root.scrollTop,docScroll:window.scrollY,overflow:document.documentElement.scrollHeight>innerHeight,center:(items[0].top+items[3].bottom)/2};});
+  const before=await measure();
+  expect(Math.abs(before.a.top)).toBeLessThan(1);expect(Math.abs(before.a.bottom-height)).toBeLessThan(2);
+  for(const item of before.items){expect(item.top).toBeGreaterThanOrEqual(0);expect(item.bottom).toBeLessThanOrEqual(height);expect(item.left).toBeGreaterThanOrEqual(0);expect(item.right).toBeLessThanOrEqual(width);}
+  expect(Math.abs(before.center-height/2)).toBeLessThan(30);expect(before.overflow).toBeFalsy();
+  await page.mouse.move(width/2,height/2);await page.mouse.wheel(0,1200);await page.waitForTimeout(150);
+  const after=await measure();expect(after.scroll).toBe(0);expect(after.docScroll).toBe(0);expect(Math.abs(after.center-before.center)).toBeLessThan(2);
+  await expect(page.locator("#cloudConsent")).not.toBeChecked();await expect(page.locator("#acceptGesture")).toBeDisabled();
+ }
+});
 test("start opens audience selection",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();await expect(page.locator("#intro")).toBeHidden();});
 test("cloud disabled without operator opt-in",async({request})=>{const r=await request.get("/api/cloud/status");expect(await r.json()).toEqual({gemini:false,mux:false});});
