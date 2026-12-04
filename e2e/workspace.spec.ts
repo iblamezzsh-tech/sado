@@ -403,7 +403,7 @@ test("environment portraits preserve readable content and respect motion prefere
   const modal=page.locator("#audienceModal");await expect(modal.locator(".environment-visual")).toHaveCount(4);
   for(const art of await modal.locator(".environment-visual").all()){
    await expect(art).toHaveAttribute("aria-hidden","true");await expect(art).toHaveCSS("pointer-events","none");
-   await expect(art.locator(".environment-signal")).toHaveCSS("animation-name","none");
+   for(const signal of await art.locator(".environment-signal").all())await expect(signal).toHaveCSS("animation-name","none");
   }
   await expect(modal.locator(".context-number,.context-eyebrow")).toHaveCount(0);
   await expect(modal.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
@@ -465,6 +465,27 @@ test("signal studio preserves editable state and real text capacity across all f
   await expect(page.locator(".ref-emoji")).toHaveCount(0);
   await go("main");await expect(page.locator("#acceptGesture")).toBeVisible();
   await go("tts");await expect(page.locator("#ttsInput")).toHaveValue("Salom Rahmat!");
+  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+});
+
+test("spatial studio retains draft and opens accessible large-text presentation",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const width of [1440,768,390,320]){
+  await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+  const go=async(key:string)=>{await page.locator('.command-tab[data-view="'+key+'"]').click();await expect(page.locator("#view-"+key)).toBeVisible()};
+  await expect(page.locator(".studio-composer-input #wordsBuffer")).toBeVisible();await expect(page.locator(".studio-composer-output #approvedSentence")).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath("spatial-vision-"+width+".png")});
+  await go("tts");await expect(page.locator("#presentTyped")).toBeDisabled();await page.locator("#ttsInput").fill("Assalomu alaykum!");
+  await page.locator("#presentTyped").click();await expect(page.locator("#studioPresentation")).toBeVisible();await expect(page.locator("#studioPresentationText")).toHaveText("Assalomu alaykum!");
+  await page.keyboard.press("Escape");await expect(page.locator("#studioPresentation")).toBeHidden();await expect(page.locator("#presentTyped")).toBeFocused();
+  await page.screenshot({path:testInfo.outputPath("spatial-voice-"+width+".png")});
+  await go("stt");await expect(page.locator(".listen-control #micBtn")).toBeVisible();await page.locator("#presentTranscript").click();await expect(page.locator("#studioPresentation")).toBeVisible();await page.locator("#studioPresentationClose").click();
+  await page.screenshot({path:testInfo.outputPath("spatial-listen-"+width+".png")});
+  await go("library");await page.locator("#tabAll").click();await page.locator(".atlas-open").first().click();await expect(page.locator(".atlas-practice")).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath("spatial-atlas-"+width+".png")});
+  await page.locator(".atlas-practice").click();await expect(page.locator("#view-main")).toBeVisible();await go("tts");await expect(page.locator("#ttsInput")).toHaveValue("Assalomu alaykum!");
   expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
 });

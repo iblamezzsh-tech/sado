@@ -194,6 +194,7 @@
         if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")).includes(normalize(q)));
         byId("signSearchEmpty").hidden=items.length>0;
         document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
+        byId("atlasReader").classList.remove("has-selection");
         byId("atlasReaderTitle").textContent="Ishorani tanlang";
         byId("atlasReaderDesc").textContent="Kartani ochib, qo‘l harakatining tavsifini o‘qing.";
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
@@ -1756,7 +1757,7 @@ Javobni FAQAT JSON formatida qaytar:
         else if (state === "opening") btn.textContent = "Mikrofon ochilmoqda...";
         else if (state === "busy") btn.textContent = "Nutq qayta ishlanmoqda…";
         else btn.textContent = muxKey() ? "Gapirish (Muxlisa AI)" : "Mikrofonni yoqish";
-        if (state !== "rec") byId("micMeterFill").style.width = "0%";
+        if(state!=="rec"){byId("micMeterFill").style.width="0%";byId("view-stt").style.setProperty("--mic-level","0");}
     }
 
     function setSpeechMessage(msg) {
@@ -1766,11 +1767,8 @@ Javobni FAQAT JSON formatida qaytar:
     function showTranscript(text) {
         const out = byId("speechOutput");
         out.textContent = "";
-        const icon = document.createElement("span");
-        icon.textContent = "🗣️ ";
-        const body = document.createElement("span");
-        body.textContent = text;
-        out.append(icon, body);
+        const body = document.createElement("span");body.className="studio-transcript-line";body.textContent=text;out.append(body);
+        if(!matchMedia("(prefers-reduced-motion: reduce)").matches && byId("intro").dataset.motion!=="paused")replayAnim(body,"transcript-arrival",550);
         logEvent("suhbatdosh", text);
         suggestQuickReplies(text);
 
@@ -1906,7 +1904,7 @@ Javobni FAQAT JSON formatida qaytar:
                 }
                 const rms = Math.sqrt(sum / samples.length);
                 const now = performance.now();
-                byId("micMeterFill").style.width = Math.min(100, Math.round(rms * 400)) + "%";
+                const level=Math.min(100, Math.round(rms * 400));byId("micMeterFill").style.width=level+"%";byId("view-stt").style.setProperty("--mic-level",String(level/100));
                 if (rms > 0.03) { session.heardSpeech = true; session.lastVoice = now; }
                 const elapsed = now - session.startedAt;
                 const silentAfterSpeech = session.heardSpeech && now - session.lastVoice > 1500;
@@ -2368,6 +2366,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function renderWordsBuffer() {
         byId("studioSignCount").textContent=collectedWords.length+" ta";
+        byId("wordsBuffer").dataset.empty=String(!collectedWords.length);
         if (!collectedWords.length) {
             selectedWordIdx = -1;
             renderedWordCount = 0;
@@ -3301,6 +3300,7 @@ Javobni FAQAT JSON formatida qaytar:
         byId("ttsCount").textContent = `${ta.value.length} / ${TTS_MAX}`;
         byId("ttsCapacity").max=TTS_MAX;
         byId("ttsCapacity").value=ta.value.length;
+        byId("presentTyped").disabled=!ta.value.trim();
     }
 
     function speakTyped() {
@@ -3328,6 +3328,26 @@ Javobni FAQAT JSON formatida qaytar:
         ta.focus();
     }
 
+    const presentation=byId("studioPresentation");
+    let presentationSource=null,presentationTrigger=null;
+    function syncPresentation(){
+        if(!presentation.open||!presentationSource)return;
+        const source=byId(presentationSource);
+        byId("studioPresentationText").textContent=source.value!==undefined?source.value:source.textContent.trim();
+    }
+    document.querySelectorAll("[data-present]").forEach(button=>button.addEventListener("click",()=>{
+        const source=byId(button.dataset.present);
+        const content=source.value!==undefined?source.value:source.textContent.trim();
+        if(!content.trim())return;
+        presentationSource=button.dataset.present;presentationTrigger=button;
+        byId("studioPresentationTitle").textContent=source.id==="ttsInput"?"Xabaringiz":"Suhbatdosh nutqi";
+        byId("studioPresentationText").textContent=content;
+        if(!presentation.open)presentation.showModal();
+    }));
+    byId("studioPresentationClose").addEventListener("click",()=>presentation.close());
+    presentation.addEventListener("close",()=>{presentationSource=null;presentationTrigger?.focus({preventScroll:true});presentationTrigger=null;});
+    new MutationObserver(syncPresentation).observe(byId("speechOutput"),{childList:true,subtree:true,characterData:true});
+    byId("ttsInput").addEventListener("input",syncPresentation);
     byId("ttsInput").addEventListener("input", updateTtsCount);
     byId("ttsInput").addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); speakTyped(); }
