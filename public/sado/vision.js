@@ -27,20 +27,20 @@
         if(!ready)reject(error);
       }
       signal?.addEventListener("abort",abort,{once:true});
-      initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),18000);
+      initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),35000);
       worker.onerror=e=>shutdown(new Error(e.message||"Vision worker error"));
       worker.onmessage=({data:m})=>{
         if(closed)return;
         if(m.type==="ready"&&!ready){ready=true;name=m.name;clearTimeout(initTimer);resolve({
-          name,worker:true,lite,
+          name,worker:true,lite,models:m.models||[],
           onResults(fn){callback=fn},
-          async send({image,maxEdge=640}){
+          async send({image,maxEdge=480}){
             if(closed||pending)throw new Error("Vision unavailable or busy");
             const w=image.videoWidth||image.width||640,h=image.videoHeight||image.height||480,scale=Math.min(1,maxEdge/Math.max(w,h));
             const bitmap=await createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(w*scale)),resizeHeight:Math.max(1,Math.round(h*scale)),resizeQuality:"low"});
             if(closed){bitmap.close();throw new Error("Cancelled")}
             return new Promise((ok,fail)=>{
-              const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),id===1?25000:6500);
+              const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),id<=4?25000:6500);
               pending={id,timer,resolve:ok,reject:fail};
               try{worker.postMessage({type:"frame",id,image:bitmap,time:performance.now()},[bitmap])}catch(e){bitmap.close();clearTimeout(timer);pending=null;fail(e)}
             })
@@ -55,7 +55,7 @@
     });
   }
   async function create({lite=false,signal}={}){
-    const options=lite?[[true,"GPU"],[true,"CPU"]]:[[false,"GPU"],[false,"CPU"],[true,"GPU"],[true,"CPU"]];
+    const options=lite?[[true,"CPU"],[true,"GPU"]]:[[false,"CPU"],[false,"GPU"]];
     for(const [light,delegate] of options){
       if(signal?.aborted)throw new Error("Cancelled");
       try{return await workerSession({lite:light,delegate,signal})}catch(e){if(signal?.aborted)throw e;}
@@ -63,19 +63,20 @@
     if(signal?.aborted)throw new Error("Cancelled");
     throw new Error("Local worker unavailable. Continue by text.");
   }
-  const poseLinks=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
-  const faceLinks=[[33,160,158,133,153,144,33],[362,385,387,263,373,380,362],[70,63,105,66,107],[336,296,334,293,300],[61,40,37,0,267,270,291,321,314,17,84,91,61],[168,6,1,2]];
-  function draw(ctx,face,pose,w,h){
-    ctx.save();ctx.lineWidth=Math.max(1,w/720);ctx.strokeStyle="rgba(119,218,246,.60)";
-    function line(points,indices,check=false){const p=indices.map(i=>points[i]);if(p.some(v=>!v||check&&v.visibility<.55))return;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v.x*w,v.y*h):ctx.moveTo(v.x*w,v.y*h));ctx.stroke()}
-    for(const pair of poseLinks)line(pose,pair,true);
-    ctx.strokeStyle="rgba(214,242,255,.64)";
-    for(const contour of faceLinks)line(face,contour);
-    ctx.fillStyle="rgba(222,250,255,.87)";
-    const radius=Math.max(.9,w/650);
-    ctx.beginPath();for(let i=0;i<face.length;i+=2){const p=face[i],x=p.x*w,y=p.y*h;ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);}ctx.fill();
-    ctx.fillStyle="#9debd4";
-    for(const i of [11,12,13,14,15,16,23,24]){const p=pose[i];if(!p||p.visibility<.55)continue;ctx.beginPath();ctx.arc(p.x*w,p.y*h,radius*2.3,0,Math.PI*2);ctx.fill()}
+  function dots(ctx,points,w,h,color,radius,filter=()=>true){
+    ctx.fillStyle=color;ctx.beginPath();
+    for(let i=0;i<points.length;i++){const p=points[i];if(!filter(p,i)||p.x<0||p.x>1||p.y<0||p.y>1)continue;const x=p.x*w,y=p.y*h;ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2)}
+    ctx.fill();
+  }
+  function draw(ctx,face,pose,w,h,hands=[]){
+    ctx.save();const s=Math.max(.7,w/640);
+    dots(ctx,face,w,h,"rgba(255,255,255,.92)",1.1*s);
+    dots(ctx,face,w,h,"#9ddfff",1.9*s,(_,i)=>[33,133,160,158,362,263,385,387,61,291].includes(i));
+    dots(ctx,pose,w,h,"#9ddfff",2.7*s,(p,i)=>i>=11&&p.visibility>=.45);
+    for(const hand of hands){
+      dots(ctx,hand,w,h,"#a5e9ff",3*s,(_,i)=>[0,1,5,9,13,17].includes(i));
+      dots(ctx,hand,w,h,"#e5f690",3*s,(_,i)=>![0,1,5,9,13,17].includes(i));
+    }
     ctx.restore();
   }
   global.SadoVision={create,normalizeResult,draw};

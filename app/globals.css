@@ -2038,3 +2038,6 @@ body.speaking .studio-playback-state{color:#b7fff0}
 .studio-camera[data-camera-state="active"] #input_video{display:block}
 .studio-camera #output_canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);background:transparent;z-index:1;pointer-events:none}
 .studio-camera[data-camera-state="active"] .camera-scan{animation:none!important;opacity:0!important}
+
+.studio-camera[data-camera-state="active"] #output_canvas{opacity:1!important;filter:none!important;mix-blend-mode:normal}
+.studio-camera[data-camera-state="active"] #input_video{opacity:1!important;filter:none!important}

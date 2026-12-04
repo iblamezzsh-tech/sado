@@ -17,3 +17,6 @@ The camera now prefers pinned MediaPipe Tasks Holistic Landmarker 0.10.35 (GPU, 
 
 ### Performance revision
 All landmark inference now runs in a cancellable dedicated classic Web Worker with OffscreenCanvas and transferable ImageBitmap. One outstanding frame, no queue, 640px input (480px under load), GPU/CPU fallback and worker-only Hand Landmarker fallback. Native video compositing; overlay redraws only when landmarks change. No blocking main-thread inference fallback: unsupported browsers retain video/text and report unavailable tracking. Slow-device thresholds are provisional and require physical device benchmarking.
+
+### Multi-model tracking revision
+Default full mode uses independent Hand, Face and Pose Lite models in a CPU-first worker, GPU fallback. Staggered hand/face/hand/pose schedule, 480px input (360px under load), no automatic hands-only fallback, dot-only overlay, per-part result expiry and fresh-hand-only recognition votes. Manual hands-only remains. Real FPS and face/body visibility require device verification. No validated sign translation.
