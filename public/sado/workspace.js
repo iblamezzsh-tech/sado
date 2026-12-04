@@ -103,7 +103,7 @@
     let isSendingFrame = false;
     let sendStartedAt = 0;
     let latestHands = [], latestFace = [], latestPose = [];
-    let visionEpoch = 0, visionLoading = false, visionLite = false, visionFailure = false, visionErrors = 0, frameDelay = 90, nextFrameAt = 0, lastVisionFrame = 0, frameSequence = 0, lastVideoTime = -1, lastVisionPaint = 0;
+    let visionAbort=null, overlayDirty=true, videoRaf=0, slowFrames=0, inferenceEdge=640, visionEpoch = 0, visionLoading = false, visionLite = false, visionFailure = false, visionErrors = 0, frameDelay = 90, nextFrameAt = 0, lastVisionFrame = 0, frameSequence = 0, lastVideoTime = -1, lastVisionPaint = 0;
     let isVisionBusy = false;
     let freeSince = 0, freeBlocked = false;
 
@@ -222,9 +222,10 @@
     const aiExplanationEl = document.getElementById('aiExplanation');
 
     function setBadge(sticker, text) {
-        badgeStickerEl.innerText = "";
-        badgeTextEl.innerText = text;
-        bumpBadge(text);
+        if(badgeTextEl.textContent===text)return;
+        badgeStickerEl.textContent = "";
+        badgeTextEl.textContent = text;
+        // Live camera telemetry must not force layout or restart animations.
     }
 
     let pendingGesture = "", draftWords = [], approvedDraft = false;
@@ -433,7 +434,7 @@
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
-        visionEpoch++; visionLoading=false; visionFailure=false; visionErrors=0;
+        visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
         latestHands=[];latestFace=[];latestPose=[];frameSequence=0;
         const model=handsModel;handsModel=null;
@@ -452,13 +453,15 @@
         if (!currentStream) return;
         const generation=visionEpoch, cameraGeneration=cameraRequest;
         const lite=visionLite;
-        visionLoading=true;
+        const controller=new AbortController();visionAbort=controller;
+        visionLoading=true;slowFrames=0;inferenceEdge=640;
         updateVisionStatus("Yuklanmoqda",true);
         setBadge("📷","Kuzatuv modeli yuklanmoqda…");
         try {
-            const model=await window.SadoVision.create({lite});
+            const model=await window.SadoVision.create({lite,signal:controller.signal});
             if(generation!==visionEpoch||cameraGeneration!==cameraRequest||!currentStream){model.close();return;}
             handsModel=model;visionLoading=false;visionErrors=0;frameDelay=90;nextFrameAt=0;
+            if(model.lite&&!visionLite){visionLite=true;byId('visionLite').checked=true;}
             updateVisionStatus(model.name,true);
             byId("cameraFallback").hidden=true;
             model.onResults((results) => {
@@ -468,7 +471,7 @@
                 const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);
                 latestHands=valid.length?smoothLandmarks(valid):[];
                 if(!valid.length)smoothedHands=[];
-                latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];
+                latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];overlayDirty=true;
                 updateVisionStatus(model.name);
                 if (isVisionBusy) return;
                 if (guided) { guidedTick(latestHands); return; }
@@ -546,31 +549,28 @@
         }
     }
 
-    let videoLoopRunning = false;
-    function startVideoLoop() {
-        if (videoLoopRunning) return;
-        videoLoopRunning = true;
-        function render() {
-            if (!currentStream) { videoLoopRunning = false; return; }
-            if (videoElement.readyState >= 2) {
-                const vw=videoElement.videoWidth||640,vh=videoElement.videoHeight||480;
-                const scale=Math.min(1,960/vw);
+    function startVideoLoop(){
+        if(videoRaf)return;
+        function render(){
+            videoRaf=0;
+            if(!currentStream)return;
+            if(videoElement.readyState>=2){
+                const vw=videoElement.videoWidth||640,vh=videoElement.videoHeight||480,scale=Math.min(1,640/Math.max(vw,vh));
                 const cw=Math.round(vw*scale),ch=Math.round(vh*scale);
-                if(canvasElement.width!==cw||canvasElement.height!==ch){canvasElement.width=cw;canvasElement.height=ch;}
-                if(lastVisionFrame&&performance.now()-lastVisionFrame>1200){
-                    latestHands=[];latestFace=[];latestPose=[];smoothedHands=[];setCandidate("");resetGestureState();lastVisionFrame=0;updateVisionStatus(handsModel?.name,true);
+                if(canvasElement.width!==cw||canvasElement.height!==ch){canvasElement.width=cw;canvasElement.height=ch;overlayDirty=true;}
+                if(lastVisionFrame&&performance.now()-lastVisionFrame>1400){
+                    latestHands=[];latestFace=[];latestPose=[];setCandidate("");resetGestureState();lastVisionFrame=0;overlayDirty=true;updateVisionStatus(handsModel?.name,true);
                 }
-                canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-                canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
-                window.SadoVision?.draw(canvasCtx,latestFace,latestPose,canvasElement.width,canvasElement.height);
-                for (const lm of latestHands) {
-                    drawHandSkeleton(lm);
+                if(overlayDirty){
+                    overlayDirty=false;canvasCtx.clearRect(0,0,cw,ch);
+                    window.SadoVision?.draw(canvasCtx,latestFace,latestPose,cw,ch);
+                    for(const lm of latestHands)drawHandSkeleton(lm);
+                    drawMotionTrail();
                 }
-                drawMotionTrail();
             }
-            requestAnimationFrame(render);
+            videoRaf=requestAnimationFrame(render);
         }
-        requestAnimationFrame(render);
+        videoRaf=requestAnimationFrame(render);
     }
 
     let aiLoopInterval = null;
@@ -579,7 +579,7 @@
         aiLoopInterval=setInterval(async()=>{
             if(!currentStream||visionLoading||visionFailure||!handsModel||isVisionBusy)return;
             if(isSendingFrame){
-                if(Date.now()-sendStartedAt>5000){visionLite=true;const input=byId("visionLite");if(input)input.checked=true;void resetHands();}
+                if(Date.now()-sendStartedAt>5000){if(!visionLite){visionLite=true;byId("visionLite").checked=true;void resetHands();}else{clearVision();visionFailure=true;updateVisionStatus("Kuzatuv to‘xtadi",true);byId("cameraFallback").hidden=false;}}
                 return;
             }
             if(!videoElement.srcObject||videoElement.readyState<2||performance.now()<nextFrameAt||videoElement.currentTime===lastVideoTime)return;
@@ -587,10 +587,11 @@
             lastVideoTime=videoElement.currentTime;
             isSendingFrame=true;sendStartedAt=Date.now();const started=performance.now();
             try{
-                await model.send({image:videoElement});
+                await model.send({image:videoElement,maxEdge:inferenceEdge});
                 if(generation!==visionEpoch||seq!==frameSequence)return;
                 const elapsed=performance.now()-started;
-                frameDelay=Math.max(75,Math.min(350,frameDelay*.75+elapsed*1.5*.25));
+                frameDelay=Math.max(65,Math.min(450,frameDelay*.75+elapsed*1.25*.25));
+                if(elapsed>220){slowFrames++;if(slowFrames===3)inferenceEdge=480;if(slowFrames>=9&&!visionLite){visionLite=true;byId('visionLite').checked=true;void resetHands();return;}}else{slowFrames=Math.max(0,slowFrames-1);if(slowFrames===0&&elapsed<100)inferenceEdge=640;}
                 nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
             }catch(error){
                 if(generation!==visionEpoch)return;
@@ -616,7 +617,7 @@
             currentStream = null;
         }
         const attempts = [
-            { video: { facingMode: preferredFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+            { video: { facingMode: preferredFacing, width: { ideal: 960 }, height: { ideal: 540 }, frameRate:{ideal:30,max:30} }, audio: false },
             { video: { facingMode: preferredFacing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
             { video: { facingMode: preferredFacing }, audio: false },
             { video: true, audio: false }
@@ -2959,6 +2960,8 @@ Javobni FAQAT JSON formatida qaytar:
         if (aiLoopInterval) { clearInterval(aiLoopInterval); aiLoopInterval = null; }
         if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
         videoElement.srcObject = null;
+        if(videoRaf){cancelAnimationFrame(videoRaf);videoRaf=0;}
+        canvasCtx.clearRect(0,0,canvasElement.width,canvasElement.height);
         document.querySelector(".camera-stage")?.classList.remove("live", "has-hand");
         document.querySelector(".studio-camera").dataset.cameraState="paused";
         byId("studioCameraState").textContent="Kamera o‘chiq";
