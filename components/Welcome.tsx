@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import type {CSSProperties} from "react";
+import "@fontsource-variable/manrope";
 import "./welcome.css";
 
 const count=33;
