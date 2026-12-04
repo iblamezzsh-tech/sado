@@ -2021,3 +2021,14 @@ body.speaking .studio-playback-state{color:#b7fff0}
 }
 @media(prefers-reduced-motion:reduce){.studio-capacity::-webkit-progress-value{transition:none}.view[data-studio] .btn:active,.view[data-studio] .replay-btn:active{scale:1}}
 @media(forced-colors:active){.view[data-studio] .studio-heading::after{background:Highlight}.view[data-studio] .btn-primary,.view[data-studio] .replay-btn{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}}
+
+/* Vision telemetry: genuine model outputs, not confidence percentages. */
+.vision-telemetry{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:1px;border:1px solid var(--sado-control-line);border-radius:12px;overflow:hidden;margin:12px 0;background:var(--sado-control-line)}
+.vision-telemetry>div{background:var(--sado-surface-raised);padding:9px 10px;min-width:0;display:grid;gap:2px}
+.vision-telemetry small{color:var(--sado-muted);font-size:.7rem}
+.vision-telemetry strong{font-size:.78rem;color:var(--sado-ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vision-modes{display:grid;gap:9px;padding:10px 0}
+.vision-modes label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:.86rem}
+.vision-modes input{width:19px;height:19px;flex:none;accent-color:#168472}
+.vision-modes p{font-size:.78rem;color:var(--sado-muted);line-height:1.5;margin:0}
+@media(max-width:520px){.vision-telemetry{grid-template-columns:1fr 1fr}.vision-telemetry>div{padding:8px}}

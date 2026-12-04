@@ -11,3 +11,6 @@ Node 22+, npm install, npm run dev. npm test, npm run typecheck, npm run build, 
 - Gemini image suggestions are unverified and never added to the dictionary automatically. No general sign-language translation claim.
 - Cloud integration requires credentials, provider response verification, privacy review and device tests. External audio URLs are rejected pending a safe provider-specific flow.
 - No trained Uzbek model: collect consented labeled sequences, evaluate signer-disjoint holdouts, publish error rates and abstention thresholds.
+
+## Sado Vision (experimental)
+The camera now prefers pinned MediaPipe Tasks Holistic Landmarker 0.10.35 (GPU, then CPU; hand-only fallback). Actual face/pose/hand landmarks, not a trained sign-language recognizer. Legacy shape rules require explicit opt-in; personal signs remain experimental and require confirmation. Models and WASM download from pinned public Google/jsDelivr URLs; frames are processed on-device by this feature. MediaPipe may collect API usage metrics. Existing optional cloud features are separate and require consent. No new personal data storage. Adaptive rate limits run inference on main thread; benchmark real devices, model loading and occlusion before production. No claim of improved recognition accuracy until signer-disjoint testing.

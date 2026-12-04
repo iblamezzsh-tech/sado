@@ -102,7 +102,8 @@
     let handsModel = null;
     let isSendingFrame = false;
     let sendStartedAt = 0;
-    let latestHands = [];
+    let latestHands = [], latestFace = [], latestPose = [];
+    let visionEpoch = 0, visionLoading = false, visionLite = false, visionFailure = false, visionErrors = 0, frameDelay = 90, nextFrameAt = 0, lastVisionFrame = 0, frameSequence = 0, lastVideoTime = -1, lastVisionPaint = 0;
     let isVisionBusy = false;
     let freeSince = 0, freeBlocked = false;
 
@@ -424,42 +425,62 @@
         return bestN >= Math.min(GESTURE_MIN_VOTES, gestureHistory.length) && gestureHistory.length >= 5 ? best : "";
     }
 
-    function resetHands() {
-        isSendingFrame = false;
-        latestHands = [];
-        handsReady = false;
-        resetGestureState();
-
-        if (typeof Hands === "undefined") return;
+    function updateVisionStatus(name, force=false) {
+        const now=performance.now();
+        if(!force&&now-lastVisionPaint<700)return;
+        lastVisionPaint=now;
+        const values={visionEngine:name||handsModel?.name||"O‘chiq",visionHands:latestHands.length+" / 2",visionFace:latestFace.length?"Aniqlandi":"—",visionPose:latestPose.length?"Aniqlandi":"—"};
+        for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
+    }
+    function clearVision() {
+        visionEpoch++; visionLoading=false; visionFailure=false; visionErrors=0;
+        isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
+        latestHands=[];latestFace=[];latestPose=[];frameSequence=0;
+        const model=handsModel;handsModel=null;
+        try{model?.close()}catch(_){}
+        setCandidate("");resetGestureState();updateVisionStatus("O‘chiq",true);
+    }
+    function setVisionMode() {
+        visionLite=!!byId("visionLite")?.checked;
+        resetHands();
+    }
+    function clearVisionCandidate() {
+        setCandidate("");resetGestureState();
+    }
+    async function resetHands() {
+        clearVision();
+        if (!currentStream) return;
+        const generation=visionEpoch, cameraGeneration=cameraRequest;
+        const lite=visionLite;
+        visionLoading=true;
+        updateVisionStatus("Yuklanmoqda",true);
+        setBadge("📷","Kuzatuv modeli yuklanmoqda…");
         try {
-            if (handsModel && typeof handsModel.close === "function") handsModel.close();
-        } catch (_) {}
-
-        try {
-            handsModel = new Hands({
-                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
-            });
-            handsModel.setOptions({
-                maxNumHands: 2,
-                modelComplexity: 1,
-                minDetectionConfidence: 0.7,
-                minTrackingConfidence: 0.6
-            });
-            const model = handsModel;
-            handsModel.onResults((results) => {
-                if (model !== handsModel || !currentStream || !videoElement.srcObject) return;
-                isSendingFrame = false;
-                handsReady = true;
-                const raw = results.multiHandLandmarks || [];
-                // juda kichik (uzoqdagi) qo‘llarni e’tiborsiz qoldiramiz
-                const valid = raw.filter(h => D3(h[0], h[9]) > 0.05);
-                latestHands = valid.length ? smoothLandmarks(valid) : [];
-                if (!valid.length) smoothedHands = [];
+            const model=await window.SadoVision.create({lite});
+            if(generation!==visionEpoch||cameraGeneration!==cameraRequest||!currentStream){model.close();return;}
+            handsModel=model;visionLoading=false;visionErrors=0;frameDelay=90;nextFrameAt=0;
+            updateVisionStatus(model.name,true);
+            byId("cameraFallback").hidden=true;
+            model.onResults((results) => {
+                if (generation!==visionEpoch||cameraGeneration!==cameraRequest||model!==handsModel||!currentStream||!videoElement.srcObject) return;
+                isSendingFrame=false;handsReady=true;visionErrors=0;lastVisionFrame=performance.now();
+                const raw=results.multiHandLandmarks||[];
+                const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);
+                latestHands=valid.length?smoothLandmarks(valid):[];
+                if(!valid.length)smoothedHands=[];
+                latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];
+                updateVisionStatus(model.name);
                 if (isVisionBusy) return;
                 if (guided) { guidedTick(latestHands); return; }
 
                 if (latestHands.length > 0) {
-                    const instant = resolveInstantGesture(latestHands);
+                    const experimental=!!byId("visionExperimental")?.checked;
+                    const instant=experimental?resolveInstantGesture(latestHands):(latestHands.length===1?matchCustomSign(latestHands[0]):"");
+                    if(!experimental&&!instant){
+                        setCandidate("");gestureHistory=[];stableSince=0;stableWord="";wordAlreadyAdded=false;
+                        setBadge("✋","Qo‘l kuzatilmoqda. Shaxsiy ishora mos kelmadi; o‘zbek tili modeli hali mavjud emas.");
+                        return;
+                    }
                     const detected = voteGesture(instant);
 
                     if (!detected) { setCandidate("");
@@ -502,7 +523,7 @@
                     if (wordAlreadyAdded) {
                         setBadge(st, `Taxmin: ${detected} — tasdiqlang yoki keyingi ishorani ko‘rsating`);
                     } else {
-                        setBadge(st, `Qo‘l ishorasi: ${detected} (${pct}%)`);
+                        setBadge(st, `Sinov taxmini: ${detected} — barqarorlik ${pct}%`);
                         if (now - stableSince >= holdMsFor(detected)) {
                             setCandidate(detected);
                             wordAlreadyAdded = true;
@@ -516,7 +537,13 @@
                     stableSince = 0; stableWord = ""; wordAlreadyAdded = false;
                 }
             });
-        } catch (_) {}
+        } catch (error) {
+            if(generation!==visionEpoch)return;
+            visionLoading=false;visionFailure=true;
+            updateVisionStatus("Model yuklanmadi",true);
+            byId("cameraFallback").hidden=false;
+            setBadge("⚠️","Kuzatuv modeli yuklanmadi. Qayta urinib ko‘ring yoki matn orqali davom eting.");
+        }
     }
 
     let videoLoopRunning = false;
@@ -526,8 +553,16 @@
         function render() {
             if (!currentStream) { videoLoopRunning = false; return; }
             if (videoElement.readyState >= 2) {
+                const vw=videoElement.videoWidth||640,vh=videoElement.videoHeight||480;
+                const scale=Math.min(1,960/vw);
+                const cw=Math.round(vw*scale),ch=Math.round(vh*scale);
+                if(canvasElement.width!==cw||canvasElement.height!==ch){canvasElement.width=cw;canvasElement.height=ch;}
+                if(lastVisionFrame&&performance.now()-lastVisionFrame>1200){
+                    latestHands=[];latestFace=[];latestPose=[];smoothedHands=[];setCandidate("");resetGestureState();lastVisionFrame=0;updateVisionStatus(handsModel?.name,true);
+                }
                 canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
                 canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+                window.SadoVision?.draw(canvasCtx,latestFace,latestPose,canvasElement.width,canvasElement.height);
                 for (const lm of latestHands) {
                     drawHandSkeleton(lm);
                 }
@@ -540,27 +575,37 @@
 
     let aiLoopInterval = null;
     function startAILoop() {
-        if (aiLoopInterval) clearInterval(aiLoopInterval);
-        aiLoopInterval = setInterval(async () => {
-            if (isSendingFrame && Date.now() - sendStartedAt > (handsReady ? 2500 : 20000)) {
-                resetHands();
+        if(aiLoopInterval)clearInterval(aiLoopInterval);
+        aiLoopInterval=setInterval(async()=>{
+            if(!currentStream||visionLoading||visionFailure||!handsModel||isVisionBusy)return;
+            if(isSendingFrame){
+                if(Date.now()-sendStartedAt>5000){visionLite=true;const input=byId("visionLite");if(input)input.checked=true;void resetHands();}
                 return;
             }
-            if (!handsModel || isSendingFrame || isVisionBusy) return;
-            if (!videoElement.srcObject || videoElement.readyState < 2) return;
-
-            isSendingFrame = true;
-            sendStartedAt = Date.now();
-            try {
-                await handsModel.send({ image: videoElement });
-            } catch (_) {
-                isSendingFrame = false;
-            }
-        }, 80);
+            if(!videoElement.srcObject||videoElement.readyState<2||performance.now()<nextFrameAt||videoElement.currentTime===lastVideoTime)return;
+            const model=handsModel,generation=visionEpoch,seq=++frameSequence;
+            lastVideoTime=videoElement.currentTime;
+            isSendingFrame=true;sendStartedAt=Date.now();const started=performance.now();
+            try{
+                await model.send({image:videoElement});
+                if(generation!==visionEpoch||seq!==frameSequence)return;
+                const elapsed=performance.now()-started;
+                frameDelay=Math.max(75,Math.min(350,frameDelay*.75+elapsed*1.5*.25));
+                nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
+            }catch(error){
+                if(generation!==visionEpoch)return;
+                visionErrors++;
+                if(visionErrors>=3){
+                    if(!visionLite){visionLite=true;const input=byId("visionLite");if(input)input.checked=true;void resetHands();}
+                    else{clearVision();visionFailure=true;updateVisionStatus("Kuzatuv xatosi",true);byId("cameraFallback").hidden=false;setBadge("⚠️","Kuzatuv to‘xtadi. Qayta urinib ko‘ring.");}
+                }
+            }finally{if(generation===visionEpoch&&seq===frameSequence)isSendingFrame=false;}
+        },45);
     }
 
     async function initCamera() {
         const request = ++cameraRequest;
+        clearVision();
         const stage=document.querySelector(".studio-camera");
         stage.dataset.cameraState="opening";
         byId("studioCameraState").textContent="Kamera ochilmoqda";
@@ -604,8 +649,8 @@
         videoElement.srcObject = stream;
         try { await videoElement.play(); } catch (_) {}
         if (request !== cameraRequest) return;
-        byId("cameraFallback").hidden = !!handsModel;
-        setBadge("📷", handsModel ? "Kamera tayyor — qo‘l ishorasi ko‘rsating" : "Ishorani tanish moduli yuklanmadi. Sahifani yangilang yoki yozib davom eting.");
+        byId("cameraFallback").hidden=true;
+        void resetHands();
         startVideoLoop();
         startAILoop();
     }
@@ -2305,12 +2350,13 @@ Javobni FAQAT JSON formatida qaytar:
     function matchCustomSign(lm) {
         if (!CUSTOM_SIGNS.length) return "";
         const v = handDescriptor(lm);
-        let best = "", bestRatio = Infinity;
+        let best = "", bestRatio = Infinity, secondRatio=Infinity;
         for (const s of CUSTOM_SIGNS) {
             const ratio = descDist(v, s.vec) / s.thr;
-            if (ratio < 1 && ratio < bestRatio) { best = s.word; bestRatio = ratio; }
+            if(!Number.isFinite(ratio))continue;
+            if(ratio<bestRatio){secondRatio=bestRatio;best=s.word;bestRatio=ratio;}else if(ratio<secondRatio){secondRatio=ratio;}
         }
-        return best;
+        return bestRatio<.8&&secondRatio-bestRatio>.15?best:"";
     }
 
     const cleanCustomWord = (raw) => String(raw || "").replace(/[<>&"`]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
@@ -2918,9 +2964,7 @@ Javobni FAQAT JSON formatida qaytar:
         byId("studioCameraState").textContent="Kamera o‘chiq";
         byId("studioCameraHint").textContent="Kamerani yoqib davom eting";
         byId("cameraFallback").hidden=false;
-        isSendingFrame = false;
-        latestHands = [];
-        resetGestureState();
+        clearVision();
     }
 
     function resumeCamera() {
@@ -3378,6 +3422,8 @@ Javobni FAQAT JSON formatida qaytar:
     selectAudience("director");
     renderWordsBuffer();
     resetHands();
+    byId("visionLite").addEventListener("change",setVisionMode);
+    byId("visionExperimental").addEventListener("change",clearVisionCandidate);
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
