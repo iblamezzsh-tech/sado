@@ -394,3 +394,22 @@ body.sado-entry-still #audienceModal.sado-context:not([data-context-motion="play
  #audienceModal .context-art{width:56px;height:56px;top:3px}
  #audienceModal.sado-context .context-intro #audienceTitle{font-size:clamp(28px,3vw,40px)!important}
 }
+
+/* 04B — Compact editorial heading. Preserve complete Uzbek words at every width. */
+#audienceModal.sado-context .context-intro #audienceTitle{
+ font-size:clamp(27px,2.65vw,40px)!important;
+ line-height:1.19!important;letter-spacing:-.035em!important;font-weight:740!important;
+ word-break:normal;overflow-wrap:normal;hyphens:none;text-wrap:balance;
+ margin:0 0 15px!important;
+}
+#audienceModal.sado-context .context-intro #audienceTitle em{color:#9ae3e5;font-style:normal}
+#audienceModal.sado-context .context-intro .context-lead{
+ color:#c2d0df;font-size:clamp(16px,1.28vw,19px);font-weight:550;
+ letter-spacing:-.01em;line-height:1.55;margin:0 0 24px;
+}
+@media(max-width:850px){
+ #audienceModal.sado-context .context-intro #audienceTitle{font-size:clamp(27px,4.4vw,37px)!important;margin-bottom:10px!important}
+ #audienceModal.sado-context .context-intro .context-lead{margin-bottom:16px}
+}
+@media(max-width:350px){#audienceModal.sado-context .context-intro #audienceTitle{font-size:26px!important}}
+@media(max-height:550px) and (min-width:851px){#audienceModal.sado-context .context-intro #audienceTitle{font-size:clamp(26px,2.5vw,36px)!important}}
