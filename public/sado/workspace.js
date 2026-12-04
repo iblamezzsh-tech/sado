@@ -253,6 +253,13 @@
         invalidateDraft(); collectedWords.push(cleanWord); renderWordsBuffer(); onWordAdded();
     }
 
+    function writeAutomaticSign(word) {
+        const cleanWord=String(word||"").trim();if(!cleanWord||!currentStream||!byId("sequenceAuto")?.checked)return;
+        sentenceRequest++;approvedDraft=false;draftWords=[];setSentenceLoading(false);
+        collectedWords.push(cleanWord);renderWordsBuffer();
+        setCandidate("");setBadge("","Avtomatik yozildi: "+cleanWord);onWordAdded();
+    }
+
     // ====== Aniqroq qo‘l ishorasi tanish ======
     const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const D3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
@@ -382,6 +389,7 @@
     let stableWord = "";
     let wordAlreadyAdded = false;
     let handsReady = false;
+    let autoStaticLatched=false,autoNeutralSince=0;
 
     function resetGestureState() {
         gestureHistory = [];
@@ -413,7 +421,7 @@
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
-        window.SadoSequenceStudio?.stop();
+        window.SadoSequenceStudio?.stop();autoStaticLatched=false;autoNeutralSince=0;
         visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
         latestHands=[];latestFace=[];latestPose=[];frameSequence=0;
@@ -457,7 +465,10 @@
                 if (guided) { guidedTick(latestHands); return; }
 
                 if (latestHands.length > 0) {
+                    autoNeutralSince=0;
                     const experimental=!!byId("visionExperimental")?.checked;
+                    const autoStatic=!!byId("sequenceAuto")?.checked&&!experimental;
+                    if(autoStatic&&autoStaticLatched)return;
                     const instant=experimental?resolveInstantGesture(latestHands):(latestHands.length===1?matchCustomSign(latestHands[0]):"");
                     if(!experimental&&!instant){
                         setCandidate("");gestureHistory=[];stableSince=0;stableWord="";wordAlreadyAdded=false;
@@ -508,11 +519,13 @@
                     } else {
                         setBadge(st, `Sinov taxmini: ${detected} — barqarorlik ${pct}%`);
                         if (now - stableSince >= holdMsFor(detected)) {
-                            setCandidate(detected);
                             wordAlreadyAdded = true;
+                            if(autoStatic){autoStaticLatched=true;writeAutomaticSign(detected);}else setCandidate(detected);
                         }
                     }
                 } else {
+                    if(!autoNeutralSince)autoNeutralSince=performance.now();
+                    if(performance.now()-autoNeutralSince>=420)autoStaticLatched=false;
                     setCandidate(""); setBadge("📷", "Kameraga qo‘l ishorangizni ko‘rsating");
                     freeSince = 0; freeBlocked = false;
                     motionHistory = [];
@@ -1751,6 +1764,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function clearBuffer() {
+        window.SadoSequenceStudio?.resetAutomatic();autoStaticLatched=true;autoNeutralSince=0;
         invalidateDraft(); setCandidate("");
         stopSpeaking();
         collectedWords = [];
@@ -3414,6 +3428,8 @@ Javobni FAQAT JSON formatida qaytar:
 
 
     window.sadoSequenceCameraReady=()=>!!currentStream&&handsReady&&!visionLoading&&!visionFailure&&!guided&&!isVisionBusy;
+    window.sadoSequenceWrite=writeAutomaticSign;
+    window.sadoResetGesture=()=>{resetGestureState();autoStaticLatched=true;autoNeutralSince=0;};
     window.sadoSequenceCandidate=word=>{setCandidate(word);if(word)setBadge("","O‘rgatilgan ishora: "+word+" — tekshiring va tasdiqlang")};
     window.SadoSequenceStudio?.init();
     window.sadoWorkspaceReady = true;

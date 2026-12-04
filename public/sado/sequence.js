@@ -88,5 +88,34 @@ function sanitize(value){
  if(!Array.isArray(value))return [];
  const labels=new Set();return value.filter(c=>c&&typeof c.label==="string"&&c.label.trim()&&c.label.length<=40&&Number.isFinite(c.threshold)&&c.threshold>=.085&&c.threshold<=.34&&Array.isArray(c.samples)&&c.samples.length===3&&c.samples.every(s=>s&&Number.isFinite(s.duration)&&s.duration>=700&&s.duration<=8500&&Array.isArray(s.frames)&&s.frames.length===N&&s.frames.every(f=>Array.isArray(f)&&f.length===D&&f.every(v=>Number.isFinite(v)&&Math.abs(v)<=5)))).filter(c=>{const key=c.label.toLowerCase();if(labels.has(key))return false;labels.add(key);return true}).slice(0,MAX_CLASSES);
 }
-root.SadoSequence={frame,quality,resample,distance,train,recognize,sanitize,MAX_CLASSES,MAX_SAMPLES};
+// A bounded streaming segmenter. A new gesture requires a fresh neutral interval.
+function createStream(){
+ let frames=[],neutralAt=null,armed=true,lastTime=null,missingAt=null;
+ function reset(requireNeutral=true){frames=[];neutralAt=null;missingAt=null;lastTime=null;armed=!requireNeutral}
+ function push(f){
+  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D)return null;
+  if(lastTime!==null&&(f.t<=lastTime||f.t-lastTime>1500))reset(true);
+  lastTime=f.t;const present=!!(f.x[0]||f.x[66]);
+  if(!present){
+   if(neutralAt===null)neutralAt=f.t;
+   if(f.t-neutralAt<420)return null;
+   if(frames.length){const clip=frames;frames=[];missingAt=null;armed=true;return quality(clip)?clip:null}
+   armed=true;return null;
+  }
+  if(!armed){neutralAt=null;return null}
+  if(neutralAt!==null&&f.t-neutralAt>=1500)frames=[];
+  neutralAt=null;missingAt=null;
+  if(frames.length&&(f.t-frames[0].t>8000||frames.length>=MAX_SAMPLES)){reset(true);return null}
+  frames.push(f);return null;
+ }
+ return {push,reset};
+}
+function recognizeAutomatic(clip,classes){
+ const result=recognize(clip,classes);
+ if(!result.label)return result;
+ const chosen=classes.find(c=>c.label===result.label);
+ if(!chosen||result.distance>chosen.threshold*.82)return {reason:"uncertain"};
+ return result;
+}
+root.SadoSequence={frame,quality,resample,distance,train,recognize,recognizeAutomatic,createStream,sanitize,MAX_CLASSES,MAX_SAMPLES};
 })(typeof self!=="undefined"?self:window);
