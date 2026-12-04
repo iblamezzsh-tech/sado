@@ -41,7 +41,7 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
  },[]);
  const still=paused||systemReduce;
  useEffect(()=>{if(still){setSettled(true);setCopySettled(true)}},[still]);
- useEffect(()=>{const timer=window.setTimeout(()=>setCopySettled(true),1950);return()=>window.clearTimeout(timer)},[]);
+ useEffect(()=>{const timer=window.setTimeout(()=>setCopySettled(true),2020);return()=>window.clearTimeout(timer)},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setSettled(true),1500);return()=>window.clearTimeout(timer)},[]);
  useEffect(()=>{
   const el=root.current;
