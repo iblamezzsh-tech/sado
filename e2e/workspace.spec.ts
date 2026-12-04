@@ -449,3 +449,22 @@ test("editorial context intro remains readable, decorative signal respects pause
   expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
 });
+
+test("signal studio preserves editable state and real text capacity across all four views",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const width of [1440,1024,390,320]){
+  await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+  const go=async(key:string)=>{await page.locator('.command-tab[data-view="'+key+'"]').click();await expect(page.locator("#view-"+key)).toBeVisible()};
+  await go("tts");await page.locator("#ttsInput").fill("Salom");
+  await expect(page.locator("#ttsCapacity")).toHaveJSProperty("value",5);
+  await page.locator('#phraseChips [data-phrase="Rahmat!"]').click();
+  await expect(page.locator("#ttsCapacity")).toHaveJSProperty("value",13);
+  await go("stt");await expect(page.locator("#studioMicState")).toBeVisible();
+  await go("library");await page.locator("#tabAll").click();await expect(page.locator(".atlas-open").first()).toBeVisible();
+  await expect(page.locator(".ref-emoji")).toHaveCount(0);
+  await go("main");await expect(page.locator("#acceptGesture")).toBeVisible();
+  await go("tts");await expect(page.locator("#ttsInput")).toHaveValue("Salom Rahmat!");
+  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+});

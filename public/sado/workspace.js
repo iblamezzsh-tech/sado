@@ -198,7 +198,7 @@
         byId("atlasReaderDesc").textContent="Kartani ochib, qo‘l harakatining tavsifini o‘qing.";
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
-                <div class="ref-emoji" aria-hidden="true"><span>${String(idx+1).padStart(2,"0")}</span></div>
+                
                 <div class="ref-text">
                     <button type="button" class="atlas-open" aria-pressed="false"><strong>${escHtml(item.word)}</strong><span aria-hidden="true">↗</span></button>
                     <span>${escHtml(item.desc || item.handRule || "")}</span>
@@ -3299,6 +3299,8 @@ Javobni FAQAT JSON formatida qaytar:
     function updateTtsCount() {
         const ta = byId("ttsInput");
         byId("ttsCount").textContent = `${ta.value.length} / ${TTS_MAX}`;
+        byId("ttsCapacity").max=TTS_MAX;
+        byId("ttsCapacity").value=ta.value.length;
     }
 
     function speakTyped() {

@@ -1,0 +1,3 @@
+# 05 — Signal Studio
+
+The four working routes retain their existing IDs, state and service handlers. A shared optical console material, consistent action hierarchy, larger text, and separate real task surfaces replace ornamental clutter. Camera and composer controls remain distinct. TTS gains a native progress indicator bound to actual text length. STT retains actual recording state and the consent-controlled history; library numbers are removed, not its warning or reference descriptions. Mobile layout preserves full tap targets and native editing. All previous context intro work is included via the parent commit. No additional external dependencies. CI and actual visual review required.
