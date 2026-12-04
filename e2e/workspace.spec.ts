@@ -106,3 +106,27 @@ test("command bar tracks real context and navigation and drawer focus",async({pa
   await page.locator('[data-audience="teaching"]').click();await expect(page.locator("#commandContextLabel")).toHaveText("Ta’lim");
  }
 });
+
+test("context match cut commits exactly once and leaves the real workspace usable",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height,key,label] of [[1365,768,"director","Rahbariyat"],[390,844,"hospital","Tibbiyot"]] as const){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
+  await expect(page.locator("#intro")).toBeHidden();await page.locator('[data-audience="'+key+'"]').click();
+  await expect(page.locator(".sado-context-handoff")).toHaveCount(1);
+  await page.waitForTimeout(390);await page.screenshot({path:testInfo.outputPath("transition-selection-"+width+".png")});
+  await expect(page.locator(".sado-context-handoff")).toHaveCount(0);
+  await expect(page.locator("#audienceModal")).toBeHidden();
+  await expect(page.locator("#commandContextLabel")).toHaveText(label);
+  await expect(page.locator(".app-shell")).not.toHaveAttribute("inert","");
+  await expect(page.locator("#view-main")).toBeFocused();
+ }
+});
+test("context selection completes safely when viewport changes mid-animation",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
+ await page.locator('[data-audience="meeting"]').click();await expect(page.locator(".sado-context-handoff")).toHaveCount(1);
+ await page.setViewportSize({width:390,height:844});await expect(page.locator(".sado-context-handoff")).toHaveCount(0);
+ await expect(page.locator("#commandContextLabel")).toHaveText("Muzokara");await expect(page.locator(".app-shell")).not.toHaveAttribute("inert","");
+});

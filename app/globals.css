@@ -1580,3 +1580,20 @@ body.app-on .topbar.sado-command.is-scrolled{background:linear-gradient(120deg,#
 @media(max-width:350px){.sado-command .command-context{max-width:120px}.sado-command .command-context>svg:first-child{display:none}.sado-command .command-identity{gap:8px}.sado-command .brand h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){body.app-on .topbar.sado-command,.sado-command *,#drawer.command-drawer,#drawer.command-drawer *{animation:none!important;transition:none!important}}
 body.sado-entry-still .sado-command,body.sado-entry-still .sado-command *,body.sado-entry-still #drawer.command-drawer,body.sado-entry-still #drawer.command-drawer *{animation:none!important;transition:none!important}
+
+/* Context-to-workspace match cut. Ephemeral overlay never handles input. */
+.sado-context-handoff{position:fixed;inset:0;z-index:220;pointer-events:none;isolation:isolate;overflow:hidden}
+.sado-context-handoff .handoff-veil{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 75% 22%,color-mix(in srgb,var(--handoff-accent) 12%,#0a1424),#09111e 62%)}
+.sado-context-handoff .handoff-plate{position:absolute;transform-origin:center;opacity:0;border-radius:22px;border:1px solid color-mix(in srgb,var(--handoff-accent) 62%,transparent);background:linear-gradient(145deg,#182a40,#0b1728);box-shadow:0 12px 42px #0005,inset 0 0 25px color-mix(in srgb,var(--handoff-accent) 10%,transparent)}
+.sado-context-handoff .handoff-icon{position:absolute;color:var(--handoff-accent);transform-origin:center}
+.sado-context-handoff .handoff-label{position:absolute;color:#eff6ff;font:740 18px/1.3 "Manrope Variable",system-ui,sans-serif;letter-spacing:-.025em}
+#audienceModal.context-departing .context-intro,#audienceModal.context-departing .context-top,#audienceModal.context-departing .audience-option:not(.context-selected){animation:context-release .26s ease both}
+#audienceModal.context-departing .context-selected{animation:context-source-release .26s ease both}
+.app-shell.context-entering .views{animation:context-workspace-reveal .66s .04s cubic-bezier(.16,1,.3,1) both}
+.app-shell.context-entering .command-identity,.app-shell.context-entering .command-nav,.app-shell.context-entering .command-current{animation:context-nav-reveal .55s cubic-bezier(.16,1,.3,1) both}
+.app-shell.context-entering .command-context-copy,.app-shell.context-entering .command-chevron{animation:context-nav-reveal .45s .24s ease both}
+@keyframes context-release{to{opacity:0;translate:0 9px}}
+@keyframes context-source-release{0%{opacity:1}100%{opacity:0}}
+@keyframes context-workspace-reveal{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@keyframes context-nav-reveal{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.sado-context-handoff{display:none}.app-shell.context-entering *{animation:none!important;transition:none!important}}

@@ -131,23 +131,31 @@
         modal.querySelector('button').focus();
     }
 
-    function selectAudienceCore(key) {
+    function selectAudienceCore(key, deferEntry = false) {
         if (!AUDIENCE_PROFILES[key]) return;
         currentAudienceKey = key;
         const prof = AUDIENCE_PROFILES[key];
 
         document.getElementById('audienceModal').classList.add('hidden');
-        document.querySelector('.app-shell').inert = false;
-        if (appStarted) byId('view-' + currentView).focus();
+        document.querySelector('.app-shell').inert = deferEntry;
+        if (appStarted && !deferEntry) byId('view-' + currentView).focus({preventScroll:true});
         document.getElementById('currentAudIcon').innerText = prof.icon;
         document.getElementById('currentAudLabel').innerText = prof.name;
         document.getElementById('activeAudienceSubtitle').innerText = prof.subtitle;
         byId("commandContextLabel").textContent = ({director:"Rahbariyat",teaching:"Ta’lim",hospital:"Tibbiyot",meeting:"Muzokara"})[key] || prof.name;
         byId("commandBar").dataset.context = key;
+        const sourceArt = byId("audienceModal").querySelector('[data-audience="'+key+'"] .context-art');
+        const targetArt = byId("commandContext").querySelector("svg:first-child");
+        if(sourceArt && targetArt){
+            const icon=sourceArt.cloneNode(true);
+            icon.removeAttribute("class");
+            icon.setAttribute("width","24");icon.setAttribute("height","24");
+            targetArt.replaceWith(icon);
+        }
         byId("commandContext").setAttribute("aria-label", "Suhbat muhiti: "+prof.name+". O‘zgartirish");
 
         renderSignGuide();
-        onAudienceChosen();
+        if (!deferEntry) onAudienceChosen();
     }
 
     function setListTabCore(tab, btnEl) {
@@ -2900,7 +2908,86 @@ Javobni FAQAT JSON formatida qaytar:
         vt.finished.finally(() => root.classList.remove("vt-light"));
     }
 
-    function selectAudience(key) { transitionTo(() => selectAudienceCore(key)); }
+    // Context match cut: retain the selected card's actual geometry and illustration.
+    let contextSelecting=false;
+    function selectAudience(key) {
+        const modal=byId("audienceModal");
+        if(contextSelecting || !Object.hasOwn(AUDIENCE_PROFILES,key) || modal.classList.contains("hidden") || modal.inert)return;
+        const card=modal.querySelector('[data-audience="'+key+'"]');
+        const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+        const shell=document.querySelector(".app-shell");
+        if(!card || media.matches || byId("intro").dataset.motion==="paused" || typeof card.animate!=="function"){
+            selectAudienceCore(key);return;
+        }
+        const art=card.querySelector(".context-art");
+        if(!art){selectAudienceCore(key);return;}
+        contextSelecting=true;
+        const source=card.getBoundingClientRect(), iconSource=art.getBoundingClientRect();
+        const color=getComputedStyle(card).getPropertyValue("--context-accent").trim()||"#85e2f0";
+        const layer=document.createElement("div");
+        layer.className="sado-context-handoff";
+        layer.setAttribute("aria-hidden","true");
+        layer.style.setProperty("--handoff-accent",color);
+        const veil=document.createElement("div");veil.className="handoff-veil";
+        const plate=document.createElement("div");plate.className="handoff-plate";
+        const icon=art.cloneNode(true);icon.removeAttribute("class");icon.classList.add("handoff-icon");
+        const label=document.createElement("div");label.className="handoff-label";label.textContent=card.querySelector(".aud-info strong").textContent;
+        const assignBox=(el,r)=>Object.assign(el.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px"});
+        assignBox(plate,source);assignBox(icon,iconSource);
+        Object.assign(label.style,{left:source.left+20+"px",top:source.bottom-65+"px",width:Math.max(80,source.width-45)+"px"});
+        layer.append(veil,plate,icon,label);document.body.appendChild(layer);
+        modal.classList.add("context-departing");card.classList.add("context-selected");modal.inert=true;
+        let committed=false,finished=false,timer,swapTimer;
+        const animations=[];
+        function play(el,frames,options){const animation=el.animate(frames,options);animations.push(animation);return animation;}
+        function commit(){
+            if(committed)return;committed=true;
+            selectAudienceCore(key,true);
+            shell.classList.add("context-entering");
+        }
+        function finish(){
+            if(finished)return;finished=true;
+            clearTimeout(timer);clearTimeout(swapTimer);
+            window.removeEventListener("resize",finish);media.removeEventListener("change",motionChange);
+            document.removeEventListener("visibilitychange",visibilityChange);
+            try{commit();}finally{
+                animations.forEach(a=>a.cancel());
+                layer.remove();modal.classList.remove("context-departing");card.classList.remove("context-selected");
+                modal.inert=false;shell.classList.remove("context-entering");shell.inert=false;
+                contextSelecting=false;
+            }
+            byId("view-"+currentView).focus({preventScroll:true});
+            onAudienceChosen();
+        }
+        function motionChange(e){if(e.matches)finish();}
+        function visibilityChange(){if(document.hidden)finish();}
+        window.addEventListener("resize",finish,{once:true});
+        media.addEventListener("change",motionChange);
+        document.addEventListener("visibilitychange",visibilityChange);
+        try{
+            play(veil,[{opacity:0},{opacity:1}],{duration:260,easing:"ease-in-out",fill:"both"});
+            play(plate,[{opacity:0,transform:"scale(.99)"},{opacity:1,transform:"scale(1.025)"}],{duration:250,easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
+            play(icon,[{opacity:1,transform:"none"},{opacity:1,transform:"scale(1.06)"}],{duration:250,easing:"ease-out",fill:"both"});
+            play(label,[{opacity:1},{opacity:0,transform:"translateY(-9px)"}],{duration:260,fill:"both"});
+            swapTimer=setTimeout(()=>{
+                if(finished)return;
+                try{
+                    commit();
+                    const chip=byId("commandContext").getBoundingClientRect();
+                    const target=byId("commandContext").querySelector("svg:first-child").getBoundingClientRect();
+                    if(!chip.width||!target.width){finish();return;}
+                    const morph=(from,to)=>"translate("+(to.left+to.width/2-from.left-from.width/2)+"px,"+(to.top+to.height/2-from.top-from.height/2)+"px) scale("+to.width/from.width+","+to.height/from.height+")";
+                    play(plate,[{opacity:1,transform:"scale(1.025)",borderRadius:"22px"},{opacity:.95,transform:morph(source,chip),borderRadius:"30px",offset:.8},{opacity:0,transform:morph(source,chip),borderRadius:"30px"}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
+                    play(icon,[{opacity:1,transform:"scale(1.06)"},{opacity:1,transform:morph(iconSource,target),offset:.8},{opacity:0,transform:morph(iconSource,target)}],{duration:730,easing:"cubic-bezier(.24,.75,.18,1)",fill:"both"});
+                    play(veil,[{opacity:1},{opacity:.22,offset:.55},{opacity:0}],{duration:730,easing:"ease-out",fill:"both"});
+                    // The real context control becomes visible under the arriving illustration.
+                    const chipIcon=byId("commandContext").querySelector("svg:first-child");
+                    play(chipIcon,[{opacity:0},{opacity:0,offset:.72},{opacity:1}],{duration:730,fill:"both"});
+                }catch(_){finish();}
+            },260);
+            timer=setTimeout(finish,1020);
+        }catch(_){finish();}
+    }
     function setListTab(tab, btnEl) { transitionLight(() => setListTabCore(tab, btnEl)); }
 
     // ---- bo‘limlar ----
