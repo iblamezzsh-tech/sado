@@ -90,4 +90,12 @@
   --sado-hero-action-delay: 630ms;
   --sado-hero-accent-delay: 980ms;
   --sado-hero-ambient: 24s;
+  /* Command navigation / spatial glass */
+  --sado-nav-glass: #0d1a2ae8;
+  --sado-nav-rail: #07121eb8;
+  --sado-nav-edge: #91bbd347;
+  --sado-nav-indicator: 420ms;
+  --sado-nav-spring: cubic-bezier(.2,.85,.25,1);
+  --sado-nav-gap: 4px;
+  --sado-nav-inset: 5px;
 }

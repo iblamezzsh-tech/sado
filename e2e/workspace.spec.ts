@@ -328,3 +328,24 @@ test("Light to Language respects reduced motion",async({page})=>{
  await expect(glyph).toHaveCSS("animation-name","none");await expect(glyph).toHaveCSS("opacity","1");
  await expect(page.locator("#intro")).toHaveAttribute("data-copy-reveal","settled");
 });
+
+test("resonant command rail stays accessible and tracks selection at every width",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,568]]){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+  const nav=page.locator(".command-nav"),indicator=nav.locator(".command-selection");await expect(nav).toBeVisible();await expect(indicator).toHaveCSS("pointer-events","none");
+  for(const [index,key] of ["main","tts","stt","library"].entries()){
+   const tab=nav.locator('[data-view="'+key+'"]');await expect(tab).toBeVisible();await tab.click();
+   await expect(nav).toHaveAttribute("data-active-index",String(index));await expect(tab).toHaveAttribute("aria-current","page");await expect(page.locator("#view-"+key)).toBeVisible();
+   const r=await tab.boundingBox(),a=await indicator.boundingBox();if(!r||!a)throw Error("rail geometry missing");
+   expect(Math.abs(a.x-r.x)).toBeLessThan(3);expect(Math.abs(a.width-r.width)).toBeLessThan(3);expect(r.height).toBeGreaterThanOrEqual(44);
+   expect(r.x).toBeGreaterThanOrEqual(0);expect(r.x+r.width).toBeLessThanOrEqual(width+1);
+  }
+  await page.screenshot({path:testInfo.outputPath("command-rail-"+width+".png")});
+  await page.locator("#menuBtn").click();await expect(page.locator("#drawer")).toBeVisible();
+  const bar=await page.locator("#commandBar").boundingBox(),drawer=await page.locator("#drawer").boundingBox();
+  expect(drawer!.y).toBeGreaterThanOrEqual(bar!.y+bar!.height-1);
+  await page.keyboard.press("Escape");await expect(page.locator("#menuBtn")).toBeFocused();
+ }
+});

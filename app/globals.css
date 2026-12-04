@@ -1803,3 +1803,86 @@ body.sado-entry-still .view[data-studio],body.sado-entry-still .view[data-studio
 @media (forced-colors: active) {
   .view[data-studio] :is(button,textarea,input,select,summary):focus-visible {outline-color:Highlight;}
 }
+
+/* 03 / Resonant Command Rail: one moving selection, four real destinations. */
+body.app-on .topbar.sado-command{
+ grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(12px,1.5vw,24px);padding:10px 12px;min-height:76px;
+ border-color:var(--sado-nav-edge);background:linear-gradient(115deg,#20344950,transparent 38%,#2d5a6723),var(--sado-nav-glass);
+ box-shadow:0 12px 38px #0005,inset 0 1px 0 #ffffff15,inset 0 -1px 0 #83c9dd0c;
+ -webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3);
+ transition:background var(--sado-motion-ui),box-shadow var(--sado-motion-ui)}
+body.app-on .topbar.sado-command.is-scrolled{background:linear-gradient(115deg,#182b3e,#0a1625 65%,#122c38);box-shadow:0 14px 40px #0008,inset 0 1px 0 #ffffff17}
+.sado-command::after{left:22px;right:22px;opacity:.32}
+.sado-command .command-identity{gap:12px}
+.sado-command .command-menu{position:relative;width:46px;height:46px;border-radius:14px;overflow:hidden;isolation:isolate;background:linear-gradient(145deg,#213b51,#0d1c2e);border-color:#779cb65c;box-shadow:inset 0 1px 0 #ffffff1c,0 4px 10px #0003;transition:background var(--sado-motion-ui),border-color var(--sado-motion-ui),scale var(--sado-motion-fast)}
+.sado-command .command-menu span{width:18px;background:#cce9f3;transition:transform var(--sado-motion-panel) var(--sado-nav-spring),opacity var(--sado-motion-fast),width var(--sado-motion-panel)}
+.sado-command .command-menu span:nth-child(2){width:12px;justify-self:start}
+.sado-command .command-menu[aria-expanded="true"] span:nth-child(2){opacity:0;transform:scaleX(0)}
+.sado-command .command-menu[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.sado-command .command-menu[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.sado-command .command-menu:active{scale:.94}
+.sado-command .command-wave{opacity:.9}
+.sado-command .command-wave i{background:var(--command-accent)}
+.sado-command .command-nav{--nav-index:0;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sado-nav-gap);padding:var(--sado-nav-inset);min-width:0;max-width:680px;width:100%;justify-self:center;align-items:stretch;justify-content:stretch;border:1px solid #85b2cc28;border-radius:17px;background:var(--sado-nav-rail);box-shadow:inset 0 2px 8px #0004}
+.sado-command .command-nav[data-active-index="1"]{--nav-index:1}
+.sado-command .command-nav[data-active-index="2"]{--nav-index:2}
+.sado-command .command-nav[data-active-index="3"]{--nav-index:3}
+.sado-command .command-selection{position:absolute;z-index:0;top:var(--sado-nav-inset);bottom:var(--sado-nav-inset);left:var(--sado-nav-inset);width:calc((100% - 2 * var(--sado-nav-inset) - 3 * var(--sado-nav-gap))/4);transform:translateX(calc(var(--nav-index) * (100% + var(--sado-nav-gap))));border:1px solid color-mix(in srgb,var(--command-accent) 38%,#304758);border-radius:12px;pointer-events:none;background:linear-gradient(155deg,color-mix(in srgb,var(--command-accent) 20%,#142a3b),#142536 78%);box-shadow:inset 0 1px 0 #ffffff28,0 3px 12px #0005;transition:transform var(--sado-nav-indicator) var(--sado-nav-spring),background var(--sado-motion-ui),border-color var(--sado-motion-ui)}
+.sado-command .command-selection::after{content:"";position:absolute;bottom:0;left:27%;right:27%;height:2px;border-radius:9px;background:var(--command-accent);box-shadow:0 0 9px color-mix(in srgb,var(--command-accent) 55%,transparent)}
+.sado-command .command-tab{z-index:1;min-width:0;min-height:46px;padding:8px 6px;gap:6px;font-size:clamp(11px,.91vw,13px);line-height:1.2;border:none;border-radius:12px;color:#a9bdd0;letter-spacing:-.012em;transition:color var(--sado-motion-ui),background var(--sado-motion-fast),scale var(--sado-motion-fast)}
+.sado-command .command-tab svg{width:18px;height:18px;transition:color var(--sado-motion-ui),transform var(--sado-motion-panel) var(--sado-nav-spring)}
+.sado-command .command-tab.active{background:transparent;border-color:transparent;color:#f4faff;font-weight:750}
+.sado-command .command-tab.active svg{color:var(--command-accent);transform:translateY(-1px)}
+.sado-command .command-tab.active::after{display:none}
+.sado-command .command-tab:hover:not(:disabled){background:#c4edff0c;color:#fff}
+.sado-command .command-tab.active:hover:not(:disabled){background:transparent}
+.sado-command .command-tab:active{scale:.96}
+.sado-command .command-short{display:none}
+.sado-command .command-current{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+.sado-command .command-context{border-radius:14px;min-height:50px;background:linear-gradient(145deg,#192d3e,#0b1929);border-color:#94bdd342;box-shadow:inset 0 1px 0 #ffffff10;transition:background var(--sado-motion-ui),border-color var(--sado-motion-ui)}
+.sado-command .command-context>svg:first-child{width:25px;height:25px;filter:drop-shadow(0 0 4px #7bd8df25)}
+.sado-command .command-context:hover .command-chevron{transform:translateX(2px)}
+.sado-command .command-chevron{transition:transform var(--sado-motion-fast)}
+#drawer.command-drawer{top:var(--command-drawer-top,92px);left:var(--command-drawer-left,12px);max-height:calc(100dvh - var(--command-drawer-top,92px) - 10px);width:min(382px,calc(100vw - var(--command-drawer-left,12px) - 8px));padding:14px;gap:5px;background:linear-gradient(145deg,#20384c55,transparent 65%),#0c1828f5;border-color:#789eb94d;box-shadow:0 24px 75px #000a,inset 0 1px 0 #ffffff19;transform:translateY(-10px) scale(.975);transition:opacity var(--sado-motion-ui),transform var(--sado-motion-panel) var(--sado-nav-spring),visibility 0s linear var(--sado-motion-panel);overscroll-behavior:contain;scrollbar-width:thin}
+#drawer.command-drawer.open{transform:none;opacity:1;visibility:visible;transition-delay:0s}
+#drawer.command-drawer .drawer-head{padding:8px 5px 15px}
+#drawer.command-drawer .drawer-item{position:relative;flex:none;min-height:62px;padding:10px 12px;border:1px solid transparent;transition:background var(--sado-motion-fast),border-color var(--sado-motion-fast)}
+#drawer.command-drawer .drawer-ico{width:40px;height:40px;border:1px solid #83b4cb30;background:linear-gradient(145deg,#29455d,#13283d);color:#a5dfeb;transition:transform var(--sado-motion-panel) var(--sado-nav-spring)}
+#drawer.command-drawer .drawer-item.active{background:linear-gradient(110deg,#244f6759,#182a3d);border-color:#82bfd14d;box-shadow:none}
+#drawer.command-drawer .drawer-item.active::after{content:"";position:absolute;right:12px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#9ae8e3;box-shadow:0 0 10px #8ce2df55}
+#drawer.command-drawer .drawer-item.active>span:last-child{padding-right:12px}
+#drawer.command-drawer .drawer-item:hover{background:#20394e}
+#drawer.command-drawer .drawer-item:hover .drawer-ico{transform:translateY(-1px)}
+#drawer.command-drawer .drawer-item small{color:#afc1d2;line-height:1.4}
+#drawer.command-drawer .drawer-item strong{font-size:14px}
+#drawer.command-drawer.open .drawer-item{animation:command-drawer-item 300ms var(--sado-ease) both}
+#drawer.command-drawer.open .drawer-item:nth-of-type(2){animation-delay:25ms}
+#drawer.command-drawer.open .drawer-item:nth-of-type(3){animation-delay:50ms}
+#drawer.command-drawer.open .drawer-item:nth-of-type(4){animation-delay:75ms}
+@keyframes command-drawer-item{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0}}
+@media(min-width:951px) and (max-width:1180px){.sado-command .command-label{display:none}.sado-command .command-short{display:inline}.sado-command .command-tab{font-size:11px;gap:4px}}
+@media(max-width:950px){
+ body.app-on .topbar.sado-command{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px;min-height:0;margin-bottom:16px}
+ .sado-command .command-identity{grid-row:1;grid-column:1}
+ .sado-command .command-context{grid-row:1;grid-column:2;max-width:200px;min-height:44px}
+ .sado-command .command-nav{grid-row:2;grid-column:1/-1;display:grid;width:100%;max-width:none}
+ .sado-command .command-current{display:block}
+ .sado-command .command-tab{font-size:12px;min-height:44px}
+ .atlas-reader.has-selection{scroll-margin-top:150px}
+}
+@media(max-width:560px){
+ body.app-on .topbar.sado-command{top:max(6px,env(safe-area-inset-top));padding:7px;gap:7px;border-radius:19px}
+ .sado-command .command-menu{width:44px;height:44px}
+ .sado-command .command-context{max-width:142px;padding:6px 8px;gap:6px;min-height:44px}
+ .sado-command .command-context>svg:first-child{width:18px;height:18px}
+ .sado-command .command-nav{border-radius:14px;--sado-nav-gap:3px;--sado-nav-inset:4px}
+ .sado-command .command-selection{border-radius:10px}
+ .sado-command .command-tab{flex-direction:column;gap:4px;padding:5px 1px;min-height:50px;font-size:10px;line-height:1.15;white-space:nowrap;letter-spacing:-.025em}
+ .sado-command .command-tab svg{width:17px;height:17px}
+ .sado-command .command-label{display:none}.sado-command .command-short{display:inline}
+}
+@media(max-width:350px){.sado-command .command-tab{font-size:9px}.sado-command .command-identity{gap:7px}.sado-command .command-context{max-width:116px}.sado-command .command-context>svg:first-child{display:none}}
+@media(max-height:420px) and (max-width:950px){.sado-command .command-tab{flex-direction:row;min-height:44px}.sado-command .command-tab svg{display:none}}
+@media(prefers-reduced-motion:reduce){.sado-command .command-selection,.sado-command *,#drawer.command-drawer *{animation:none!important;transition:none!important}}
+@media(prefers-contrast:more){.sado-command .command-nav,.sado-command .command-menu,.sado-command .command-context{border-color:var(--sado-control-line)}.sado-command .command-selection{border-color:var(--command-accent)}}
+@media(forced-colors:active){.sado-command .command-selection{border:2px solid Highlight;background:Canvas}.sado-command .command-tab.active{color:Highlight}.sado-command .command-selection::after{background:Highlight}}

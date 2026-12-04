@@ -2889,6 +2889,7 @@ Javobni FAQAT JSON formatida qaytar:
     // ---- menyu ----
     function openMenu() {
         if (!byId("audienceModal").classList.contains("hidden")) return;
+        positionCommandDrawer();
         byId("commandBar").classList.add("menu-open");
         document.querySelector(".command-nav").inert = true;
         byId("commandContext").inert = true;
@@ -2927,12 +2928,25 @@ Javobni FAQAT JSON formatida qaytar:
         if (e.key === "Escape" && byId("drawer").classList.contains("open")) closeMenu();
     });
 
+    function positionCommandDrawer() {
+        const bar=byId("commandBar"), drawer=byId("drawer");
+        if(!bar||!drawer)return;
+        const rect=bar.getBoundingClientRect();
+        drawer.style.setProperty("--command-drawer-top",Math.max(8,rect.bottom+10)+"px");
+        drawer.style.setProperty("--command-drawer-left",Math.max(8,rect.left)+"px");
+    }
+    function syncCommandSelection(name) {
+        const nav=document.querySelector(".command-nav");
+        const index=["main","tts","stt","library"].indexOf(name);
+        if(nav&&index>=0)nav.dataset.activeIndex=String(index);
+    }
+    window.addEventListener("resize",()=>{if(byId("drawer").classList.contains("open"))positionCommandDrawer();},{passive:true});
     // Scroll state changes paint only: no layout jumps or continuous animation.
     let commandScrollPending = false;
     window.addEventListener("scroll", () => {
         if(commandScrollPending) return;
         commandScrollPending=true;
-        requestAnimationFrame(()=>{commandScrollPending=false;byId("commandBar").classList.toggle("is-scrolled",window.scrollY>18);});
+        requestAnimationFrame(()=>{commandScrollPending=false;byId("commandBar").classList.toggle("is-scrolled",window.scrollY>18);if(byId("drawer").classList.contains("open"))positionCommandDrawer();});
     }, {passive:true});
     document.addEventListener("keydown", e=>{
         if(e.key!=="Tab" || !byId("drawer").classList.contains("open"))return;
@@ -3110,6 +3124,7 @@ Javobni FAQAT JSON formatida qaytar:
             b.classList.toggle("active", on);
             if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
         });
+        syncCommandSelection(name);
         if (name === "library") renderSignGuide();        // kutubxona faqat ochilganda tuziladi
         if (name === "main") resumeCamera();
         window.scrollTo({ top: 0 });
