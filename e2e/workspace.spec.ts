@@ -86,7 +86,7 @@ test("context onboarding presents four real options and remains responsive",asyn
  }
 });
 
-test("command bar tracks real context and navigation and drawer focus",async({page},testInfo)=>{
+test("command bar tracks real context and direct navigation",async({page},testInfo)=>{
  await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
@@ -95,10 +95,8 @@ test("command bar tracks real context and navigation and drawer focus",async({pa
   await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
   const bar=page.locator("#commandBar");await expect(bar).toBeVisible();await expect(page.locator("#commandContextLabel")).toHaveText("Tibbiyot");
   const rect=await bar.boundingBox();expect(rect!.x).toBeGreaterThanOrEqual(0);expect(rect!.x+rect!.width).toBeLessThanOrEqual(width+1);
-  await page.locator("#menuBtn").click();await expect(page.locator("#drawer")).toHaveClass(/open/);
-  await expect(page.locator("#menuBtn")).toHaveAttribute("aria-expanded","true");
-  await page.keyboard.press("Escape");await expect(page.locator("#menuBtn")).toBeFocused();
-  await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="tts"]').click();
+  await expect(page.locator("#menuBtn,#drawer,#drawerOverlay")).toHaveCount(0);
+  await page.locator('.command-tab[data-view="tts"]').click();
   await expect(page.locator("#view-tts")).toBeVisible();await expect(page.locator(".command-tab[data-view=tts]")).toHaveAttribute("aria-current","page");
   await expect(page.locator("#commandCurrent")).toHaveText("Matndan ovozga");
   await page.screenshot({path:testInfo.outputPath("navbar-"+width+".png")});
@@ -179,7 +177,7 @@ test("Human Resonance workspace preserves controls, state and search across all 
   await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
   await expect(page.locator("#view-main")).toBeVisible();await expect(page.locator("#acceptGesture")).toBeDisabled();await expect(page.locator("#cloudConsent")).not.toBeChecked();
   await page.screenshot({path:testInfo.outputPath("workspace-vision-"+width+".png"),fullPage:true});
-  const go=async(v:string)=>{await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="'+v+'"]').click();await expect(page.locator("#view-"+v)).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();};
+  const go=async(v:string)=>{await page.locator('.command-tab[data-view="'+v+'"]').click();await expect(page.locator("#view-"+v)).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();};
   await go("tts");await page.locator("#ttsInput").fill("Salom, suhbat sinovi");await page.screenshot({path:testInfo.outputPath("workspace-voice-"+width+".png"),fullPage:true});
   await go("stt");await expect(page.locator("#historyConsent")).not.toBeChecked();await page.screenshot({path:testInfo.outputPath("workspace-listen-"+width+".png"),fullPage:true});
   await go("library");await page.locator("#tabAll").click();await page.locator("#signSearch").fill("zzzzzz");await expect(page.locator("#signSearchEmpty")).toBeVisible();await page.locator("#signSearch").clear();await expect(page.locator("#signGuideList .ref-card").first()).toBeVisible();await page.screenshot({path:testInfo.outputPath("workspace-atlas-"+width+".png"),fullPage:true});
@@ -193,7 +191,7 @@ test("studio edition exposes real camera fallback and does not replace drafted t
  await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
  await expect(page.locator("#studioCameraState")).toHaveText("Kamera ochilmadi");await expect(page.locator("#cameraFallback")).toBeVisible();
  await page.locator("#cameraFallback").click();await page.locator("#ttsInput").fill("Salom");await page.locator('#phraseChips [data-phrase="Rahmat!"]').click();await expect(page.locator("#ttsInput")).toHaveValue("Salom Rahmat!");
- await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="library"]').click();
+ await page.locator('.command-tab[data-view="library"]').click();
  await page.locator("#tabAll").click();const first=page.locator(".atlas-open").first();const word=await first.locator("strong").textContent();await first.click();await expect(page.locator("#atlasReaderTitle")).toHaveText(word!);
 });
 
@@ -343,10 +341,9 @@ test("resonant command rail stays accessible and tracks selection at every width
    expect(r.x).toBeGreaterThanOrEqual(0);expect(r.x+r.width).toBeLessThanOrEqual(width+1);
   }
   await page.screenshot({path:testInfo.outputPath("command-rail-"+width+".png")});
-  await page.locator("#menuBtn").click();await expect(page.locator("#drawer")).toBeVisible();
-  const bar=await page.locator("#commandBar").boundingBox(),drawer=await page.locator("#drawer").boundingBox();
-  expect(drawer!.y).toBeGreaterThanOrEqual(bar!.y+bar!.height-1);
-  await page.keyboard.press("Escape");await expect(page.locator("#menuBtn")).toBeFocused();
+  await expect(page.locator("#menuBtn,#drawer,#drawerOverlay")).toHaveCount(0);
+  await page.locator(".command-tab").first().focus();
+  await expect(page.locator(".command-tab").first()).toBeFocused();
  }
 });
 

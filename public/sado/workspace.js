@@ -139,8 +139,6 @@
         document.getElementById('audienceModal').classList.add('hidden');
         document.querySelector('.app-shell').inert = deferEntry;
         if (appStarted && !deferEntry) byId('view-' + currentView).focus({preventScroll:true});
-        document.getElementById('currentAudIcon').innerText = prof.icon;
-        document.getElementById('currentAudLabel').innerText = prof.name;
         document.getElementById('activeAudienceSubtitle').innerText = prof.subtitle;
         byId("commandContextLabel").textContent = ({director:"Rahbariyat",teaching:"Ta’lim",hospital:"Tibbiyot",meeting:"Muzokara"})[key] || prof.name;
         byId("commandBar").dataset.context = key;
@@ -2887,75 +2885,18 @@ Javobni FAQAT JSON formatida qaytar:
     const TTS_MAX = 600;
 
     // ---- menyu ----
-    function openMenu() {
-        if (!byId("audienceModal").classList.contains("hidden")) return;
-        positionCommandDrawer();
-        byId("commandBar").classList.add("menu-open");
-        document.querySelector(".command-nav").inert = true;
-        byId("commandContext").inert = true;
-        document.querySelector(".views").inert = true;
-        byId("drawer").inert = false;
-        byId("drawer").classList.add("open");
-        byId("drawer").setAttribute("aria-hidden", "false");
-        byId("drawerOverlay").hidden = false;
-        byId("menuBtn").setAttribute("aria-expanded", "true");
-        byId("menuBtn").setAttribute("aria-label", "Menyuni yopish");
-        const first = byId("drawer").querySelector(".drawer-item.active") || byId("drawer").querySelector(".drawer-item");
-        if (first) first.focus();
-    }
-
-    function closeMenu(returnFocus = true) {
-        const d = byId("drawer");
-        if (!d.classList.contains("open")) return;
-        d.inert = true;
-        byId("commandBar").classList.remove("menu-open");
-        document.querySelector(".command-nav").inert = false;
-        byId("commandContext").inert = false;
-        document.querySelector(".views").inert = false;
-        d.classList.remove("open");
-        d.setAttribute("aria-hidden", "true");
-        byId("drawerOverlay").hidden = true;
-        byId("menuBtn").setAttribute("aria-expanded", "false");
-        byId("menuBtn").setAttribute("aria-label", "Menyuni ochish");
-        if (returnFocus) byId("menuBtn").focus();
-    }
-
-    function toggleMenu() {
-        if (byId("drawer").classList.contains("open")) closeMenu(); else openMenu();
-    }
-
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && byId("drawer").classList.contains("open")) closeMenu();
-    });
-
-    function positionCommandDrawer() {
-        const bar=byId("commandBar"), drawer=byId("drawer");
-        if(!bar||!drawer)return;
-        const rect=bar.getBoundingClientRect();
-        drawer.style.setProperty("--command-drawer-top",Math.max(8,rect.bottom+10)+"px");
-        drawer.style.setProperty("--command-drawer-left",Math.max(8,rect.left)+"px");
-    }
     function syncCommandSelection(name) {
         const nav=document.querySelector(".command-nav");
         const index=["main","tts","stt","library"].indexOf(name);
         if(nav&&index>=0)nav.dataset.activeIndex=String(index);
     }
-    window.addEventListener("resize",()=>{if(byId("drawer").classList.contains("open"))positionCommandDrawer();},{passive:true});
     // Scroll state changes paint only: no layout jumps or continuous animation.
     let commandScrollPending = false;
     window.addEventListener("scroll", () => {
         if(commandScrollPending) return;
         commandScrollPending=true;
-        requestAnimationFrame(()=>{commandScrollPending=false;byId("commandBar").classList.toggle("is-scrolled",window.scrollY>18);if(byId("drawer").classList.contains("open"))positionCommandDrawer();});
+        requestAnimationFrame(()=>{commandScrollPending=false;byId("commandBar").classList.toggle("is-scrolled",window.scrollY>18);});
     }, {passive:true});
-    document.addEventListener("keydown", e=>{
-        if(e.key!=="Tab" || !byId("drawer").classList.contains("open"))return;
-        const items=[byId("menuBtn"),...byId("drawer").querySelectorAll("button:not(:disabled)")];
-        const i=items.indexOf(document.activeElement);
-        if(e.shiftKey&&(i<=0)){e.preventDefault();items[items.length-1].focus();}
-        else if(!e.shiftKey&&(i===items.length-1||i<0)){e.preventDefault();items[0].focus();}
-    });
-
     // ---- kamera: faqat "Qo‘l ishoralari" bo‘limida ishlaydi ----
     function pauseCamera() {
         setCandidate(""); cameraRequest++;
@@ -3106,7 +3047,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (!VIEWS.includes(name)) return;
         const origin = pickOrigin();
         const apply = () => {
-        closeMenu(false);
+
         if (currentView === "stt" && name !== "stt") {
             if (micState === "opening" || micState === "rec") {
                 micRequest++;
@@ -3119,7 +3060,7 @@ Javobni FAQAT JSON formatida qaytar:
         currentView = name;
         VIEWS.forEach(v => { byId("view-" + v).hidden = (v !== name); });
         byId("commandCurrent").textContent = ({main:"Qo‘l ishoralari",tts:"Matndan ovozga",stt:"Ovozdan matnga",library:"Ishoralar kutubxonasi"})[name];
-        document.querySelectorAll(".drawer-item[data-view], .command-tab[data-view]").forEach(b => {
+        document.querySelectorAll(".command-tab[data-view]").forEach(b => {
             const on = b.dataset.view === name;
             b.classList.toggle("active", on);
             if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
