@@ -4,6 +4,7 @@
 "use strict";
 const labels="assalomu_alaykum bahor birga bo'sh bosh_kiyim boshlanishi bozor eshik futbol iltimos internet javob jismoniy_tarbiya karam kartoshka kichik kitob ko'prik likopcha maktab mehmonxona mehribon metro musiqa o'simlik_yog'i o'ynash ochish ot ovqat_tayyorlash oxiri poezd pomidor qidirish qish qo'ziqorin qor qorong'i quyon restoran sariyog' shokolad sovun stakan televizor tosh toza turish yomg'ir yopish yordam_berish".split(" ");
 const vocabulary=new Set(labels);
+const HOSTED="wss://akkomron-uzslr.hf.space/ws/infer";
 const display=s=>s.replaceAll("_"," ").replaceAll("'","‘");
 function address(raw){
  try{const u=new URL(raw.trim());const local=["localhost","127.0.0.1","[::1]"].includes(u.hostname);if(u.username||u.password||u.search||u.hash||u.pathname!=="/ws/infer"||!(u.protocol==="wss:"||local&&u.protocol==="ws:"))return null;return u.href}catch{return null}
@@ -21,12 +22,13 @@ function pack(result){
  if(both){put(right,1536,21,3);put(left,1599,21,3)}
  return {landmarks:Array.from(out),hasBothHands:both,usable:both&&freshFace&&freshPose};
 }
-function prediction(msg){return msg?.bufferFull===true&&vocabulary.has(msg.prediction)&&Number.isFinite(msg.confidence)&&msg.confidence>=.92&&msg.confidence<=1?display(msg.prediction):""}
-root.SadoUzSLRProtocol={labels,display,address,pack,prediction};
+function validResponse(msg){return !!msg&&Number.isInteger(msg.bufferSize)&&msg.bufferSize>=0&&msg.bufferSize<=32&&(typeof msg.inferenceActive==="boolean"||typeof msg.bufferFull==="boolean"&&typeof msg.handsVisible==="boolean")&&(msg.prediction===null||vocabulary.has(msg.prediction))&&(msg.confidence===null||Number.isFinite(msg.confidence)&&msg.confidence>=0&&msg.confidence<=1)}
+function prediction(msg){return (msg?.bufferFull===true||msg?.inferenceActive===true)&&vocabulary.has(msg.prediction)&&Number.isFinite(msg.confidence)&&msg.confidence>=.92&&msg.confidence<=1?display(msg.prediction):""}
+root.SadoUzSLRProtocol={labels,display,address,pack,prediction,validResponse,HOSTED};
 if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=true,lastSend=0;
-function status(s){const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s}
+function status(s){const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s;const summary=$("uzslrSummaryState");if(summary)summary.textContent=socket?.readyState===1?"Model ulangan":socket?"Ulanmoqda":"Model ulanmagan"}
 function stop(message="Model ulanmagan. Shaxsiy ishoralar mavjud bo‘lsa, mahalliy tanish ishlaydi."){
  epoch++;clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=true;lastSend=0;
  const old=socket;socket=null;if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
@@ -34,13 +36,13 @@ function stop(message="Model ulanmagan. Shaxsiy ishoralar mavjud bo‘lsa, mahal
 }
 function connect(){
  if(!$("uzslrConsent").checked){status("Avval koordinatalarni serverga yuborishga rozilik bering.");return}
- const url=address($("uzslrEndpoint").value);if(!url){status("wss://…/ws/infer yoki ws://localhost:7860/ws/infer manzilini kiriting.");return}
+ const url=address($("uzslrEndpoint").value);if(!url){status("Model serverining xavfsiz wss://…/ws/infer manzilini kiriting.");return}
  if(!root.sadoSequenceCameraReady?.()){status("Avval kamerani va to‘liq kuzatuv rejimini yoqing.");return}
  stop("UzSLR serveriga ulanmoqda…");
  const generation=epoch;
  try{
   const s=new WebSocket(url);socket=s;$("uzslrConnect").disabled=true;$("uzslrDisconnect").disabled=false;
-  timer=setTimeout(()=>{if(generation===epoch)stop("Server javob bermadi.")},8000);
+  timer=setTimeout(()=>{if(generation===epoch)stop("Server javob bermadi. Qayta ulanishni sinang.")},20000);
   s.onopen=()=>{if(generation!==epoch)return;clearTimeout(timer);timer=null;status("Ulandi. Qo‘llarni tushiring, keyin ikkala qo‘l bilan ishorani bajaring.")};
   s.onerror=()=>{if(generation===epoch)stop("Ulanish xatosi. Server manzili va ruxsatini tekshiring.")};
   s.onclose=()=>{if(generation===epoch)stop("Server bilan aloqa uzildi.")};
@@ -48,14 +50,14 @@ function connect(){
    if(generation!==epoch||!pending||!request)return;
    clearTimeout(timer);timer=null;pending=false;const sent=request;request=null;
    let msg;try{if(typeof event.data!=="string"||event.data.length>8192)throw Error();msg=JSON.parse(event.data)}catch{stop("Server javobi noto‘g‘ri.");return}
-   if(!msg||typeof msg.bufferFull!=="boolean"||typeof msg.handsVisible!=="boolean"||!Number.isInteger(msg.bufferSize)||msg.bufferSize<0||msg.bufferSize>32){stop("UzSLR protokoliga mos kelmadi.");return}
+   if(!validResponse(msg)){stop("UzSLR protokoliga mos kelmadi.");return}
    if(!sent.both){if(++neutral>=6){latched=false;needsNeutral=false;status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
    neutral=0;if(needsNeutral||latched||!sent.usable)return;
    const word=prediction(msg);if(word){
     latched=true;
     if($("sequenceAuto")?.checked)root.sadoSequenceWrite?.(word);else root.sadoSequenceCandidate?.(word);
     status("UzSLR taxmini: "+word+". Matnni tekshiring.")
-   }else if(msg.bufferFull)status("Ishora ishonchli aniqlanmadi. Qayta urinib ko‘ring.");
+   }else if(msg.bufferFull||msg.prediction!==null)status("Ishora ishonchli aniqlanmadi. Qayta urinib ko‘ring.");
    else status("UzSLR tahlili: "+msg.bufferSize+" / 32 kadr");
   };
  }catch{stop("Serverga ulanib bo‘lmadi.")}
@@ -78,6 +80,6 @@ function feed(result){
 root.SadoUzSLR={feed,stop,active:()=>!!socket,init(){
  const list=$("uzslrVocabulary");if(!list)return;
  for(const label of labels){const item=document.createElement("span");item.textContent=display(label);list.append(item)}
- $("uzslrConnect").addEventListener("click",connect);$("uzslrDisconnect").addEventListener("click",()=>stop());$("uzslrConsent").addEventListener("change",()=>{if(!$("uzslrConsent").checked)stop("Rozilik bekor qilindi.")});
+ $("uzslrEndpoint").addEventListener("input",()=>{if(socket)stop("Server manzili o‘zgardi.");$("uzslrConsent").checked=false});$("uzslrConnect").addEventListener("click",connect);$("uzslrDisconnect").addEventListener("click",()=>stop());$("uzslrConsent").addEventListener("change",()=>{if(!$("uzslrConsent").checked)stop("Rozilik bekor qilindi.")});
 }};
 })(typeof self!=="undefined"?self:window);
