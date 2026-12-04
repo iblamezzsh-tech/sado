@@ -290,3 +290,18 @@ test("particle logo has a stable reduced-motion rendering and native text fallba
  await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","1");
  await expect(page.locator("#startBtn")).toBeEnabled();
 });
+
+test("particle brush opens a visible field and recovers after a fast pass",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.setViewportSize({width:1440,height:900});await page.goto("/");
+ const logo=page.locator("#welcome-title"),canvas=logo.locator(".particle-wordmark");
+ await expect(canvas).toHaveAttribute("data-ready","true");
+ await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:8000});
+ const r=await logo.boundingBox();if(!r)throw Error("missing logo");
+ const y=r.y+r.height*.50;
+ await page.mouse.move(r.x+r.width*.13,y);
+ await page.mouse.move(r.x+r.width*.70,y,{steps:10});
+ await expect.poll(async()=>Number(await canvas.getAttribute("data-displaced"))).toBeGreaterThan(50);
+ await page.screenshot({path:testInfo.outputPath("welcome-particle-flow.png")});
+ await page.mouse.move(0,0);await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:8000});
+ await page.screenshot({path:testInfo.outputPath("welcome-particle-reassembled.png")});
+});

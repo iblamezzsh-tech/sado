@@ -161,6 +161,15 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 #intro.leaving .particle-wordmark,#intro.sado-flight-active .particle-wordmark{opacity:0;transition:none}
 @media(forced-colors:active){#intro .particle-wordmark{display:none!important}#intro:not(.leaving) .particle-logo .wordmark-sado,#intro:not(.leaving) .particle-logo .ai{opacity:1!important;color:CanvasText!important}#intro .particle-logo .ai .ltr{-webkit-text-fill-color:CanvasText!important;background:none!important}}
 @media(max-width:600px){#intro .particle-logo{--particle-pad:40px}}
+
+/* 02E / Luminous particle ink. Give the displaced cloud breathing room; reduce
+   the background immediately behind the wordmark so every moving dot reads. */
+#intro .particle-logo{--particle-pad:clamp(66px,9vw,144px)}
+#intro .particle-wordmark{filter:drop-shadow(0 0 3px #a4e9f52b);transition:opacity 90ms linear}
+#intro .resonance-vignette{background:radial-gradient(ellipse at 50% 42%,#050b16f5 0%,#050b16df 21%,#050b1690 36%,#050b1629 54%,transparent 70%),radial-gradient(ellipse at center,transparent 57%,#020711a0 100%)}
+#intro .signal-sculpture{opacity:.70}
+#intro .eq i{box-shadow:0 0 5px #75cfe522}
+@media(max-width:600px){#intro .particle-logo{--particle-pad:58px}#intro .signal-sculpture{opacity:.58}}
 /* Resonant handoff — shared wordmark, broad wave and the real context cards. */
 .sado-entry-signal{position:fixed;inset:0;width:100%;height:100%;z-index:210;pointer-events:none;contain:strict;transform:none;object-fit:fill;display:block}
 .sado-brand-flight{position:fixed;z-index:211;pointer-events:none;display:flex;align-items:center;justify-content:center;transform-origin:center;color:#f7faff;white-space:nowrap;text-shadow:0 8px 40px #9fcbff30}
