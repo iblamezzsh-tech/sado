@@ -170,6 +170,27 @@ body:not(.app-on):has(#intro){margin:0;padding:0;overflow:hidden;width:100%;heig
 #intro .signal-sculpture{opacity:.70}
 #intro .eq i{box-shadow:0 0 5px #75cfe522}
 @media(max-width:600px){#intro .particle-logo{--particle-pad:58px}#intro .signal-sculpture{opacity:.58}}
+
+/* 02F — Light to Language. A single coherent travelling light front across
+   every glyph. The paragraph remains the original semantic, selectable text. */
+#intro .sado-description .copy-word{animation:none!important}
+#intro .sado-description .copy-glyph{display:inline-block;vertical-align:baseline;transform-origin:50% 80%;color:inherit}
+#intro .sado-description .copy-accent{animation:none!important}
+#intro:not(.leaving)[data-copy-reveal="enter"][data-motion="playing"] .copy-glyph{
+ animation:sado-language-form 820ms cubic-bezier(.16,1,.3,1) calc(260ms + var(--glyph-delay,0ms)) backwards;
+}
+@keyframes sado-language-form{
+ 0%{opacity:0;transform:translateY(9px) scale(.82);filter:blur(5px);color:#b9fff2;text-shadow:0 0 10px #90ecf4}
+ 26%{opacity:.9;transform:translateY(-1px) scale(1.025);filter:blur(1.4px);color:#f1ffff;text-shadow:0 0 9px #8ce2df88}
+ 58%{opacity:1;transform:translateY(0) scale(1);filter:blur(0);color:#e8f9ff;text-shadow:0 0 4px #8ce2df33}
+ 100%{opacity:1;transform:none;filter:none;color:inherit;text-shadow:inherit}
+}
+#intro[data-copy-reveal="settled"] .copy-glyph,
+#intro[data-motion="paused"] .copy-glyph,
+#intro.leaving .copy-glyph{animation:none!important;opacity:1;transform:none;filter:none}
+@media(prefers-reduced-motion:reduce){#intro .copy-glyph{animation:none!important;opacity:1;transform:none;filter:none}}
+@media(prefers-contrast:more){#intro .copy-glyph{animation:none!important;opacity:1;transform:none;filter:none}}
+@media(forced-colors:active){#intro .copy-glyph{animation:none!important;opacity:1;transform:none;filter:none;color:CanvasText!important;text-shadow:none!important}}
 /* Resonant handoff — shared wordmark, broad wave and the real context cards. */
 .sado-entry-signal{position:fixed;inset:0;width:100%;height:100%;z-index:210;pointer-events:none;contain:strict;transform:none;object-fit:fill;display:block}
 .sado-brand-flight{position:fixed;z-index:211;pointer-events:none;display:flex;align-items:center;justify-content:center;transform-origin:center;color:#f7faff;white-space:nowrap;text-shadow:0 8px 40px #9fcbff30}

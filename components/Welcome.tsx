@@ -22,15 +22,17 @@ const strands=Array.from({length:34},(_,i)=>{
 });
 const motionKey="sado.welcome.motion";
 const copyParts=[{text:"Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun",accent:false},{text:"imo-ishora, matn va ovoz",accent:true},{text:"orqali muloqot qilishga yordam beruvchi platforma.",accent:false}];
+// Keep native text, spacing and word wrapping. Only the visual glyphs animate.
 function WelcomeCopy(){
  let index=0;
- return <p className="sado-description">{copyParts.map((part,i)=><span key={i} className={part.accent?"copy-accent":"copy-part"}>{i>0?" ":""}{part.text.split(" ").map((word,j)=><span key={j} className="copy-fragment">{j>0?" ":""}<span className="copy-word" style={{"--word-delay":Math.round(index++*17)+"ms"} as CSSProperties}>{word}</span></span>)}</span>)}</p>;
+ return <p className="sado-description">{copyParts.map((part,i)=><span key={i} className={part.accent?"copy-accent":"copy-part"}>{i>0?" ":""}{part.text.split(" ").map((word,j)=><span key={j} className="copy-fragment">{j>0?" ":""}<span className="copy-word">{Array.from(word).map((glyph,k)=><span key={k} className="copy-glyph" style={{"--glyph-delay":Math.round(index++*7.5)+"ms"} as CSSProperties}>{glyph}</span>)}</span></span>)}</span>)}</p>;
 }
 export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
  const root=useRef<HTMLElement>(null);
  const [paused,setPaused]=useState(false);
  const [systemReduce,setSystemReduce]=useState(false);
  const [settled,setSettled]=useState(false);
+ const [copySettled,setCopySettled]=useState(false);
  useEffect(()=>{
   const mq=window.matchMedia("(prefers-reduced-motion: reduce)");
   const sync=()=>setSystemReduce(mq.matches);sync();mq.addEventListener("change",sync);
@@ -38,7 +40,8 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   return()=>mq.removeEventListener("change",sync);
  },[]);
  const still=paused||systemReduce;
- useEffect(()=>{if(still)setSettled(true)},[still]);
+ useEffect(()=>{if(still){setSettled(true);setCopySettled(true)}},[still]);
+ useEffect(()=>{const timer=window.setTimeout(()=>setCopySettled(true),1950);return()=>window.clearTimeout(timer)},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setSettled(true),1500);return()=>window.clearTimeout(timer)},[]);
  useEffect(()=>{
   const el=root.current;
@@ -51,8 +54,8 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   el.addEventListener("pointermove",move);el.addEventListener("pointerleave",reset);
   return()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerleave",reset);cancelAnimationFrame(frame);el.style.removeProperty("--px");el.style.removeProperty("--py")};
  },[still]);
- function toggleMotion(){const next=!paused;if(next)setSettled(true);setPaused(next);try{localStorage.setItem(motionKey,next?"paused":"playing")}catch{}}
- return <main ref={root} id="intro" className="sado-welcome resonance" data-motion={still?"paused":"playing"} data-reveal={settled||still?"settled":"enter"} aria-labelledby="welcome-title">
+ function toggleMotion(){const next=!paused;if(next){setSettled(true);setCopySettled(true)}setPaused(next);try{localStorage.setItem(motionKey,next?"paused":"playing")}catch{}}
+ return <main ref={root} id="intro" className="sado-welcome resonance" data-motion={still?"paused":"playing"} data-reveal={settled||still?"settled":"enter"} data-copy-reveal={copySettled||still?"settled":"enter"} aria-labelledby="welcome-title">
   <div className="sado-backdrop" aria-hidden="true">
    <div className="resonance-field"/>
    <div className="resonance-optics"/>
@@ -89,7 +92,7 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
     <WelcomeCopy/>
     <div className="eq" aria-hidden="true">{bars.map((b,i)=><i key={i} style={{"--h":b.height+"px","--phase":b.phase+"s"} as CSSProperties}/>)}</div>
    </div>
-   <button id="startBtn" className="intro-start" type="button" onClick={()=>{setSettled(true);onStart("main")}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="hero-action-in")setSettled(true)}} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   <button id="startBtn" className="intro-start" type="button" onClick={()=>{setSettled(true);setCopySettled(true);onStart("main")}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="hero-action-in")setSettled(true)}} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
    {status==="error"&&<p className="sado-welcome-error" role="alert">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
   </div>
   <button type="button" className="resonance-motion" aria-label={systemReduce?"Animatsiya o‘chiq":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} title={systemReduce?"Tizim animatsiyani cheklagan":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} aria-pressed={still} disabled={systemReduce} onClick={toggleMotion}>

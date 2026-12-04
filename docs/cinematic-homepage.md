@@ -17,3 +17,6 @@ The real semantic H1 remains the layout and accessibility source. A canvas sampl
 
 ## 02E — Particle fluidity
 The wordmark now uses irregular micro-ink sampling, richer ivory/cyan contrast, a coherent swept cursor field with velocity-dependent curl, stronger exclusion and damped substep recovery. Assembly follows a convergence trajectory rather than uniform random scatter. Optical trails and selective moving halos replace a full-canvas glow. The decorative backdrop is quieter around the logo, and additional overscan accommodates scattering. Existing motion preferences, native fallback, semantic title and handoff are preserved. Added a fast-pass browser regression. Visual quality still requires actual preview inspection.
+
+## 02F — Light to Language
+Selected direction B. All 120 non-space glyphs, including punctuation, form from a single staggered light front. Word wrappers preserve natural responsive line breaks. The one-shot choreography is separate from the CTA timeline and resolves to native stable text; pause, reduced motion and exit settle immediately. No cursor circle, no continuous paragraph animation, and no particle-wordmark changes. Added browser regression tests for original copy, glyph timing, responsive wrapping and motion preferences. Preview visual QA remains required.

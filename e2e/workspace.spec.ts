@@ -305,3 +305,26 @@ test("particle brush opens a visible field and recovers after a fast pass",async
  await page.mouse.move(0,0);await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:8000});
  await page.screenshot({path:testInfo.outputPath("welcome-particle-reassembled.png")});
 });
+
+ test("Light to Language reveals the entire original paragraph, then rests",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");
+ const intro=page.locator("#intro"),copy=page.locator(".sado-description"),glyphs=copy.locator(".copy-glyph");
+ await expect(copy).toHaveText("Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
+ await expect(glyphs).toHaveCount(120);
+ const delays=await glyphs.evaluateAll(nodes=>nodes.map(n=>parseFloat((n as HTMLElement).style.getPropertyValue("--glyph-delay"))));
+ expect(delays[0]).toBe(0);expect(delays[delays.length-1]).toBeGreaterThan(700);
+ await expect(intro).toHaveAttribute("data-copy-reveal","settled");
+ await expect(glyphs.first()).toHaveCSS("opacity","1");await expect(glyphs.last()).toHaveCSS("animation-name","none");
+ await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();
+ await expect(intro).toHaveAttribute("data-copy-reveal","settled");
+ await page.setViewportSize({width:390,height:844});
+ await expect(copy).toBeInViewport();
+ await expect(copy).toHaveText("Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
+});
+test("Light to Language respects reduced motion",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");
+ const glyph=page.locator(".copy-glyph").last();
+ await expect(glyph).toHaveCSS("animation-name","none");await expect(glyph).toHaveCSS("opacity","1");
+ await expect(page.locator("#intro")).toHaveAttribute("data-copy-reveal","settled");
+});
