@@ -64,3 +64,20 @@ test("capture transition destination desktop and mobile",async({page},testInfo)=
 });
 
 test("entry signal cleans up on viewport resize and preserves keyboard focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();await expect(page.locator(".sado-entry-signal")).toHaveCount(1);await page.setViewportSize({width:390,height:844});await expect(page.locator("#intro")).toBeHidden();await expect(page.locator(".sado-entry-signal")).toHaveCount(0);await expect(page.locator("#audienceModal button").first()).toBeFocused();});
+
+test("context onboarding presents four real options and remains responsive",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ for(const [width,height] of [[1365,600],[390,844],[320,568]]){
+  await page.setViewportSize({width,height});await page.goto("/");
+  await page.locator("#startBtn").click();
+  const dialog=page.locator("#audienceModal");await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".audience-option")).toHaveCount(4);
+  await expect(dialog.locator(".context-art")).toHaveCount(4);
+  await expect(dialog.locator("#audienceTitle")).toHaveText("Suhbat muhitini tanlang.");
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  for(const card of await dialog.locator(".audience-option").all()){await card.scrollIntoViewIfNeeded();await expect(card).toBeInViewport();}
+  await dialog.evaluate(el=>el.scrollTop=0);
+  await page.screenshot({path:testInfo.outputPath("transition-context-"+width+".png")});
+ }
+});

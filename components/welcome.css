@@ -96,3 +96,45 @@ body.sado-entry-still.app-on .app-shell,body.sado-entry-still.app-on .panel{anim
 @keyframes sado-destination-title{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
 @keyframes sado-destination-item{0%{opacity:0;transform:translateY(13px) scale(.985)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sado-entry-signal{display:none}#intro.leaving,#intro.leaving *,#intro.leaving *::before,#audienceModal.sado-arriving-active,#audienceModal.sado-arriving-active *{animation:none!important;transition:none!important}}
+
+/* Context selection — same visual language as the welcome, no enclosing dashboard box. */
+#audienceModal.sado-context{background:radial-gradient(ellipse at 12% 12%,#18385b80,transparent 48%),radial-gradient(ellipse at 90% 90%,#123d3d65,transparent 44%),#070e19;backdrop-filter:none;padding:clamp(20px,4vw,64px);overflow:auto;overscroll-behavior:contain;align-items:safe center;justify-content:center}
+#audienceModal.sado-context,#audienceModal.sado-context *{font-family:"Manrope Variable","Segoe UI",system-ui,sans-serif;font-synthesis:none}
+#audienceModal.sado-context.hidden{display:none}
+#audienceModal .context-atmosphere{position:fixed;inset:0;pointer-events:none;opacity:.48}
+#audienceModal .context-atmosphere svg{width:100%;height:100%}
+#audienceModal.sado-context .modal-card{position:relative;width:100%;max-width:1250px!important;padding:0!important;background:none;border:0;border-radius:0;box-shadow:none;margin:auto}
+#audienceModal .context-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:clamp(22px,5vh,46px);border-bottom:1px solid #9ac6ed24;margin-bottom:clamp(24px,5vh,44px)}
+#audienceModal .context-brand{font-size:clamp(26px,3vw,38px);font-weight:800;letter-spacing:-.065em;line-height:1.1;color:#f4f8ff}
+#audienceModal .context-brand span{color:#7de2dd}
+#audienceModal .context-signal{display:flex;align-items:center;gap:4px;height:32px}
+#audienceModal .context-signal i{width:3px;height:var(--bar);background:linear-gradient(#a0d9fc,#4ab6b3);border-radius:8px;opacity:.7}
+#audienceModal .context-layout{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.55fr);gap:clamp(26px,5vw,76px);align-items:center}
+#audienceModal .context-intro{min-width:0}
+#audienceModal .context-eyebrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#91dce3;letter-spacing:.035em;margin-bottom:16px}
+#audienceModal .context-eyebrow i{width:7px;height:7px;border-radius:50%;background:#80e2d6;box-shadow:0 0 12px #80e2d666}
+#audienceModal.sado-context .modal-card h2{font-size:clamp(34px,4.15vw,62px)!important;font-weight:760!important;line-height:1.12!important;letter-spacing:-.055em!important;margin:0 0 20px!important;text-wrap:balance;color:#f4f7ff!important}
+#audienceModal .context-intro h2 em{font-style:normal;color:#85dce2}
+#audienceModal.sado-context .context-intro p{color:#b9c9dc;font-size:clamp(15px,1.2vw,17px);line-height:1.7;max-width:340px;margin:0 0 28px}
+#audienceModal .context-note{display:flex;align-items:center;gap:9px;color:#a3b9cd;font-size:12px;line-height:1.5}
+#audienceModal .context-note svg{flex:none;color:#7bd3d9}
+#audienceModal .audience-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#audienceModal.sado-context .audience-option{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;gap:0;min-width:0;min-height:clamp(178px,24vh,222px)!important;padding:20px!important;border-radius:22px;border:1px solid #8aa8c92b;background:radial-gradient(ellipse at 86% 10%,var(--context-glow),transparent 66%),linear-gradient(145deg,#142235,#0c1524 72%);box-shadow:0 10px 28px #00000024,inset 0 1px 0 #ffffff0b;cursor:pointer;text-align:left;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s}
+#audienceModal .context-blue{--context-accent:#92c7ff;--context-glow:#2454a94a}
+#audienceModal .context-cyan{--context-accent:#85e2f0;--context-glow:#16697845}
+#audienceModal .context-mint{--context-accent:#97ead1;--context-glow:#2477613f}
+#audienceModal .context-violet{--context-accent:#b8b9fc;--context-glow:#4f4c9c45}
+#audienceModal .context-number{position:absolute;top:17px;left:20px;color:var(--context-accent);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.06em;opacity:.88}
+#audienceModal .context-art{position:absolute;right:12px;top:8px;width:94px;height:94px;color:var(--context-accent);opacity:.9;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+#audienceModal .aud-info{width:100%;position:relative;z-index:1;padding-right:23px}
+#audienceModal.sado-context .aud-info strong{font-size:clamp(15px,1.5vw,20px)!important;line-height:1.3!important;font-weight:740;color:#f1f6ff;letter-spacing:-.025em;margin:0 0 6px!important}
+#audienceModal .aud-info small{display:block;font-size:12px;font-weight:450;color:#aebed1;line-height:1.5;max-width:250px}
+#audienceModal .context-arrow{position:absolute;right:15px;bottom:17px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--context-accent);background:#ffffff09;border:1px solid #ffffff13;transition:transform .25s,background .25s}
+@media(hover:hover){#audienceModal.sado-context .audience-option:hover{transform:translateY(-3px);border-color:var(--context-accent);box-shadow:0 14px 36px #00000048,inset 0 1px 0 #ffffff20}#audienceModal .audience-option:hover .context-art{transform:translate(-3px,3px) scale(1.06);opacity:1}#audienceModal .audience-option:hover .context-arrow{transform:translateX(2px);background:#ffffff19}}
+#audienceModal.sado-context .audience-option:focus-visible{outline:2px solid #b4f2ff;outline-offset:4px}
+#audienceModal.sado-context .audience-option:active{transform:scale(.985)}
+@media(max-width:850px){#audienceModal.sado-context{padding:24px}#audienceModal .context-layout{grid-template-columns:1fr;gap:24px}#audienceModal .context-top{padding-bottom:18px;margin-bottom:20px}#audienceModal.sado-context .modal-card h2{font-size:clamp(32px,5vw,48px)!important;margin-bottom:9px!important}#audienceModal .context-eyebrow{margin-bottom:9px}#audienceModal.sado-context .context-intro p{max-width:540px;margin-bottom:10px}#audienceModal .context-note{font-size:11px}}
+@media(max-width:530px){#audienceModal.sado-context{padding:18px 16px}#audienceModal .context-layout{gap:19px}#audienceModal .audience-grid{grid-template-columns:1fr;gap:10px}#audienceModal.sado-context .audience-option{min-height:104px!important;padding:14px 65px 14px 17px!important;justify-content:center;border-radius:17px}#audienceModal .context-number{display:none}#audienceModal .context-art{width:61px;height:61px;top:11px;right:9px;opacity:.72}#audienceModal .context-arrow{right:12px;bottom:9px;width:23px;height:23px}#audienceModal .context-arrow svg{width:15px}#audienceModal .aud-info{padding:0}#audienceModal.sado-context .aud-info strong{font-size:16px!important}#audienceModal .aud-info small{font-size:12px;max-width:250px}#audienceModal .context-top{padding-bottom:13px;margin-bottom:15px}#audienceModal.sado-context .context-intro p{font-size:14px;line-height:1.55}}
+@media(max-height:550px) and (min-width:851px){#audienceModal.sado-context{padding:20px 32px}#audienceModal .context-top{padding-bottom:14px;margin-bottom:19px}#audienceModal.sado-context .audience-option{min-height:150px!important;padding:15px!important}#audienceModal .context-art{width:72px;height:72px;top:4px}#audienceModal .context-number{top:11px;left:15px}}
+@media(prefers-reduced-motion:reduce){#audienceModal.sado-context *,#audienceModal.sado-context *::before,#audienceModal.sado-context *::after{transition:none!important;animation:none!important}}
+body.sado-entry-still #audienceModal.sado-context *{animation:none!important}
