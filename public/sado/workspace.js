@@ -256,7 +256,7 @@
     function writeAutomaticSign(word) {
         const cleanWord=String(word||"").trim();if(!cleanWord||!currentStream||!byId("sequenceAuto")?.checked)return;
         sentenceRequest++;approvedDraft=false;draftWords=[];setSentenceLoading(false);
-        collectedWords.push(cleanWord);renderWordsBuffer();
+        collectedWords.push(cleanWord);renderWordsBuffer();window.sadoLivePrediction?.("",null);window.sadoLiveStatus?.("Matnga yozildi: "+cleanWord);
         setCandidate("");setBadge("","Avtomatik yozildi: "+cleanWord);onWordAdded();
     }
 
@@ -473,7 +473,7 @@
                     const autoStatic=!!byId("sequenceAuto")?.checked&&!experimental;
                     if(autoStatic&&autoStaticLatched)return;
                     const instant=experimental?resolveInstantGesture(latestHands):(latestHands.length===1?matchCustomSign(latestHands[0]):"");
-                    if(!experimental&&!instant){
+                    if(!experimental&&!instant){window.sadoLiveStatus?.("UzSLR roziligini yoqing yoki shaxsiy ishorani o‘rgating.");
                         setCandidate("");gestureHistory=[];stableSince=0;stableWord="";wordAlreadyAdded=false;
                         setBadge("✋","Qo‘l kuzatilmoqda. Shaxsiy ishora mos kelmadi. UzSLR modelini ulash yoki ishorani o‘rgatish mumkin.");
                         return;
@@ -527,6 +527,7 @@
                         }
                     }
                 } else {
+                    if(!window.SadoUzSLR?.active())window.sadoLiveStatus?.("Kamera tayyor. UzSLR ulanishi uchun rozilik bering.");
                     if(!autoNeutralSince)autoNeutralSince=performance.now();
                     if(performance.now()-autoNeutralSince>=420)autoStaticLatched=false;
                     setCandidate(""); setBadge("📷", "Kameraga qo‘l ishorangizni ko‘rsating");
@@ -3431,6 +3432,8 @@ Javobni FAQAT JSON formatida qaytar:
 
 
     window.sadoSequenceCameraReady=()=>!!currentStream&&handsReady&&!visionLoading&&!visionFailure&&!guided&&!isVisionBusy;
+    window.sadoLiveStatus=message=>{const el=byId("liveSignStatus");if(el&&el.textContent!==message)el.textContent=message};
+    window.sadoLivePrediction=(word,confidence)=>{const el=byId("liveSignPreview");if(!el)return;el.hidden=!word;el.textContent=word?"AI taxmini: "+word+" · "+Math.round(confidence*100)+"% (tekshirilmagan)":""};
     window.sadoSequenceWrite=writeAutomaticSign;
     window.sadoResetGesture=()=>{resetGestureState();autoStaticLatched=true;autoNeutralSince=0;};
     window.sadoSequenceCandidate=word=>{setCandidate(word);if(word)setBadge("","O‘rgatilgan ishora: "+word+" — tekshiring va tasdiqlang")};

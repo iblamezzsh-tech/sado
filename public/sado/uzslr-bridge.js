@@ -30,14 +30,16 @@ root.SadoUzSLRProtocol={labels,display,address,pack,prediction,validResponse,HOS
 if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=false,lastSend=0;
-const gate=createGate();
-function status(s){const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s;const summary=$("uzslrSummaryState");if(summary)summary.textContent=socket?.readyState===1?"Model ulangan":socket?"Ulanmoqda":"Model ulanmagan"}
+const gate=createGate();let retryAt=0,manualStop=false;
+function status(s){root.sadoLiveStatus?.(s);const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s;const summary=$("uzslrSummaryState");if(summary)summary.textContent=socket?.readyState===1?"Model ulangan":socket?"Ulanmoqda":"Model ulanmagan"}
 function stop(message="Model ulanmagan. Shaxsiy ishoralar mavjud bo‘lsa, mahalliy tanish ishlaydi."){
- epoch++;clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;gate.reset();
+ epoch++;retryAt=performance.now()+2500;clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;gate.reset();
  const old=socket;socket=null;if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
  if($("uzslrConnect")){$("uzslrConnect").disabled=false;$("uzslrDisconnect").disabled=true;status(message)}
 }
 function connect(){
+ if(socket)return;
+ manualStop=false;
  if(!$("uzslrConsent").checked){status("Avval koordinatalarni serverga yuborishga rozilik bering.");return}
  const url=address($("uzslrEndpoint").value);if(!url){status("Model serverining xavfsiz wss://…/ws/infer manzilini kiriting.");return}
  if(!root.sadoSequenceCameraReady?.()){status("Avval kamerani va to‘liq kuzatuv rejimini yoqing.");return}
@@ -54,9 +56,9 @@ function connect(){
    clearTimeout(timer);timer=null;pending=false;const sent=request;request=null;
    let msg;try{if(typeof event.data!=="string"||event.data.length>8192)throw Error();msg=JSON.parse(event.data)}catch{stop("Server javobi noto‘g‘ri.");return}
    if(!validResponse(msg)){stop("UzSLR protokoliga mos kelmadi.");return}
-   if(!sent.both){if(++neutral>=6){latched=false;needsNeutral=false;gate.reset();status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
+   if(!sent.both){if(++neutral>=6){root.sadoLivePrediction?.("",null);latched=false;needsNeutral=false;gate.reset();status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
    neutral=0;if(needsNeutral||latched||!sent.usable)return;
-   const word=gate.push(msg);if(word){
+   if(msg.prediction!==null)root.sadoLivePrediction?.(display(msg.prediction),msg.confidence);const word=gate.push(msg);if(word){
     latched=true;
     if($("sequenceAuto")?.checked)root.sadoSequenceWrite?.(word);else root.sadoSequenceCandidate?.(word);
     status("UzSLR taxmini: "+word+". Matnni tekshiring.")
@@ -72,7 +74,7 @@ function feed(result){
  if(result.updated!=="hands"||pending||performance.now()-lastSend<45)return true;
  const data=pack(result);
  // Upstream supports zero-filled missing face/pose groups. Never fabricate landmarks.
- if(!data.hasBothHands)data.landmarks.fill(0);
+ if(!data.hasBothHands){data.landmarks.fill(0);status("UzSLR: ikkala qo‘lni kameraga ko‘rsating.")}
  if(needsNeutral&&data.hasBothHands)return true;
  if(latched&&data.hasBothHands)return true;
  if(socket.bufferedAmount>32768)return true;
@@ -80,9 +82,9 @@ function feed(result){
  try{socket.send(JSON.stringify({landmarks:data.landmarks,hasBothHands:both}));timer=setTimeout(()=>{if(generation===epoch)stop("Model javobi kechikdi. Qayta ulaning.")},5000)}catch{stop("Ma’lumot yuborilmadi.")}
  return true;
 }
-root.SadoUzSLR={feed,stop,active:()=>!!socket,ensure(){if($("uzslrConsent")?.checked&&!socket&&root.sadoSequenceCameraReady?.())connect()},init(){
+root.SadoUzSLR={feed,stop,active:()=>!!socket,ensure(){if(!manualStop&&performance.now()>=retryAt&&$("uzslrConsent")?.checked&&!socket&&root.sadoSequenceCameraReady?.())connect()},init(){
  const list=$("uzslrVocabulary");if(!list)return;
  for(const label of labels){const item=document.createElement("span");item.textContent=display(label);list.append(item)}
- $("uzslrEndpoint").addEventListener("input",()=>{if(socket)stop("Server manzili o‘zgardi.");$("uzslrConsent").checked=false});$("uzslrConnect").addEventListener("click",connect);$("uzslrDisconnect").addEventListener("click",()=>stop());$("uzslrConsent").addEventListener("change",()=>{if(!$("uzslrConsent").checked)stop("Rozilik bekor qilindi.");else connect()});
+ $("uzslrEndpoint").addEventListener("input",()=>{if(socket)stop("Server manzili o‘zgardi.");$("uzslrConsent").checked=false});$("uzslrConnect").addEventListener("click",connect);$("uzslrDisconnect").addEventListener("click",()=>{manualStop=true;stop("Model uzildi.")});$("uzslrConsent").addEventListener("change",()=>{if(!$("uzslrConsent").checked)stop("Rozilik bekor qilindi.");else connect()});
 }};
 })(typeof self!=="undefined"?self:window);
