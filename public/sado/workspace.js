@@ -182,10 +182,14 @@
         }
 
         if (currentListTab === "all") items = [...customSignItems(), ...items];
+        const q=byId("signSearch").value.trim().toLocaleLowerCase("uz");
+        const normalize=s=>String(s||"").toLocaleLowerCase("uz").replace(/[‘’ʻʼ']/g,"");
+        if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")).includes(normalize(q)));
+        byId("signSearchEmpty").hidden=items.length>0;
         document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
-                <div class="ref-emoji" aria-hidden="true">${item.sticker || '✋'}</div>
+                <div class="ref-emoji" aria-hidden="true"><span>${String(idx+1).padStart(2,"0")}</span></div>
                 <div class="ref-text">
                     <strong>${escHtml(item.word)}</strong>
                     <span>${escHtml(item.desc || item.handRule || "")}</span>
@@ -196,6 +200,7 @@
         ).join('');
     }
 
+    document.getElementById("signSearch").addEventListener("input",renderSignGuide);
     const videoElement = document.getElementById('input_video');
     const canvasElement = document.getElementById('output_canvas');
     const canvasCtx = canvasElement.getContext('2d');
@@ -214,7 +219,21 @@
 
     let pendingGesture = "", draftWords = [], approvedDraft = false;
     function setCandidate(word) { pendingGesture = word || ""; const btn = byId("acceptGesture"); if (btn) btn.disabled = !pendingGesture; }
-    function acceptCandidate() { if (!pendingGesture) return; const word = pendingGesture; setCandidate(""); addWordFromCamera(word); setBadge("", "Tasdiqlandi: " + word); }
+    function acceptCandidate() {
+        if (!pendingGesture) return;
+        const word=pendingGesture, from=byId("acceptGesture").getBoundingClientRect();
+        setCandidate(""); addWordFromCamera(word); setBadge("", "Tasdiqlandi: " + word);
+        if(window.matchMedia("(prefers-reduced-motion: reduce)").matches || byId("intro").dataset.motion==="paused")return;
+        const target=byId("wordsBuffer").querySelector(".token-pill:last-of-type");
+        if(!target||!target.animate)return;
+        const to=target.getBoundingClientRect();
+        if(to.bottom<0||to.top>innerHeight)return;
+        const ghost=document.createElement("div");ghost.className="studio-token-flight";ghost.textContent=word;ghost.setAttribute("aria-hidden","true");
+        Object.assign(ghost.style,{left:from.left+from.width/2+"px",top:from.top+from.height/2+"px"});
+        document.body.appendChild(ghost);
+        const a=ghost.animate([{transform:"translate(-50%,-50%) scale(.85)",opacity:0},{opacity:1,offset:.18},{transform:"translate(calc(-50% + "+(to.left+to.width/2-from.left-from.width/2)+"px),calc(-50% + "+(to.top+to.height/2-from.top-from.height/2)+"px)) scale(1)",opacity:0}],{duration:480,easing:"cubic-bezier(.2,.8,.2,1)"});
+        a.finished.then(()=>ghost.remove(),()=>ghost.remove());
+    }
     function invalidateDraft() { sentenceRequest++; approvedDraft = false; draftWords = []; const field = byId("approvedSentence"); if(field) field.value = ""; finalSentenceEl.innerText = "Natija shu yerda chiqadi..."; setSentenceLoading(false); }
     function showDraft(text, words) { draftWords = [...words]; approvedDraft = false; finalSentenceEl.innerText = text; byId("approvedSentence").value = text; animateSentence(); }
     function addWordFromCamera(word) {
@@ -1701,10 +1720,10 @@ Javobni FAQAT JSON formatida qaytar:
         btn.classList.toggle("recording", state === "rec");
         btn.disabled = state === "busy" || state === "opening";
         meter.classList.toggle("active", state === "rec");
-        if (state === "rec") btn.textContent = "⏹️ To‘xtatish va yuborish";
+        if (state === "rec") btn.textContent = "To‘xtatish va yuborish";
         else if (state === "opening") btn.textContent = "Mikrofon ochilmoqda...";
-        else if (state === "busy") btn.textContent = "⏳ Muxlisa tanimoqda...";
-        else btn.textContent = muxKey() ? "🎤 Gapirish (Muxlisa AI)" : "🎤 Mikrofonni yoqish";
+        else if (state === "busy") btn.textContent = "Nutq qayta ishlanmoqda…";
+        else btn.textContent = muxKey() ? "Gapirish (Muxlisa AI)" : "Mikrofonni yoqish";
         if (state !== "rec") byId("micMeterFill").style.width = "0%";
     }
 
@@ -1890,7 +1909,7 @@ Javobni FAQAT JSON formatida qaytar:
         recognition.interimResults = true;
         browserRec = recognition;
         const btn = byId("micBtn");
-        btn.textContent = "🔴 Eshitilmoqda... (to‘xtatish uchun bosing)";
+        btn.textContent = "Eshitilmoqda… (to‘xtatish)";
         btn.classList.add("recording");
 
         recognition.onresult = (event) => {
@@ -3064,7 +3083,7 @@ Javobni FAQAT JSON formatida qaytar:
         const v = byId("view-" + name);
         if (v) { replayAnim(v, "enter", 650); v.focus({ preventScroll: true }); }
         };
-        if (name === currentView) apply(); else transitionTo(apply, origin);
+        apply();
     }
 
     // ---- kirish ekrani ----

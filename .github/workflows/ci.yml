@@ -25,4 +25,5 @@ jobs:
             test-results/**/welcome-*.png
             test-results/**/transition-*.png
             test-results/**/navbar-*.png
+            test-results/**/workspace-*.png
           if-no-files-found: ignore

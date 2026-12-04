@@ -169,3 +169,18 @@ test("entry signal is not mirrored and routes land at the four actual card illus
   }
  }
 });
+
+test("Human Resonance workspace preserves controls, state and search across all views",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ for(const [width,height] of [[1365,768],[390,844]]){
+  await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
+  await expect(page.locator("#view-main")).toBeVisible();await expect(page.locator("#acceptGesture")).toBeDisabled();await expect(page.locator("#cloudConsent")).not.toBeChecked();
+  await page.screenshot({path:testInfo.outputPath("workspace-vision-"+width+".png"),fullPage:true});
+  const go=async(v:string)=>{await page.locator("#menuBtn").click();await page.locator('#drawer [data-view="'+v+'"]').click();await expect(page.locator("#view-"+v)).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();};
+  await go("tts");await page.locator("#ttsInput").fill("Salom, suhbat sinovi");await page.screenshot({path:testInfo.outputPath("workspace-voice-"+width+".png"),fullPage:true});
+  await go("stt");await expect(page.locator("#historyConsent")).not.toBeChecked();await page.screenshot({path:testInfo.outputPath("workspace-listen-"+width+".png"),fullPage:true});
+  await go("library");await page.locator("#tabAll").click();await page.locator("#signSearch").fill("zzzzzz");await expect(page.locator("#signSearchEmpty")).toBeVisible();await page.locator("#signSearch").clear();await expect(page.locator("#signGuideList .ref-card").first()).toBeVisible();await page.screenshot({path:testInfo.outputPath("workspace-atlas-"+width+".png"),fullPage:true});
+  await go("tts");await expect(page.locator("#ttsInput")).toHaveValue("Salom, suhbat sinovi");
+ }
+});
