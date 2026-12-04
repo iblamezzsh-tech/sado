@@ -382,3 +382,19 @@ test("context scene has one hidden scrollbar and keeps short-screen content reac
  await modal.locator('[data-audience="meeting"]').click();await expect(modal).toBeHidden();
  await expect(page.locator("html")).not.toHaveCSS("overflow-y","hidden");
 });
+
+test("all four studio headings use the original instructions without duplicate titles",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.setViewportSize({width:390,height:844});await page.goto("/");
+ await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
+ for(const [index,key] of ["main","tts","stt","library"].entries()){
+  await page.locator('.command-tab[data-view="'+key+'"]').click();
+  const header=page.locator("#view-"+key+" .studio-heading");
+  await expect(header.locator("h2")).toHaveText(["Qo‘l harakatini ko‘rsating. Natijani tekshirib, gapga aylantiring.","Yozgan fikringizni suhbatdoshingizga eshittiring.","Suhbatdoshingiz nutqini o‘qing va javob qaytaring.","Tizim taniydigan qo‘l harakatlari bo‘yicha ma’lumotnoma."][index]);
+  await expect(header.locator(".studio-kicker,.studio-heading-copy p")).toHaveCount(0);
+  await expect(header.locator("h2")).toHaveCSS("overflow-wrap","normal");
+  await expect(header.locator(".studio-mode")).toBeVisible();
+ }
+});
