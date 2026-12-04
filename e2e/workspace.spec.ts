@@ -435,3 +435,17 @@ test("environment portraits keep art and copy separate and restore current conte
   await expect(page.locator("#commandContextLabel")).toHaveText("Ta’lim");
  }
 });
+
+test("editorial context intro remains readable, decorative signal respects pause",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ for(const width of [1440,1024,390,320]){
+  await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();
+  const intro=page.locator("#audienceModal .context-intro");
+  await expect(intro.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
+  await expect(intro.locator(".context-intro-signature")).toHaveAttribute("aria-hidden","true");
+  await expect(intro.locator(".intro-signal-light")).toHaveCSS("animation-name","none");
+  await expect(intro.locator(".context-note")).toHaveText("Tanlovni keyin ham o‘zgartirishingiz mumkin.");
+  expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+});

@@ -4,3 +4,6 @@ Four environmental portraits express leadership (structured geometry), learning 
 
 ## 04 Final — Signal portraits
 Four multi-strand illustrations share the same optical material. Real icon and text occupy separate grid cells: art above on wide screens, alongside on narrow screens. The active context is identified only after a real choice; reopening focuses that option. The icon flight samples the same cubic path as its signal trace. Original copy, semantic buttons, hidden scrollbars, and camera/speech behavior remain unchanged. Added six-width geometry and re-entry regression coverage. Visual review remains required.
+
+## Editorial resonance
+The left intro has one decorative three-strand signature, a balanced question with explicit semantic phrase spans, a more readable lead and a separated note. The accent follows genuine keyboard focus or pointer hover on each environment; the text remains unchanged and stable after entry. No card artwork or selection logic changes. Reduced motion and pause disable the new effects. Prepared as an unpushed commit to batch with the next approved preview.
