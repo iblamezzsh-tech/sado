@@ -5,7 +5,7 @@ test("welcome remains centered and cannot scroll at desktop and mobile dimension
   await page.setViewportSize({width,height});await page.goto("/");
   await expect(page.locator("#startBtn")).toBeEnabled();
   await expect(page.getByRole("heading",{name:"Sado AI",exact:true})).toBeVisible();
-  await expect(page.locator(".sado-description")).toHaveText("Gapirish va Eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
+  await expect(page.locator(".sado-description")).toHaveText("Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
   await expect(page.locator("#intro")).not.toContainText("Tajribaviy versiya");
   await expect(page.locator(".sado-flow")).toBeVisible();
   await page.waitForTimeout(1150);
@@ -23,4 +23,7 @@ test("welcome remains centered and cannot scroll at desktop and mobile dimension
 test("start opens audience selection",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();await expect(page.locator("#intro")).toBeHidden();});
 test("cloud disabled without operator opt-in",async({request})=>{const r=await request.get("/api/cloud/status");expect(await r.json()).toEqual({gemini:false,mux:false});});
 
-test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".sado-aurora i").first().evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
+test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".resonance-field").evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
+
+test("motion switch pauses and resumes the unified signal",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();const toggle=page.getByRole("button",{name:"Animatsiyani to‘xtatish"});await toggle.click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.locator(".resonance-field")).toHaveCSS("animation-name","none");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","none");await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","playing");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","resonance-wave");});
+test("paused motion starts without animated transition and moves focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal button").first()).toBeFocused();});

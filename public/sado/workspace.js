@@ -2912,14 +2912,20 @@ Javobni FAQAT JSON formatida qaytar:
         if (appStarted) return;
         appStarted = true;
         const intro = byId("intro");
-        const shell = document.querySelector(".app-shell");
+        const button = byId("startBtn").getBoundingClientRect();
+        intro.style.setProperty("--exit-x", (button.left + button.width / 2) + "px");
+        intro.style.setProperty("--exit-y", (button.top + button.height / 2) + "px");
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || intro.dataset.motion === "paused";
         intro.classList.add("leaving");
         intro.inert = true;
-        document.body.classList.add("app-on");
         try { const c = getAudioCtx(); if (c.state === "suspended") c.resume(); } catch (_) {}
         if (["tts","stt"].includes(mode)) showView(mode);
-        const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260;
-        setTimeout(() => { intro.hidden = true; openAudienceModal(); }, duration);
+        const finish = () => {
+            intro.hidden = true;
+            document.body.classList.add("app-on");
+            openAudienceModal();
+        };
+        if (still) finish(); else setTimeout(finish, 620);
     }
 
     // auditoriya tanlangach: asosiy bo‘limda kamera yoqiladi
