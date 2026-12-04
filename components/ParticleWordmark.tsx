@@ -46,7 +46,7 @@ export default function ParticleWordmark(){
    // Rebuild on actual size change, or on font completion; never on pointer motion.
    width=nw;height=nh;box=rect;
    dpr=Math.min(window.devicePixelRatio||1,coarse?1.6:2);
-   radius=clamp(title.height*.77,coarse?40:62,coarse?72:120);
+   radius=clamp(title.height*.29,coarse?19:25,coarse?32:46);
    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
    mask.width=width;mask.height=height;mctx.clearRect(0,0,width,height);
    const spans=Array.from(logo.querySelectorAll<HTMLElement>(".wordmark-sado,.ai .ltr"));
@@ -129,10 +129,10 @@ export default function ParticleWordmark(){
       const dist=Math.sqrt(d2),angle=dist>.01?Math.atan2(dy,dx):p.seed*TAU;
       const falloff=Math.pow(1-dist/radius,.74);
       // Open a genuine empty space around the cursor; the cloud splits and curls.
-      const force=(radius-dist)*1.18+radius*.23*falloff;
-      const twist=radius*falloff*(p.seed-.5)*.9;
-      tx+=Math.cos(angle)*force-Math.sin(angle)*twist+pointer.speedX*falloff*.6;
-      ty+=Math.sin(angle)*force+Math.cos(angle)*twist+pointer.speedY*falloff*.6;
+      const force=(radius-dist)*1.12+radius*.17*falloff;
+      const twist=radius*falloff*(p.seed-.5)*.65;
+      tx+=Math.cos(angle)*force-Math.sin(angle)*twist+pointer.speedX*falloff*.22;
+      ty+=Math.sin(angle)*force+Math.cos(angle)*twist+pointer.speedY*falloff*.22;
      }
     }
     if(tick>0){
@@ -185,8 +185,8 @@ export default function ParticleWordmark(){
    }
    // A very small field indicator is rendered only during direct interaction.
    if(hot>.025&&active){
-    const glow=ctx.createRadialGradient(px,py,0,px,py,radius*.7);
-    glow.addColorStop(0,"rgba(123,218,236,0.055)");glow.addColorStop(1,"rgba(123,218,236,0)");
+    const glow=ctx.createRadialGradient(px,py,0,px,py,radius*.52);
+    glow.addColorStop(0,"rgba(123,218,236,0.025)");glow.addColorStop(1,"rgba(123,218,236,0)");
     ctx.globalAlpha=hot;ctx.fillStyle=glow;ctx.fillRect(px-radius,py-radius,radius*2,radius*2);
    }
    ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);
