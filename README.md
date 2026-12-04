@@ -29,3 +29,12 @@ Enabled by default, with a visible off switch. Trained temporal samples use a bo
 
 ### UzSLR optional connection
 Research reference: https://github.com/akkomron/uzslr-isolated-dynamic (50-class isolated recognition). Upstream repository has a publicly visible .pth checkpoint but no detected license. Do not redistribute weights or upstream source until permission is verified. Sado includes an independent opt-in WebSocket client for a user-authorized compatible /ws/infer service and a factual vocabulary list. No server is configured, no model weights are included, and no data is sent by default. Coordinates only, not raw images, are sent after explicit consent and connect. The original backend needs both hands and 32 frames; Sado staggered landmark extraction differs from upstream Holistic. Compatibility and confidence thresholds require actual model validation before use. No ONNX conversion or accuracy claim. Manual personal recognition is retained.
+
+### Run the upstream 50-sign model locally
+For authorized local evaluation, use the upstream documented Docker image (not included or redistributed in SADO):
+
+```sh
+docker run --rm -p 127.0.0.1:7860:7860 00015775/uzslr-web:1.0.0
+```
+
+Open http://localhost:7860 to check the original model. In SADO, turn on full tracking, consent to coordinate transfer, and connect to the prefilled ws://localhost:7860/ws/infer. Browser policies can block HTTPS-to-local WebSocket access; the original local demo is the fallback. The model remains external to SADO; no public hosting, redistribution permission, live inference, or real signer accuracy is claimed. Temporary face/pose tracking loss now sends an all-zero neutral packet instead of disconnecting or passing incomplete features. See upstream web_app README for prerequisites.

@@ -49,7 +49,7 @@ function connect(){
    clearTimeout(timer);timer=null;pending=false;const sent=request;request=null;
    let msg;try{if(typeof event.data!=="string"||event.data.length>8192)throw Error();msg=JSON.parse(event.data)}catch{stop("Server javobi noto‘g‘ri.");return}
    if(!msg||typeof msg.bufferFull!=="boolean"||typeof msg.handsVisible!=="boolean"||!Number.isInteger(msg.bufferSize)||msg.bufferSize<0||msg.bufferSize>32){stop("UzSLR protokoliga mos kelmadi.");return}
-   if(!sent.both){if(++neutral>=6){latched=false;needsNeutral=false}return}
+   if(!sent.both){if(++neutral>=6){latched=false;needsNeutral=false;status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
    neutral=0;if(needsNeutral||latched||!sent.usable)return;
    const word=prediction(msg);if(word){
     latched=true;
@@ -65,8 +65,9 @@ function feed(result){
  if(!$("uzslrConsent").checked||!root.sadoSequenceCameraReady?.()) {stop("Ulanish to‘xtatildi.");return false}
  if(result.updated!=="hands"||pending||performance.now()-lastSend<65)return true;
  const data=pack(result);
- // Require a visible, recent face and pose; never feed an incomplete two-hand clip.
- if(data.hasBothHands&&!data.usable){stop("Yuz yoki tana kadri yetarli emas. Qayta ulaning.");return false}
+ // Keep the transport connected on temporary tracking loss. Send a neutral packet to reset upstream after six absent frames; do not transmit incomplete biometric frames.
+ if(data.hasBothHands&&!data.usable){status("Yuz yoki tana ko‘rinishi yetarli emas. Kameraga yuzlaning.");data.hasBothHands=false;data.landmarks.fill(0)}
+ if(!data.hasBothHands)data.landmarks.fill(0);
  if(needsNeutral&&data.hasBothHands)return true;
  if(latched&&data.hasBothHands)return true;
  if(socket.bufferedAmount>32768)return true;
