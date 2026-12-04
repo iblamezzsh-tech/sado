@@ -16,3 +16,10 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Upload welcome screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: welcome-visual-evidence
+          path: test-results/**/welcome-*.png
+          if-no-files-found: ignore
