@@ -615,7 +615,7 @@ test("porcelain daylight has distinct context art, active tab and camera viewing
  await page.screenshot({path:"test-results/workspace-porcelain-mobile.png"});
 });
 
-test("daylight wordmark uses a single crisp canvas and recovers after cursor motion",async({page},testInfo)=>{
+test("daylight wordmark uses shared particle physics without a static plate or pigment fading",async({page},testInfo)=>{
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.addInitScript(()=>localStorage.setItem("sado.theme","light"));
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
@@ -625,9 +625,7 @@ test("daylight wordmark uses a single crisp canvas and recovers after cursor mot
  await expect(canvas).toHaveCSS("opacity","1");await expect(field).toHaveAttribute("data-sculpture-theme","light");
  const frame=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
  const rest=await frame();
- // Compare every opaque pixel in the settled pigment layer, including the
- // letters directly under the cursor. Motion may add new pixels but must
- // never lighten, recolor or remove an existing solid pixel.
+ // Save the settled particle frame to verify local displacement and distant pigment stability.
  await canvas.evaluate(el=>{
   const c=el as HTMLCanvasElement;
   (c as HTMLCanvasElement & {restInk?:ImageData}).restInk=c.getContext("2d")!.getImageData(0,0,c.width,c.height);
@@ -639,24 +637,47 @@ test("daylight wordmark uses a single crisp canvas and recovers after cursor mot
  await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","0");
  await expect(canvas).toHaveCSS("opacity","1");await expect(canvas).toHaveAttribute("data-render-mode","local-particles");
  expect(await frame()).not.toBe(rest);
- const unchanged=await canvas.evaluate(el=>{
+ const result=await canvas.evaluate((el,pointer)=>{
   const c=el as HTMLCanvasElement & {restInk?:ImageData};
   const before=c.restInk!.data,after=c.getContext("2d")!.getImageData(0,0,c.width,c.height).data;
-  let checked=0,changed=0,added=0;
+  const b=c.getBoundingClientRect(),sx=c.width/b.width,sy=c.height/b.height;
+  const cx=(pointer.x-b.left)*sx,cy=(pointer.y-b.top)*sy;
+  let distant=0,changed=0,vacated=0,added=0,navy=0,navyDark=0;
   for(let i=0;i<before.length;i+=4){
-   if(before[i+3]===255){checked++;if(before[i]!==after[i]||before[i+1]!==after[i+1]||before[i+2]!==after[i+2]||after[i+3]!==255)changed++}
-   if(before[i+3]===0&&after[i+3]>180)added++;
+   const n=i/4,x=n%c.width,y=Math.floor(n/c.width);
+   const distance=Math.hypot((x-cx)/sx,(y-cy)/sy);
+   if(distance>110&&before[i+3]===255){
+    distant++;
+    if(before[i]!==after[i]||before[i+1]!==after[i+1]||before[i+2]!==after[i+2]||after[i+3]!==255)changed++;
+   }
+   if(distance<80&&before[i+3]>225&&after[i+3]<90)vacated++;
+   if(distance<80&&before[i+3]<20&&after[i+3]>225){added++;if(after[i+2]>after[i]&&after[i+1]>after[i]){navy++;if(after[i]<65&&after[i+1]<90&&after[i+2]<110)navyDark++}}
   }
-  return {checked,changed,added};
- });
- expect(unchanged.checked).toBeGreaterThan(1000);
- expect(unchanged.changed).toBe(0);
- expect(unchanged.added).toBeGreaterThan(0);
+  return {distant,changed,vacated,added,navy,navyDark};
+ },{x:r.x+r.width*.22,y:r.y+r.height*.48});
+ expect(result.distant).toBeGreaterThan(1000);
+ expect(result.changed).toBe(0);
+ expect(result.vacated).toBeGreaterThan(0);
+ expect(result.added).toBeGreaterThan(0);
+ expect(result.navy).toBeGreaterThan(0);
+ expect(result.navyDark/result.navy).toBeGreaterThan(.95);
+ await expect(canvas).toHaveAttribute("data-particle-engine","shared");
  await page.screenshot({path:testInfo.outputPath("daylight-local-particles.png")});
  await page.mouse.move(1,1);
  await expect(canvas).toHaveAttribute("data-render-mode","crisp",{timeout:8000});
  await expect(canvas).toHaveAttribute("data-displaced","0");
  expect(await frame()).toBe(rest);
+ const count=await canvas.getAttribute("data-count");
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await expect(canvas).toHaveAttribute("data-ink-theme","dark");
+ await expect(canvas).toHaveAttribute("data-particle-engine","shared");
+ await expect(canvas).toHaveAttribute("data-count",count!);
+ await page.mouse.move(r.x+r.width*.22,r.y+r.height*.48);
+ await expect.poll(async()=>Number(await canvas.getAttribute("data-displaced"))).toBeGreaterThan(20);
+ await page.mouse.move(1,1);
+ await expect(canvas).toHaveAttribute("data-render-mode","crisp",{timeout:8000});
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await expect(canvas).toHaveAttribute("data-ink-theme","light");
  await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
  await page.waitForTimeout(100);
  const frozen=await field.evaluate(el=>(el as HTMLCanvasElement).toDataURL());

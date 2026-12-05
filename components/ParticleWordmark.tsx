@@ -28,7 +28,7 @@ export default function ParticleWordmark(){
   const coarse=matchMedia("(pointer:coarse)").matches;
   const limit=coarse?3200:9400;
   const pointer:Pointer={x:0,y:0,px:0,py:0,active:false,speedX:0,speedY:0};
-  let dots:Dot[]=[],groups:Dot[][]=[],width=0,height=0,dpr=1,step=2.6,radius=90;
+  let dots:Dot[]=[],groups:Dot[][]=[],dayGroups:{color:string;dots:Dot[]}[]=[],width=0,height=0,dpr=1,step=2.6,radius=90;
   let disposed=false,raf=0,resizeFrame=0,last=0,clock=0,age=0,energy=0,everBuilt=false,fontReady=false,touchId:number|null=null;
   let box:DOMRect|null=null;
   let previousX=0,previousY=0,previousAt=0;
@@ -104,6 +104,9 @@ export default function ParticleWordmark(){
    }
    if(next.length<80){ready(false);return}
    dots=next;groups=INK.map((_,i)=>dots.filter(p=>p.ink===i));
+   const pigments=new Map<string,Dot[]>();
+   for(const dot of dots){let group=pigments.get(dot.dayColor);if(!group){group=[];pigments.set(dot.dayColor,group)}group.push(dot)}
+   dayGroups=Array.from(pigments,([color,dots])=>({color,dots}));
    const animate=!everBuilt&&!isPaused()&&root.dataset.reveal!=="settled";
    age=animate?0:2;energy=0;
    if(animate){for(const p of dots){p.x=p.hx+p.ox;p.y=p.hy+p.oy}}
@@ -114,7 +117,6 @@ export default function ParticleWordmark(){
   function draw(dt:number){
    if(!width||!height||!dots.length)return;
    const daylight=document.documentElement.dataset.theme==="light";
-   const palette=daylight?DAY_INK:INK;
    const tick=clamp(dt,0,2);
    let displaced=0,peak=0;
    const assembly=age<assemblyDuration;
@@ -148,7 +150,7 @@ export default function ParticleWordmark(){
      }
     }
     if(tick>0){
-     const stiffness=active?.115:(daylight?.105:.075);
+     const stiffness=active?.115:.075;
      // Semi-implicit substeps make the spring consistent at low frame rates.
      const steps=Math.max(1,Math.ceil(tick)),h=tick/steps,friction=Math.pow(damp,1/steps);
      for(let k=0;k<steps;k++){
@@ -164,29 +166,11 @@ export default function ParticleWordmark(){
    if(tick>0){pointer.px=px;pointer.py=py;pointer.speedX*=.7;pointer.speedY*=.7}
    energy=peak;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-   // Daylight uses a permanent opaque pigment plate once assembled. Pointer
-   // movement never erases it, changes its opacity, or changes its colors.
-   // Each moving particle inherits the exact pigment of its original location.
-   // Paint the core last, so moving particles cannot wash out even a single
-   // opaque pixel of the wordmark. The effect is a local particle wake.
-   const plateAlpha=daylight?smooth((age-(assemblyDuration-.24))/.24):0;
-   if(daylight&&plateAlpha>=.999){
-    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
-    if(peak>.35){
-     for(const p of dots){
-      const drift=Math.hypot(p.x-p.hx,p.y-p.hy);
-      if(drift<=.35)continue;
-      const r=p.r*1.14;
-      ctx.fillStyle=p.dayColor;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();
-     }
-    }
-    ctx.drawImage(plate,0,0,width,height);
-    ctx.globalAlpha=1;
-    canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme="light";
-    canvas.dataset.renderMode=peak>.35?"local-particles":"crisp";
-    return;
-   }
-   if(plateAlpha>0){ctx.globalAlpha=plateAlpha;ctx.drawImage(plate,0,0,width,height);ctx.globalAlpha=1}
+   // Both themes use the same moving particle geometry and spring simulation.
+   // The pigment canvas is a sampling source only: never composite an intact
+   // glyph underneath the moving particles. Light ink is fully opaque and
+   // uses slightly wider paint footprints to compensate for the bright ground.
+   ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
    // Only the moving cloud gets luminous streaks; the quiet wordmark remains crisp.
    if(peak>5){
     ctx.beginPath();let trails=0;
@@ -194,34 +178,35 @@ export default function ParticleWordmark(){
      const p=dots[i],v=Math.hypot(p.vx,p.vy);if(v<1.05||p.seed<.36)continue;
      ctx.moveTo(p.x-p.vx*(2+speed*2),p.y-p.vy*(2+speed*2));ctx.lineTo(p.x,p.y);trails++;
     }
-    ctx.strokeStyle=daylight?"#2d7790":"#75d8f0";ctx.globalAlpha=daylight?.36:.26;ctx.lineWidth=.65;ctx.stroke();
+    ctx.strokeStyle=daylight?"#173342":"#75d8f0";ctx.globalAlpha=.26;ctx.lineWidth=.65;ctx.stroke();
     // Wide, dim halos, followed by bright individual cores.
     ctx.beginPath();
     for(const p of dots){if(p.seed>.92&&Math.abs(p.x-p.hx)+Math.abs(p.y-p.hy)>7){ctx.moveTo(p.x+p.r*3,p.y);ctx.arc(p.x,p.y,p.r*3,0,TAU)}}
-    ctx.fillStyle=daylight?"#277d8e":"#72d8f3";ctx.globalAlpha=.10;ctx.fill();
+    ctx.fillStyle=daylight?"#173342":"#72d8f3";ctx.globalAlpha=.10;ctx.fill();
    }
    ctx.globalAlpha=1;
-   for(let i=0;i<groups.length;i++){
-    const group=groups[i];ctx.beginPath();ctx.fillStyle=palette[i];
-    for(const p of group){
-     
-     const r=p.r*(daylight?1.14:1);ctx.moveTo(p.x+r,p.y);ctx.arc(p.x,p.y,r,0,TAU)
+   const paintGroups=daylight?dayGroups:groups.map((dots,i)=>({color:INK[i],dots}));
+   for(const group of paintGroups){
+    ctx.beginPath();ctx.fillStyle=group.color;
+    for(const p of group.dots){
+     const r=p.r*(daylight?1.65:1);
+     ctx.moveTo(p.x+r,p.y);ctx.arc(p.x,p.y,r,0,TAU);
     }
     ctx.fill();
    }
    // Moving signal illuminates the actual particle cores, not a painted-over logo.
-   if(!isPaused()&&(!daylight||peak>3)){
+   if(!isPaused()&&!daylight){
     const phase=(clock%7.2)/7.2;
     const sweep=phase<.24?(phase/.24)*width:-100;
     ctx.beginPath();
     for(const p of dots){
      const moving=Math.abs(p.x-p.hx)+Math.abs(p.y-p.hy)>12;
-     const lit=(!daylight&&Math.abs(p.x-sweep)<17&&p.seed>.42)||(moving&&p.seed>.94);
+     const lit=(Math.abs(p.x-sweep)<17&&p.seed>.42)||(moving&&p.seed>.94);
      if(lit){ctx.moveTo(p.x+p.r*.9,p.y);ctx.arc(p.x,p.y,p.r*.9,0,TAU)}
     }
-    ctx.fillStyle=daylight?"#398b9d":"#efffff";ctx.globalAlpha=daylight?.45:.66;ctx.fill();
+    ctx.fillStyle="#efffff";ctx.globalAlpha=.66;ctx.fill();
    }
-   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme=daylight?"light":"dark";canvas.dataset.renderMode=daylight?(plateAlpha<.999?"assembling":peak>.35?"local-particles":"crisp"):"particles";
+   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme=daylight?"light":"dark";canvas.dataset.renderMode=assembly?"assembling":peak>.35?"local-particles":"crisp";canvas.dataset.particleEngine="shared";
   }
   function tick(now:number){
    raf=0;if(!visible()||isPaused())return;
