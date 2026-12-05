@@ -315,3 +315,72 @@ html[data-theme="light"] #intro .resonance-grain{opacity:.012}
 @media(max-width:600px){html[data-theme="light"] #intro .signal-sculpture{opacity:.82}html[data-theme="light"] #intro .resonance-vignette{background:radial-gradient(ellipse at 50% 46%,#f0eee6f2 0%,#f0eee6c0 25%,#f0eee650 45%,transparent 78%)}}
 @media(prefers-contrast:more){html[data-theme="light"] #intro .signal-sculpture{opacity:.45}}
 @media(forced-colors:active){html[data-theme="light"] #intro:not(.leaving) .particle-logo :is(.wordmark-sado,.ai){opacity:1!important;color:CanvasText!important}html[data-theme="light"] #intro .signal-sculpture{display:none}}
+
+/* Preference dock — one shared, tactile instrument for theme and language.
+   Keep native select semantics, keyboard/typeahead and platform picker. */
+:is(#intro .welcome-actions,.sado-preference-dock){
+ --dock-fill:linear-gradient(155deg,#1e3447ed,#101e30f5);
+ --dock-edge:#88aec34d;--dock-ink:#e2eff5;--dock-muted:#a4c4d3;--dock-accent:#8ce2df;
+ --dock-divider:#8ab4c333;--dock-hover:#8ce2df16;--dock-press:#8ce2df24;
+ --dock-shadow:0 8px 22px #05132144,inset 0 1px 0 #ffffff17;
+ display:flex;align-items:center;gap:0;padding:3px;min-width:0;
+ border:1px solid var(--dock-edge);border-radius:19px;background:var(--dock-fill);
+ box-shadow:var(--dock-shadow);color:var(--dock-ink);backdrop-filter:blur(18px) saturate(1.22);
+}
+html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock){
+ --dock-fill:linear-gradient(150deg,#f8f6eced,#dce6ddf5);
+ --dock-edge:#8fa7a2;--dock-ink:#173342;--dock-muted:#315e66;--dock-accent:#14665d;
+ --dock-divider:#75928c52;--dock-hover:#14665d12;--dock-press:#14665d22;
+ --dock-shadow:0 7px 20px #254c4920,0 1px 3px #254c4915,inset 0 1px 0 #ffffffb0;
+}
+#intro .welcome-actions{gap:0;top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));}
+.sado-preference-dock{flex:0 0 auto;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff10}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle{
+ position:relative;display:grid;place-items:center;flex:0 0 44px;
+ width:44px;height:44px;border:0;border-radius:14px;padding:0;
+ background:transparent;color:var(--dock-ink);box-shadow:none;
+ transition:background .18s,color .18s,transform .18s;
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg{
+ display:block;grid-area:1/1;transition:transform .36s cubic-bezier(.2,.75,.2,1),opacity .24s;transform-origin:center;
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-sun{opacity:1;transform:rotate(0) scale(1)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-moon{opacity:0;transform:rotate(-55deg) scale(.55)}
+html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-sun{display:block;opacity:0;transform:rotate(65deg) scale(.55)}
+html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-moon{display:block;opacity:1;transform:rotate(0) scale(1)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:hover,
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-control:hover{background:var(--dock-hover);color:var(--dock-accent)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:active{background:var(--dock-press);transform:scale(.94)}
+.sado-locale-control{
+ position:relative;display:flex;align-items:center;min-width:0;isolation:isolate;
+ border-radius:13px;color:var(--dock-ink);transition:background .18s,color .18s;
+}
+.sado-locale-control::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:1px;background:var(--dock-divider);pointer-events:none}
+.sado-locale-control :is(.locale-globe,.locale-chevron){position:absolute;pointer-events:none;z-index:1;color:var(--dock-muted)}
+.sado-locale-control .locale-globe{left:12px}
+.sado-locale-control .locale-chevron{right:9px}
+:is(#intro .welcome-actions,.sado-command .command-actions .sado-preference-dock) .sado-locale-control .sado-language{
+ appearance:none;-webkit-appearance:none;display:block;position:relative;width:100%;min-height:44px;
+ padding:0 29px 0 37px;border:0;border-radius:13px;background:transparent;color:var(--dock-ink);
+ box-shadow:none;font:650 13px/1.2 var(--sado-font,system-ui,sans-serif);letter-spacing:.015em;cursor:pointer;
+}
+:is(#intro .welcome-actions,.sado-command .command-actions .sado-preference-dock) .sado-locale-control .sado-language:hover{background:transparent;color:var(--dock-accent)}
+.sado-locale-control .sado-language option{background:#15283a;color:#e2eff5}
+html[data-theme="light"] .sado-locale-control .sado-language option{background:#f4f3ee;color:#173342}
+:is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-language):focus-visible{outline:2px solid var(--dock-accent);outline-offset:-2px}
+#intro .welcome-actions .sado-locale-control{min-width:135px}
+.sado-command .command-actions .sado-preference-dock .sado-language{min-width:75px;padding-left:28px;padding-right:21px;font-size:12px;letter-spacing:.04em}
+.sado-preference-dock .locale-globe{left:8px;width:15px;height:15px}
+.sado-preference-dock .locale-chevron{right:6px;width:12px;height:12px}
+@media(max-width:950px){
+ .sado-command .command-actions .sado-preference-dock .sado-language{min-width:54px;padding:0 19px 0 9px}
+ .sado-preference-dock .locale-globe{display:none}
+}
+@media(max-width:560px){
+ #intro .welcome-actions{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+ .sado-command .command-actions .sado-preference-dock{padding:1px;border-radius:15px}
+ .sado-command .command-actions .sado-preference-dock .sado-language{min-width:45px;padding:0 15px 0 6px;font-size:11px}
+ .sado-preference-dock .locale-chevron{right:3px;width:11px}
+}
+@media(prefers-reduced-motion:reduce){:is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-theme-toggle svg,.sado-locale-control){transition:none}}
+@media(forced-colors:active){:is(#intro .welcome-actions,.sado-preference-dock){background:Canvas;box-shadow:none;border-color:CanvasText;--dock-ink:ButtonText;--dock-accent:Highlight;--dock-muted:ButtonText;--dock-divider:CanvasText}:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle{border:1px solid ButtonText!important}}

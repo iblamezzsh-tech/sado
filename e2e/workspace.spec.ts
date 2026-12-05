@@ -685,3 +685,30 @@ test("daylight wordmark uses shared particle physics without a static plate or p
  await page.setViewportSize({width:390,height:844});await expect(canvas).toHaveAttribute("data-render-mode","crisp");
  await page.screenshot({path:testInfo.outputPath("daylight-crisp-mobile.png")});
 });
+
+test("preference dock keeps native language selection, theme and keyboard access on compact screens",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.setViewportSize({width:390,height:844});
+ await page.goto("/");
+ const dock=page.locator("#intro .welcome-actions"),theme=dock.locator("[data-sado-theme-toggle]"),locale=dock.locator("select");
+ await expect(dock).toBeVisible();await expect(locale).toHaveCSS("appearance","none");
+ await theme.focus();await page.keyboard.press("Space");
+ await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+ await expect(theme).toHaveAttribute("aria-pressed","true");
+ await locale.selectOption("ru");await expect(page.locator("#startBtn")).toHaveText("Начать");
+ await expect(theme).toHaveAttribute("aria-label","Включить тёмную тему");
+ await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
+ const panel=page.locator("#commandBar .sado-preference-dock");
+ await expect(panel).toBeVisible();
+ await expect(panel.locator("select")).toHaveValue("ru");
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});
+  const b=await panel.boundingBox(),c=await page.locator("#commandContext").boundingBox();
+  if(!b||!c)throw Error("Missing preferences or context");
+  expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);
+  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+ await panel.locator("select").selectOption("en");await expect(page.locator("html")).toHaveAttribute("lang","en");
+ await panel.locator("[data-sado-theme-toggle]").click();await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+});
