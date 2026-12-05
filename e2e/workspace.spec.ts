@@ -507,3 +507,22 @@ test("language switches persist and localized quick phrases preserve drafts",asy
  await expect(page.locator("#ttsInput")).toHaveValue("Мой текст Спасибо!");
  await page.reload();await expect(page.locator("#startBtn")).toHaveText("Start");
 });
+
+test("language selector stays on the right without overlapping navigation",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");await page.locator(".welcome-language").selectOption("ru");
+ await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
+ for(const width of [1440,1024,768,390,320]){
+  await page.setViewportSize({width,height:844});
+  const language=page.locator("#commandBar .command-actions [data-sado-locale]");
+  await expect(language).toBeVisible();
+  const b=await language.boundingBox(),c=await page.locator("#commandContext").boundingBox(),a=await page.locator("#commandBar .command-identity").boundingBox(),bar=await page.locator("#commandBar").boundingBox();
+  if(!b||!c||!a||!bar)throw Error("Missing navbar geometry");
+  expect(b.x).toBeGreaterThanOrEqual(c.x+c.width-1);
+  expect(c.x).toBeGreaterThanOrEqual(a.x+a.width-1);
+  expect(b.x+b.width).toBeLessThanOrEqual(bar.x+bar.width+1);
+  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ }
+});
