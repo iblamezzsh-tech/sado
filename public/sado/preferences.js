@@ -12,13 +12,16 @@
      !globe.getClientRects().length||getComputedStyle(c.trigger).visibility==="hidden"||
      c.root.closest('#intro[data-motion="paused"]'))return;
   c.globeAnimation?.cancel();
+  c.labelAnimation?.cancel();
+  const label=c.trigger.querySelector(".locale-label");
+  c.labelAnimation=label?.animate([{opacity:.65,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0px)"}],{duration:260,easing:"cubic-bezier(.2,.75,.2,1)",fill:"none"});
   c.globeAnimation=globe.animate([
    {transform:"rotateY(0deg)",offset:0},
    {transform:"rotateY(180deg)",offset:.5},
    {transform:"rotateY(360deg)",offset:1}
   ],{duration:480,easing:"cubic-bezier(.25,.65,.3,1)",fill:"none"});
  }
- motion.addEventListener?.("change",e=>{if(e.matches)for(const c of controls)c.globeAnimation?.cancel()});
+ motion.addEventListener?.("change",e=>{if(e.matches)for(const c of controls){c.globeAnimation?.cancel();c.labelAnimation?.cancel()}});
  function sync(){
   const lang=window.sadoLocale?.()||document.documentElement.lang||"uz",item=copy[lang]||copy.uz;
   for(const c of controls){
