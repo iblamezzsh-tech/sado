@@ -316,71 +316,84 @@ html[data-theme="light"] #intro .resonance-grain{opacity:.012}
 @media(prefers-contrast:more){html[data-theme="light"] #intro .signal-sculpture{opacity:.45}}
 @media(forced-colors:active){html[data-theme="light"] #intro:not(.leaving) .particle-logo :is(.wordmark-sado,.ai){opacity:1!important;color:CanvasText!important}html[data-theme="light"] #intro .signal-sculpture{display:none}}
 
-/* Preference dock — one shared, tactile instrument for theme and language.
-   Keep native select semantics, keyboard/typeahead and platform picker. */
+
+/* Signal Capsule. Two controls, one precisely aligned instrument. */
 :is(#intro .welcome-actions,.sado-preference-dock){
- --dock-fill:linear-gradient(155deg,#1e3447ed,#101e30f5);
- --dock-edge:#88aec34d;--dock-ink:#e2eff5;--dock-muted:#a4c4d3;--dock-accent:#8ce2df;
- --dock-divider:#8ab4c333;--dock-hover:#8ce2df16;--dock-press:#8ce2df24;
- --dock-shadow:0 8px 22px #05132144,inset 0 1px 0 #ffffff17;
- display:flex;align-items:center;gap:0;padding:3px;min-width:0;
- border:1px solid var(--dock-edge);border-radius:19px;background:var(--dock-fill);
- box-shadow:var(--dock-shadow);color:var(--dock-ink);backdrop-filter:blur(18px) saturate(1.22);
+ --dock-fill:linear-gradient(148deg,#1b2e3e,#101d2b);--dock-edge:#57748785;
+ --dock-ink:#f0f5f7;--dock-muted:#b2c9d5;--dock-accent:#99e2d7;
+ --dock-orbit:#213d4a;--dock-hover:#294556;--dock-div:#688a9c60;
+ --menu-fill:#142637;--menu-edge:#547382;--menu-selected:#234451;--menu-shadow:0 16px 40px #040b1480;
+ display:flex;align-items:center;flex-wrap:nowrap;gap:0;padding:4px;min-width:0;width:max-content;
+ border:1px solid var(--dock-edge);border-radius:999px;background:var(--dock-fill);color:var(--dock-ink);
+ box-shadow:0 7px 22px #030c1940,inset 0 1px 0 #ffffff16;backdrop-filter:blur(16px);
 }
 html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock){
- --dock-fill:linear-gradient(150deg,#f8f6eced,#dce6ddf5);
- --dock-edge:#8fa7a2;--dock-ink:#173342;--dock-muted:#315e66;--dock-accent:#14665d;
- --dock-divider:#75928c52;--dock-hover:#14665d12;--dock-press:#14665d22;
- --dock-shadow:0 7px 20px #254c4920,0 1px 3px #254c4915,inset 0 1px 0 #ffffffb0;
+ --dock-fill:linear-gradient(148deg,#f8f5eb,#e1e9df);--dock-edge:#94aaa1;
+ --dock-ink:#173342;--dock-muted:#365f62;--dock-accent:#14665d;--dock-orbit:#d4e4d8;
+ --dock-hover:#cfe1d8;--dock-div:#819d8f75;--menu-fill:#f3f2e9;--menu-edge:#a1b3a8;--menu-selected:#d8e7dd;
+ --menu-shadow:0 15px 36px #203f4830;
+ box-shadow:0 6px 18px #2b504a1c,inset 0 1px 0 #ffffffb0;
 }
-#intro .welcome-actions{gap:0;top:max(19px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));}
-.sado-preference-dock{flex:0 0 auto;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff10}
+#intro .welcome-actions{top:max(20px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));}
+.sado-preference-dock{flex:0 0 auto;gap:0;padding:3px}
 :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle{
- position:relative;display:grid;place-items:center;flex:0 0 44px;
- width:44px;height:44px;border:0;border-radius:14px;padding:0;
- background:transparent;color:var(--dock-ink);box-shadow:none;
- transition:background .18s,color .18s,transform .18s;
+ position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;
+ padding:0;border:0;border-radius:50%;background:var(--dock-orbit);color:var(--dock-accent);box-shadow:inset 0 0 0 1px var(--dock-div);cursor:pointer;
+ transition:background .2s ease,transform .2s ease;
 }
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg{
- display:block;grid-area:1/1;transition:transform .36s cubic-bezier(.2,.75,.2,1),opacity .24s;transform-origin:center;
-}
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-sun{opacity:1;transform:rotate(0) scale(1)}
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-moon{opacity:0;transform:rotate(-55deg) scale(.55)}
-html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-sun{display:block;opacity:0;transform:rotate(65deg) scale(.55)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle::after{content:"";position:absolute;inset:4px;border:1px dashed var(--dock-div);border-radius:50%;pointer-events:none;opacity:.7}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg{display:block;grid-area:1/1;transition:transform .35s cubic-bezier(.2,.75,.2,1),opacity .22s}
+:is(#intro .welcome-actions,.sado-preference-dock) .theme-sun{opacity:1;transform:rotate(0) scale(1)}
+:is(#intro .welcome-actions,.sado-preference-dock) .theme-moon{opacity:0;transform:rotate(-55deg) scale(.65)}
+html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-sun{display:block;opacity:0;transform:rotate(60deg) scale(.65)}
 html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-moon{display:block;opacity:1;transform:rotate(0) scale(1)}
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:hover,
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-control:hover{background:var(--dock-hover);color:var(--dock-accent)}
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:active{background:var(--dock-press);transform:scale(.94)}
-.sado-locale-control{
- position:relative;display:flex;align-items:center;min-width:0;isolation:isolate;
- border-radius:13px;color:var(--dock-ink);transition:background .18s,color .18s;
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:hover{background:var(--dock-hover)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:active{transform:scale(.94)}
+.sado-locale-control{position:relative;display:flex;align-items:center;flex:0 0 auto;min-width:0;margin-left:5px;padding-left:5px;border-left:1px solid var(--dock-div)}
+/* Native selector is only a fallback if the enhancement script fails. */
+.sado-locale-control [hidden]{display:none!important}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger{
+ display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:8px;min-height:44px;min-width:0;
+ width:max-content;padding:0 12px 0 10px;margin:0;border:0;border-radius:999px;background:transparent;
+ font:650 13px/1.2 var(--sado-font,system-ui,sans-serif);color:var(--dock-ink);white-space:nowrap;cursor:pointer;
+ transition:background .18s,color .18s;
 }
-.sado-locale-control::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:1px;background:var(--dock-divider);pointer-events:none}
-.sado-locale-control :is(.locale-globe,.locale-chevron){position:absolute;pointer-events:none;z-index:1;color:var(--dock-muted)}
-.sado-locale-control .locale-globe{left:12px}
-.sado-locale-control .locale-chevron{right:9px}
-:is(#intro .welcome-actions,.sado-command .command-actions .sado-preference-dock) .sado-locale-control .sado-language{
- appearance:none;-webkit-appearance:none;display:block;position:relative;width:100%;min-height:44px;
- padding:0 29px 0 37px;border:0;border-radius:13px;background:transparent;color:var(--dock-ink);
- box-shadow:none;font:650 13px/1.2 var(--sado-font,system-ui,sans-serif);letter-spacing:.015em;cursor:pointer;
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger:hover,
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger[aria-expanded="true"]{background:var(--dock-hover);color:var(--dock-ink)}
+.sado-locale-trigger :is(.locale-globe,.locale-chevron){position:static;display:block;flex:0 0 auto;color:var(--dock-muted);pointer-events:none}
+.sado-locale-trigger .locale-label{display:block;flex:0 0 auto;white-space:nowrap;line-height:1.2;letter-spacing:0;text-align:left}
+.sado-locale-trigger .locale-chevron{transition:transform .2s ease}
+.sado-locale-trigger[aria-expanded="true"] .locale-chevron{transform:rotate(180deg)}
+.sado-preference-dock .sado-locale-trigger{gap:5px;padding:0 8px;font-size:12px}
+.sado-preference-dock .locale-globe{width:15px;height:15px}
+.sado-locale-menu{
+ position:absolute;top:calc(100% + 12px);right:0;z-index:150;box-sizing:border-box;width:236px;max-width:calc(100vw - 24px);padding:8px;
+ border:1px solid var(--menu-edge);border-radius:18px;background:var(--menu-fill);color:var(--dock-ink);
+ box-shadow:var(--menu-shadow);overflow:hidden;transform-origin:top right;animation:locale-menu-in .18s cubic-bezier(.2,.75,.2,1) both;
 }
-:is(#intro .welcome-actions,.sado-command .command-actions .sado-preference-dock) .sado-locale-control .sado-language:hover{background:transparent;color:var(--dock-accent)}
-.sado-locale-control .sado-language option{background:#15283a;color:#e2eff5}
-html[data-theme="light"] .sado-locale-control .sado-language option{background:#f4f3ee;color:#173342}
-:is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-language):focus-visible{outline:2px solid var(--dock-accent);outline-offset:-2px}
-#intro .welcome-actions .sado-locale-control{min-width:135px}
-.sado-command .command-actions .sado-preference-dock .sado-language{min-width:75px;padding-left:28px;padding-right:21px;font-size:12px;letter-spacing:.04em}
-.sado-preference-dock .locale-globe{left:8px;width:15px;height:15px}
-.sado-preference-dock .locale-chevron{right:6px;width:12px;height:12px}
-@media(max-width:950px){
- .sado-command .command-actions .sado-preference-dock .sado-language{min-width:54px;padding:0 19px 0 9px}
- .sado-preference-dock .locale-globe{display:none}
+.sado-locale-menu.is-top-layer{position:fixed;inset:auto;left:var(--menu-x,12px);top:var(--menu-y,70px);width:var(--menu-width,236px);margin:0}
+@keyframes locale-menu-in{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.sado-locale-menu .locale-menu-heading{display:flex;align-items:center;gap:7px;padding:8px 9px 11px;color:var(--dock-muted);font:600 11px/1.3 var(--sado-font,system-ui,sans-serif);letter-spacing:.025em}
+.locale-heading-dot{width:6px;height:6px;background:var(--dock-accent);border-radius:50%;flex:none}
+.sado-locale-menu [data-locale-option]{
+ box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) 18px;gap:10px;align-items:center;
+ width:100%;min-height:49px;margin:2px 0;padding:7px 9px;border:1px solid transparent;border-radius:12px;
+ background:transparent;color:var(--dock-ink);text-align:left;font:600 13px/1.25 var(--sado-font,system-ui,sans-serif);cursor:pointer;white-space:nowrap;
 }
+.sado-locale-menu [data-locale-option]:hover,.sado-locale-menu [data-locale-option]:focus-visible{background:var(--dock-hover)}
+.sado-locale-menu [aria-checked="true"]{background:var(--menu-selected);border-color:var(--dock-div)}
+.sado-locale-menu .locale-monogram{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--dock-div);border-radius:10px;color:var(--dock-muted);font:700 11px/1 var(--sado-font,system-ui,sans-serif);letter-spacing:.04em}
+.sado-locale-menu [aria-checked="true"] .locale-monogram{color:var(--dock-accent);border-color:var(--dock-accent)}
+.sado-locale-menu .locale-check{visibility:hidden;color:var(--dock-accent)}
+.sado-locale-menu [aria-checked="true"] .locale-check{visibility:visible}
+:is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-locale-trigger,[data-locale-option]):focus-visible{outline:2px solid var(--dock-accent);outline-offset:-2px}
+@media(max-width:950px){.sado-preference-dock .locale-globe{display:none}.sado-preference-dock .sado-locale-trigger{padding:0 6px}}
 @media(max-width:560px){
  #intro .welcome-actions{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
- .sado-command .command-actions .sado-preference-dock{padding:1px;border-radius:15px}
- .sado-command .command-actions .sado-preference-dock .sado-language{min-width:45px;padding:0 15px 0 6px;font-size:11px}
- .sado-preference-dock .locale-chevron{right:3px;width:11px}
+ .sado-preference-dock{padding:1px}.sado-preference-dock .sado-locale-control{margin-left:2px;padding-left:2px}
+ .sado-preference-dock .sado-locale-trigger{padding:0 4px;gap:2px;min-width:44px;font-size:11px}
+ .sado-preference-dock .locale-chevron{width:10px;height:10px}
+ .sado-command .command-actions{gap:4px}
 }
-@media(prefers-reduced-motion:reduce){:is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-theme-toggle svg,.sado-locale-control){transition:none}}
-@media(forced-colors:active){:is(#intro .welcome-actions,.sado-preference-dock){background:Canvas;box-shadow:none;border-color:CanvasText;--dock-ink:ButtonText;--dock-accent:Highlight;--dock-muted:ButtonText;--dock-divider:CanvasText}:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle{border:1px solid ButtonText!important}}
+@media(prefers-reduced-motion:reduce){:is(#intro .welcome-actions,.sado-preference-dock) *{animation:none!important;transition:none!important}}
+@media(forced-colors:active){:is(#intro .welcome-actions,.sado-preference-dock){background:Canvas;box-shadow:none;border-color:CanvasText;--dock-ink:ButtonText;--dock-accent:Highlight;--dock-muted:ButtonText;--dock-div:CanvasText;--menu-fill:Canvas;--menu-edge:CanvasText;--menu-selected:Canvas}.sado-locale-menu [aria-checked="true"]{border-color:Highlight}}

@@ -1,4 +1,5 @@
-import {test,expect} from "@playwright/test";
+import {test,expect,type Page} from "@playwright/test";
+async function pickLocale(page:Page,scope:string,locale:string){const root=page.locator(scope);await root.locator("[data-locale-trigger]").click();await root.locator(`[data-locale-option="${locale}"]`).click();}
 test("welcome remains centered and cannot scroll at desktop and mobile dimensions",async({page})=>{
  await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
  for(const [width,height] of [[1363,586],[1280,720],[1920,1080],[390,844],[360,640],[320,568],[844,390]]){
@@ -492,7 +493,7 @@ test("language switches persist and localized quick phrases preserve drafts",asy
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
- await page.locator(".welcome-language").selectOption("ru");
+ await pickLocale(page,"#intro","ru");
  await expect(page.locator("#startBtn")).toHaveText("Начать");
  await page.locator("#startBtn").click();
  await expect(page.locator("#audienceTitle")).toContainText("Где и с кем");
@@ -502,7 +503,7 @@ test("language switches persist and localized quick phrases preserve drafts",asy
  await page.locator("#ttsInput").fill("Мой текст");
  await page.locator('#phraseChips [data-phrase="Rahmat!"]').click();
  await expect(page.locator("#ttsInput")).toHaveValue("Мой текст Спасибо!");
- await page.locator("#commandBar [data-sado-locale]").selectOption("en");
+ await pickLocale(page,"#commandBar","en");
  await expect(page.locator("#view-tts h2")).toHaveText("Let your conversation partner hear your message.");
  await expect(page.locator("#ttsInput")).toHaveValue("Мой текст Спасибо!");
  await page.reload();await expect(page.locator("#startBtn")).toHaveText("Start");
@@ -512,11 +513,11 @@ test("language selector sits left of conversation setting without overlapping na
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
- await page.goto("/");await page.locator(".welcome-language").selectOption("ru");
+ await page.goto("/");await pickLocale(page,"#intro","ru");
  await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
  for(const width of [1440,1024,768,390,320]){
   await page.setViewportSize({width,height:844});
-  const language=page.locator("#commandBar .command-actions [data-sado-locale]");
+  const language=page.locator("#commandBar .command-actions [data-locale-trigger]");
   await expect(language).toBeVisible();
   const b=await language.boundingBox(),c=await page.locator("#commandContext").boundingBox(),a=await page.locator("#commandBar .command-identity").boundingBox(),bar=await page.locator("#commandBar").boundingBox();
   if(!b||!c||!a||!bar)throw Error("Missing navbar geometry");
@@ -534,7 +535,7 @@ test("light and dark themes preserve drafts and language and survive reload",asy
  await page.goto("/");
  await page.locator("#intro [data-sado-theme-toggle]").click();
  await expect(page.locator("html")).toHaveAttribute("data-theme","light");
- await page.locator(".welcome-language").selectOption("en");
+ await pickLocale(page,"#intro","en");
  await page.locator("#startBtn").click();
  await page.locator('[data-audience="director"]').click();
  await page.locator('.command-tab[data-view="tts"]').click();
@@ -686,29 +687,46 @@ test("daylight wordmark uses shared particle physics without a static plate or p
  await page.screenshot({path:testInfo.outputPath("daylight-crisp-mobile.png")});
 });
 
-test("preference dock keeps native language selection, theme and keyboard access on compact screens",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
- await page.emulateMedia({reducedMotion:"reduce"});
- await page.setViewportSize({width:390,height:844});
- await page.goto("/");
- const dock=page.locator("#intro .welcome-actions"),theme=dock.locator("[data-sado-theme-toggle]"),locale=dock.locator("select");
- await expect(dock).toBeVisible();await expect(locale).toHaveCSS("appearance","none");
- await theme.focus();await page.keyboard.press("Space");
- await expect(page.locator("html")).toHaveAttribute("data-theme","light");
- await expect(theme).toHaveAttribute("aria-pressed","true");
- await locale.selectOption("ru");await expect(page.locator("#startBtn")).toHaveText("Начать");
- await expect(theme).toHaveAttribute("aria-label","Включить тёмную тему");
- await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
- const panel=page.locator("#commandBar .sado-preference-dock");
- await expect(panel).toBeVisible();
- await expect(panel.locator("select")).toHaveValue("ru");
- for(const width of [320,390,768,1440]){
-  await page.setViewportSize({width,height:844});
-  const b=await panel.boundingBox(),c=await page.locator("#commandContext").boundingBox();
-  if(!b||!c)throw Error("Missing preferences or context");
-  expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);
-  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+
+test("signal capsule: aligned labels, accessible menu and responsive viewport geometry",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.setViewportSize({width:1366,height:768});await page.goto("/");
+ const dock=page.locator("#intro .welcome-actions"),theme=dock.locator("[data-sado-theme-toggle]"),trigger=dock.locator("[data-locale-trigger]");
+ await expect(trigger).toBeVisible();await expect(dock.locator("select")).toBeHidden();
+ for(const mode of ["dark","light"]){
+  await expect(page.locator("html")).toHaveAttribute("data-theme",mode);
+  for(const width of [1366,390,320]){
+   await page.setViewportSize({width,height:768});
+   for(const lang of ["uz","ru","en"]){
+    await pickLocale(page,"#intro",lang);
+    const label=trigger.locator(".locale-label"),icon=trigger.locator(".locale-globe"),chev=trigger.locator(".locale-chevron");
+    const [a,b,c,d]=await Promise.all([icon.boundingBox(),label.boundingBox(),chev.boundingBox(),trigger.boundingBox()]);
+    if(!a||!b||!c||!d)throw Error("Missing capsule geometry");
+    expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThanOrEqual(2);
+    expect(Math.abs(c.y+c.height/2-b.y-b.height/2)).toBeLessThanOrEqual(2);
+    expect(b.x).toBeGreaterThanOrEqual(a.x+a.width);expect(c.x).toBeGreaterThanOrEqual(b.x+b.width);
+    expect(c.x+c.width).toBeLessThanOrEqual(d.x+d.width);
+    expect(await label.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+   }
+   await trigger.click();const menu=dock.getByRole("menu");await expect(menu).toBeVisible();
+   const bounds=await menu.boundingBox();if(!bounds)throw Error("Missing menu");
+   expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+   await expect(menu.getByRole("menuitemradio",{name:"English"})).toHaveAttribute("aria-checked","true");
+   await page.keyboard.press("Home");await page.keyboard.press("Enter");
+   await expect(menu).toBeHidden();await expect(trigger).toBeFocused();await expect(page.locator("html")).toHaveAttribute("lang","uz");
+   await trigger.click();await page.keyboard.press("Escape");await expect(menu).toBeHidden();await expect(trigger).toBeFocused();
+  }
+  await page.screenshot({path:testInfo.outputPath("welcome-signal-capsule-"+mode+".png")});
+  if(mode==="dark"){await theme.focus();await page.keyboard.press("Space");}
  }
- await panel.locator("select").selectOption("en");await expect(page.locator("html")).toHaveAttribute("lang","en");
+ await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
+ const panel=page.locator("#commandBar .sado-preference-dock");await expect(panel).toBeVisible();
+ for(const width of [320,390,768,1440]){
+  await page.setViewportSize({width,height:844});const b=await panel.boundingBox(),c=await page.locator("#commandContext").boundingBox();
+  if(!b||!c)throw Error("Missing command controls");expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);
+  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  await pickLocale(page,"#commandBar","en");await expect(panel.locator(".locale-label")).toHaveText("EN");
+ }
  await panel.locator("[data-sado-theme-toggle]").click();await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
 });
