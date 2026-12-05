@@ -4,9 +4,25 @@
  const controls=[...document.querySelectorAll(".sado-locale-control")].map(root=>({root,select:root.querySelector("select"),trigger:root.querySelector("[data-locale-trigger]"),menu:root.querySelector(".sado-locale-menu")})).filter(c=>c.select&&c.trigger&&c.menu);
  let active=null;
  const options=c=>[...c.menu.querySelectorAll("[data-locale-option]")];
+ // A brief globe turn acknowledges a real language change, not menu opening.
+ const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+ function turnGlobe(c){
+  const globe=c.trigger.querySelector(".locale-globe");
+  if(!globe||typeof globe.animate!=="function"||motion.matches||
+     !globe.getClientRects().length||getComputedStyle(c.trigger).visibility==="hidden"||
+     c.root.closest('#intro[data-motion="paused"]'))return;
+  c.globeAnimation?.cancel();
+  c.globeAnimation=globe.animate([
+   {transform:"rotateY(0deg)",offset:0},
+   {transform:"rotateY(180deg)",offset:.5},
+   {transform:"rotateY(360deg)",offset:1}
+  ],{duration:480,easing:"cubic-bezier(.25,.65,.3,1)",fill:"none"});
+ }
+ motion.addEventListener?.("change",e=>{if(e.matches)for(const c of controls)c.globeAnimation?.cancel()});
  function sync(){
   const lang=window.sadoLocale?.()||document.documentElement.lang||"uz",item=copy[lang]||copy.uz;
   for(const c of controls){
+   const previous=c.root.dataset.activeLocale;
    c.select.value=lang;
    c.root.dataset.activeLocale=lang;
    c.trigger.querySelector("[data-locale-label]").textContent=c.root.closest("#intro")?item.name:lang.toUpperCase();
@@ -14,6 +30,7 @@
    c.menu.setAttribute("aria-label",item.label);
    c.menu.querySelector("[data-locale-heading]").textContent=item.heading;
    for(const opt of options(c))opt.setAttribute("aria-checked",String(opt.dataset.localeOption===lang));
+   if(previous&&previous!==lang)turnGlobe(c);
   }
  }
  function position(c){

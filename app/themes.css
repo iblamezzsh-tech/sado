@@ -356,10 +356,9 @@ html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sad
  position:relative;display:grid;grid-template-columns:18px auto 12px;align-items:center;column-gap:9px;box-sizing:border-box;width:max-content;min-height:46px;min-width:0;
  padding:0 9px;margin:0;border:0;border-radius:0;background:transparent;color:var(--dock-ink);font:650 13px/1.2 var(--sado-font,system-ui,sans-serif);white-space:nowrap;cursor:pointer;transition:color .22s;
 }
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger::after{content:"";position:absolute;bottom:3px;left:9px;right:9px;height:1px;background:linear-gradient(90deg,var(--dock-accent) 0 12%,var(--dock-div) 12% 100%);transition:background .25s;pointer-events:none}
 :is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger:hover,:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger[aria-expanded="true"]{color:var(--dock-accent);background:transparent}
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger[aria-expanded="true"]::after{background:var(--dock-accent)}
 .sado-locale-trigger :is(.locale-globe,.locale-chevron){position:static;display:block;flex:none;color:var(--dock-accent);pointer-events:none}
+.sado-locale-trigger .locale-globe{transform-origin:center;transform-box:fill-box}
 .sado-locale-trigger .locale-chevron{width:12px;height:12px;transition:transform .26s}
 .sado-locale-trigger[aria-expanded="true"] .locale-chevron{transform:rotate(180deg)}
 .sado-locale-trigger .locale-label{display:block;white-space:nowrap;letter-spacing:.015em;text-align:left}

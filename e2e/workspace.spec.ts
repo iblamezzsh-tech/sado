@@ -759,3 +759,40 @@ test("living signal optional guide is usable in both themes and all languages wi
  await page.screenshot({path:testInfo.outputPath("welcome-living-guide-mobile-light.png")});
  await guide.locator(".guide-start").click();await expect(guide).toBeHidden();await expect(page.locator("#audienceModal")).toBeVisible();
 });
+
+test("locale control has no decorative progress line and turns only on a real language change",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ await page.addInitScript(()=>{
+  const original=Element.prototype.animate;
+  Element.prototype.animate=function(...args:Parameters<typeof original>){
+   if(this.classList.contains("locale-globe")){
+    const el=this as SVGElement;
+    el.dataset.turns=String(Number(el.dataset.turns||"0")+1);
+   }
+   return original.apply(this,args);
+  };
+ });
+ await page.setViewportSize({width:1366,height:768});await page.goto("/");
+ const trigger=page.locator("#intro [data-locale-trigger]"),globe=trigger.locator(".locale-globe");
+ await expect(trigger).toBeVisible();
+ expect(await trigger.evaluate(el=>getComputedStyle(el,"::after").content)).toBe("none");
+ await pickLocale(page,"#intro","uz");
+ await expect(globe).not.toHaveAttribute("data-turns",/\d+/);
+ await pickLocale(page,"#intro","en");
+ await expect(globe).toHaveAttribute("data-turns","1");
+ await expect(trigger.locator(".locale-label")).toHaveText("English");
+ await pickLocale(page,"#intro","en");
+ await expect(globe).toHaveAttribute("data-turns","1");
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await pickLocale(page,"#intro","ru");
+ await expect(globe).toHaveAttribute("data-turns","1");
+ await expect(trigger.locator(".locale-label")).toHaveText("Русский");
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ expect(await trigger.evaluate(el=>getComputedStyle(el,"::after").content)).toBe("none");
+ await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
+ const studio=page.locator("#commandBar [data-locale-trigger]");
+ await expect(studio).toBeVisible();
+ expect(await studio.evaluate(el=>getComputedStyle(el,"::after").content)).toBe("none");
+ await pickLocale(page,"#commandBar","en");await expect(studio.locator(".locale-label")).toHaveText("EN");
+});
