@@ -197,8 +197,8 @@
         if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")+" "+uiT(item.word)+" "+uiT(item.desc||item.handRule||"")).includes(normalize(q)));
         byId("signSearchEmpty").hidden=items.length>0;
         document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
-        byId("atlasReaderTitle").textContent="Ishorani tanlang";
-        byId("atlasReaderDesc").textContent="Kartani ochib, qo‘l harakatining tavsifini o‘qing.";
+        byId("atlasReaderTitle").textContent=uiT("Ishorani tanlang");
+        byId("atlasReaderDesc").textContent=uiT("Kartani ochib, qo‘l harakatining tavsifini o‘qing.");
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
                 
@@ -246,7 +246,7 @@
         const a=ghost.animate([{transform:"translate(-50%,-50%) scale(.85)",opacity:0},{opacity:1,offset:.18},{transform:"translate(calc(-50% + "+(to.left+to.width/2-from.left-from.width/2)+"px),calc(-50% + "+(to.top+to.height/2-from.top-from.height/2)+"px)) scale(1)",opacity:0}],{duration:480,easing:"cubic-bezier(.2,.8,.2,1)"});
         a.finished.then(()=>ghost.remove(),()=>ghost.remove());
     }
-    function invalidateDraft() { sentenceRequest++; approvedDraft = false; draftWords = []; const field = byId("approvedSentence"); if(field) field.value = ""; finalSentenceEl.innerText = "Natija shu yerda chiqadi..."; setSentenceLoading(false); }
+    function invalidateDraft() { sentenceRequest++; approvedDraft = false; draftWords = []; const field = byId("approvedSentence"); if(field) field.value = ""; finalSentenceEl.innerText = uiT("Natija shu yerda chiqadi..."); setSentenceLoading(false); }
     function showDraft(text, words) { draftWords = [...words]; approvedDraft = false; finalSentenceEl.innerText = text; byId("approvedSentence").value = text; animateSentence(); }
     function addWordFromCamera(word) {
         const cleanWord = (word || "").trim();
@@ -1426,6 +1426,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (!('speechSynthesis' in window)) throw new Error("NO_BROWSER_VOICE");
         const token = speakToken;
         const voice = pickPleasantVoice();
+        if(uiLocale()!=="uz" && !voice && window.speechSynthesis.getVoices().length)throw new Error("NO_LOCALE_VOICE");
         const voiceLang = voice ? voice.lang : speechLocale();
         const prepared = uiLocale()==="uz"?prepareSpeechText(text, voiceLang):String(text);
         const chunks = splitIntoChunks(prepared);
@@ -1575,7 +1576,7 @@ Javobni FAQAT JSON formatida qaytar:
                 console.warn(engine + " ovozi ishlamadi:", e);
                 if (engine === "browser") {
                     setSpeaking(false);
-                    setVoiceStatus("Bu brauzerda ovozli o‘qish ishlamadi.", "warn");
+                    setVoiceStatus(e?.message==="NO_LOCALE_VOICE"?"Tanlangan til uchun mos ovoz topilmadi.":"Bu brauzerda ovozli o‘qish ishlamadi.", "warn");
                 }
                 if (engine === 'mux') {
                     if (e.partial) {
@@ -1767,7 +1768,7 @@ Javobni FAQAT JSON formatida qaytar:
         collectedWords = [];
         lastSpokenSentence = "";
         renderWordsBuffer();
-        finalSentenceEl.innerText = "Natija shu yerda chiqadi...";
+        finalSentenceEl.innerText = uiT("Natija shu yerda chiqadi...");
         setSentenceLoading(false);
     }
 
@@ -1790,7 +1791,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (state === "rec") btn.textContent = "To‘xtatish va yuborish";
         else if (state === "opening") btn.textContent = "Mikrofon ochilmoqda...";
         else if (state === "busy") btn.textContent = "Nutq qayta ishlanmoqda…";
-        else btn.textContent = muxKey() ? "Gapirish (Muxlisa AI)" : "Mikrofonni yoqish";
+        else btn.textContent = uiLocale()==="uz" && muxKey() ? "Gapirish (Muxlisa AI)" : "Mikrofonni yoqish";
         if (state !== "rec") byId("micMeterFill").style.width = "0%";
     }
 
@@ -1967,7 +1968,7 @@ Javobni FAQAT JSON formatida qaytar:
     function startBrowserListening() {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-            alert("Brauzeringiz ovoz tanishni qo‘llab-quvvatlamaydi. Google Chrome ishlating.");
+            alert(uiT("Brauzeringiz ovoz tanishni qo‘llab-quvvatlamaydi. Google Chrome ishlating."));
             return;
         }
         stopSpeaking();
@@ -2406,7 +2407,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (!collectedWords.length) {
             selectedWordIdx = -1;
             renderedWordCount = 0;
-            wordsBufferEl.textContent = "Hali kameraga qo‘l ishorasi ko‘rsatilmadi...";
+            wordsBufferEl.textContent = uiT("Hali kameraga qo‘l ishorasi ko‘rsatilmadi...");
             return;
         }
         if (selectedWordIdx >= collectedWords.length) selectedWordIdx = -1;
@@ -2612,7 +2613,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function clearLog() {
-        if (!convoLog.length || !window.confirm("Suhbat tarixini o‘chirasizmi?")) return;
+        if (!convoLog.length || !window.confirm(uiT("Suhbat tarixini o‘chirasizmi?"))) return;
         convoLog.length = 0;
         persistHistory(); renderLog();
     }
@@ -2623,6 +2624,8 @@ Javobni FAQAT JSON formatida qaytar:
     let quickToken = 0;
 
     function offlineQuickReplies(text, audKey) {
+        if(uiLocale()==="ru")return ["Спасибо.","Пожалуйста, повторите.","Мне нужно уточнить."];
+        if(uiLocale()==="en")return ["Thank you.","Please repeat that.","I need to clarify."];
         const t = String(text).toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
         const has = (...ws) => ws.some(w => t.includes(w));
         if (has("assalom", "salom")) return ["Assalomu alaykum!", "Salom, eshitaman.", "Yaxshimisiz?"];
@@ -2698,7 +2701,7 @@ Javobni FAQAT JSON formatida qaytar:
 Muhit: "${prof.name}" (${prof.phrase}).
 Suhbatdosh hozir shunday dedi: "${text}".
 ${mine}
-Foydalanuvchi nomidan aytiladigan 3 ta qisqa, tabiiy, o'zbekcha javob gapini taklif qil. Har biri 3-9 so'z, bir-biridan ma'nosi farq qilsin (rozi bo'lish, aniqlashtirish, rad etish yoki kechirim so'rash). Emoji ishlatma.
+Foydalanuvchi nomidan aytiladigan 3 ta qisqa, tabiiy javob gapini ${uiLocale()==="ru"?"rus":uiLocale()==="en"?"ingliz":"o‘zbek"} tilida taklif qil. Har biri 3-9 so'z, bir-biridan ma'nosi farq qilsin (rozi bo'lish, aniqlashtirish, rad etish yoki kechirim so'rash). Emoji ishlatma.
 Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
                 const parsed = await geminiJSON([{ text: prompt }]);
                 replies = (Array.isArray(parsed.javoblar) ? parsed.javoblar : [])
@@ -3427,7 +3430,10 @@ Javobni FAQAT JSON formatida qaytar:
         stopSpeaking();try{browserRec?.stop()}catch(_){};stopRecording();
         const nonUz=uiLocale()!=="uz";
         document.querySelectorAll(".voice-pick button[data-voice]").forEach(b=>{b.disabled=nonUz;b.title=nonUz?uiT("Tanlangan til uchun brauzer ovozi ishlatiladi."):"";});
-        updateIdleVoiceStatus();renderSignGuide();
+        quickToken++;updateIdleVoiceStatus();renderSignGuide();
+        if(!collectedWords.length)wordsBufferEl.textContent=uiT("Hali kameraga qo‘l ishorasi ko‘rsatilmadi...");
+        if(!byId("approvedSentence").value.trim()&&!finalSentenceEl.classList.contains("loading"))finalSentenceEl.textContent=uiT("Natija shu yerda chiqadi...");
+        if(!speechLog.length)setSpeechMessage("Suhbatdosh nutqi shu yerda ko‘rinadi...");
     });
     if(uiLocale()!=="uz")window.dispatchEvent(new CustomEvent("sado:locale",{detail:uiLocale()}));
     window.sadoWorkspaceReady = true;
