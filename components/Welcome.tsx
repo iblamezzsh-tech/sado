@@ -23,11 +23,13 @@ const strands=Array.from({length:34},(_,i)=>{
 const motionKey="sado.welcome.motion";
 const copyParts=[{text:"Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun",accent:false},{text:"imo-ishora, matn va ovoz",accent:true},{text:"orqali muloqot qilishga yordam beruvchi platforma.",accent:false}];
 // Keep native text, spacing and word wrapping. Only the visual glyphs animate.
-function WelcomeCopy(){
+function WelcomeCopy({locale}:{locale:string}){
+ const parts=locale==="ru"?[{text:"Платформа для общения людей с нарушениями слуха и речи с помощью",accent:false},{text:"жестов, текста и голоса",accent:true}]:locale==="en"?[{text:"A platform that helps deaf, hard-of-hearing and speech-disabled people communicate through",accent:false},{text:"gestures, text and voice.",accent:true}]:copyParts;
  let index=0;
- return <p className="sado-description">{copyParts.map((part,i)=><span key={i} className={part.accent?"copy-accent":"copy-part"}>{i>0?" ":""}{part.text.split(" ").map((word,j)=><span key={j} className="copy-fragment">{j>0?" ":""}<span className="copy-word">{Array.from(word).map((glyph,k)=><span key={k} className="copy-glyph" style={{"--glyph-delay":Math.round(index++*7.5)+"ms"} as CSSProperties}>{glyph}</span>)}</span></span>)}</span>)}</p>;
+ return <p className="sado-description">{parts.map((part,i)=><span key={i} className={part.accent?"copy-accent":"copy-part"}>{i>0?" ":""}{part.text.split(" ").map((word,j)=><span key={j} className="copy-fragment">{j>0?" ":""}<span className="copy-word">{Array.from(word).map((glyph,k)=><span key={k} className="copy-glyph" style={{"--glyph-delay":Math.round(index++*7.5)+"ms"} as CSSProperties}>{glyph}</span>)}</span></span>)}</span>)}</p>;
 }
-export default function Welcome({status,onStart}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void}){
+export default function Welcome({status,onStart,locale,onLocale}:{status:"loading"|"ready"|"error";onStart:(mode:"main"|"stt"|"tts")=>void;locale:string;onLocale:(value:string)=>void}){
+ const tr=(uz:string,ru:string,en:string)=>locale==="ru"?ru:locale==="en"?en:uz;
  const root=useRef<HTMLElement>(null);
  const [paused,setPaused]=useState(false);
  const [systemReduce,setSystemReduce]=useState(false);
@@ -89,15 +91,16 @@ export default function Welcome({status,onStart}:{status:"loading"|"ready"|"erro
   <div className="sado-content">
    <div className="intro-center">
     <h1 id="welcome-title" className="intro-logo particle-logo" aria-label="Sado AI"><span className="wordmark-sado" data-wordmark="Sado">Sado</span><span className="ai"><span className="ltr">A</span><span className="ltr">I</span></span><ParticleWordmark/></h1>
-    <WelcomeCopy/>
+    <WelcomeCopy locale={locale}/>
     <div className="eq" aria-hidden="true">{bars.map((b,i)=><i key={i} style={{"--h":b.height+"px","--phase":b.phase+"s"} as CSSProperties}/>)}</div>
    </div>
-   <button id="startBtn" className="intro-start" type="button" onClick={()=>{setSettled(true);setCopySettled(true);onStart("main")}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="hero-action-in")setSettled(true)}} disabled={status!=="ready"}><span>{status==="loading"?"Tayyorlanmoqda…":status==="error"?"Yuklanmadi":"Boshlash"}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-   {status==="error"&&<p className="sado-welcome-error" role="alert">Ilova yuklanmadi. <button type="button" onClick={()=>location.reload()}>Qayta yuklash</button></p>}
+   <button id="startBtn" className="intro-start" type="button" onClick={()=>{setSettled(true);setCopySettled(true);onStart("main")}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="hero-action-in")setSettled(true)}} disabled={status!=="ready"}><span>{status==="loading"?tr("Tayyorlanmoqda…","Подготовка…","Loading…"):status==="error"?tr("Yuklanmadi","Ошибка загрузки","Load failed"):tr("Boshlash","Начать","Start")}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   {status==="error"&&<p className="sado-welcome-error" role="alert">{tr("Ilova yuklanmadi.","Не удалось загрузить приложение.","The application could not load.")} <button type="button" onClick={()=>location.reload()}>{tr("Qayta yuklash","Перезагрузить","Reload")}</button></p>}
   </div>
-  <button type="button" className="resonance-motion" aria-label={systemReduce?"Animatsiya o‘chiq":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} title={systemReduce?"Tizim animatsiyani cheklagan":paused?"Animatsiyani yoqish":"Animatsiyani to‘xtatish"} aria-pressed={still} disabled={systemReduce} onClick={toggleMotion}>
+  <button type="button" className="resonance-motion" aria-label={systemReduce?tr("Animatsiya o‘chiq","Анимация отключена","Motion off"):paused?tr("Animatsiyani yoqish","Включить анимацию","Resume motion"):tr("Animatsiyani to‘xtatish","Остановить анимацию","Pause motion")} title={systemReduce?tr("Tizim animatsiyani cheklagan","Анимация ограничена системой","Motion limited by system"):paused?tr("Animatsiyani yoqish","Включить анимацию","Resume motion"):tr("Animatsiyani to‘xtatish","Остановить анимацию","Pause motion")} aria-pressed={still} disabled={systemReduce} onClick={toggleMotion}>
    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{still?<path d="m8 5 12 7-12 7Z"/>:<><path d="M9 5v14m6-14v14"/></>}</svg>
   </button>
+  <select className="sado-language welcome-language" aria-label="Language / Til / Язык" value={locale} onChange={e=>onLocale(e.target.value)}><option value="uz">O‘zbekcha</option><option value="ru">Русский</option><option value="en">English</option></select>
   <div className="resonance-exit" aria-hidden="true"/>
  </main>
 }

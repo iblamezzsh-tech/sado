@@ -487,3 +487,23 @@ test("Muxlisa TTS is reachable from voice studio without granting camera or micr
  await expect(page.locator("#cloudConsent")).not.toBeChecked();
  await expect(page.locator("#view-tts .voice-status")).toContainText("Brauzer ovozi");
 });
+
+test("language switches persist and localized quick phrases preserve drafts",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.goto("/");
+ await page.locator(".welcome-language").selectOption("ru");
+ await expect(page.locator("#startBtn")).toHaveText("Начать");
+ await page.locator("#startBtn").click();
+ await expect(page.locator("#audienceTitle")).toContainText("Где и с кем");
+ await page.locator('[data-audience="hospital"]').click();
+ await page.locator('.command-tab[data-view="tts"]').click();
+ await expect(page.locator("#view-tts h2")).toHaveText("Озвучьте написанное для собеседника.");
+ await page.locator("#ttsInput").fill("Мой текст");
+ await page.locator('#phraseChips [data-phrase="Rahmat!"]').click();
+ await expect(page.locator("#ttsInput")).toHaveValue("Мой текст Спасибо!");
+ await page.locator("#commandBar [data-sado-locale]").selectOption("en");
+ await expect(page.locator("#view-tts h2")).toHaveText("Let your conversation partner hear your message.");
+ await expect(page.locator("#ttsInput")).toHaveValue("Мой текст Спасибо!");
+ await page.reload();await expect(page.locator("#startBtn")).toHaveText("Start");
+});

@@ -1,4 +1,7 @@
 
+    const uiLocale=()=>window.sadoLocale?.()||"uz";
+    const uiT=(value)=>window.sadoT?.(value)||value;
+    const speechLocale=()=>({uz:"uz-UZ",ru:"ru-RU",en:"en-US"})[uiLocale()]||"uz-UZ";
     const CORE_24_SIGNS = [
         { sticker: "🫡", word: "Salom", desc: "5 barmoq ochiq kaft yuqori sohada ko‘rsatiladi.", handRule: "Qo‘l: 5 ochiq barmoq, yuqori sohada" },
         { sticker: "🙏", word: "Iltimos", desc: "Ochiq kaft ko‘krak/o‘rta sohada doira shaklida harakatlanadi.", handRule: "Qo‘l: ochiq kaft, o‘rta sohada" },
@@ -189,9 +192,9 @@
         }
 
         if (currentListTab === "all") items = [...customSignItems(), ...items];
-        const q=byId("signSearch").value.trim().toLocaleLowerCase("uz");
-        const normalize=s=>String(s||"").toLocaleLowerCase("uz").replace(/[‘’ʻʼ']/g,"");
-        if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")).includes(normalize(q)));
+        const q=byId("signSearch").value.trim().toLocaleLowerCase(uiLocale());
+        const normalize=s=>String(s||"").toLocaleLowerCase(uiLocale()).replace(/[‘’ʻʼ']/g,"");
+        if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")+" "+uiT(item.word)+" "+uiT(item.desc||item.handRule||"")).includes(normalize(q)));
         byId("signSearchEmpty").hidden=items.length>0;
         document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
         byId("atlasReaderTitle").textContent="Ishorani tanlang";
@@ -200,8 +203,8 @@
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
                 
                 <div class="ref-text">
-                    <button type="button" class="atlas-open" aria-pressed="false"><strong>${escHtml(item.word)}</strong><span aria-hidden="true">↗</span></button>
-                    <span>${escHtml(item.desc || item.handRule || "")}</span>
+                    <button type="button" class="atlas-open" aria-pressed="false"><strong>${escHtml(item.custom?item.word:uiT(item.word))}</strong><span aria-hidden="true">↗</span></button>
+                    <span>${escHtml(item.custom?(item.desc||item.handRule||""):uiT(item.desc||item.handRule||""))}</span>
                     
                     ${item.custom ? `<button type="button" class="ref-del" data-del="${escHtml(item.word)}">O‘chirish</button>` : ''}
                 </div>
@@ -891,6 +894,7 @@ Javobni FAQAT JSON formatida qaytar:
         const voices = window.speechSynthesis.getVoices() || [];
         if (voices.length === 0) return null;
 
+        if(uiLocale()!=="uz")return voices.find(v=>v.lang.toLowerCase()===speechLocale().toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(uiLocale()))||null;
         const choice = document.getElementById('voiceChoice')?.value || 'auto';
         if (choice.startsWith('v:')) {
             const uri = choice.slice(2);
@@ -1329,6 +1333,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function updateIdleVoiceStatus() {
         setMicState(micState);
+        if (uiLocale()!=="uz") {setVoiceStatus("Tanlangan til uchun brauzer ovozi ishlatiladi.");return;}
         if (navigator.onLine === false) setVoiceStatus("Internet yo‘q. Brauzer ovozi zaxirada.", "warn");
         else if (ttsCanUseMux()) setVoiceStatus("Muxlisa AI tayyor. O‘zbekcha tabiiy ovozni tanlang.", "mux");
         else if (muxAvailability === true) setVoiceStatus("Muxlisa AI tayyor. Birinchi o‘qishda matn yuborishga ruxsat so‘raladi.", "mux");
@@ -1421,8 +1426,8 @@ Javobni FAQAT JSON formatida qaytar:
         if (!('speechSynthesis' in window)) throw new Error("NO_BROWSER_VOICE");
         const token = speakToken;
         const voice = pickPleasantVoice();
-        const voiceLang = voice ? voice.lang : "uz-UZ";
-        const prepared = prepareSpeechText(text, voiceLang);
+        const voiceLang = voice ? voice.lang : speechLocale();
+        const prepared = uiLocale()==="uz"?prepareSpeechText(text, voiceLang):String(text);
         const chunks = splitIntoChunks(prepared);
 
         const presets = {
@@ -1441,7 +1446,7 @@ Javobni FAQAT JSON formatida qaytar:
 
         chunks.forEach((part, idx) => {
             const u = new SpeechSynthesisUtterance(part);
-            if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'uz-UZ'; }
+            if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = speechLocale(); }
             let rate = base.rate * (isNative ? 1 : 0.97);
             let pitch = base.pitch;
             if (/\?$/.test(part)) pitch += 0.08;                        // savol ohangi
@@ -1526,7 +1531,7 @@ Javobni FAQAT JSON formatida qaytar:
 
         const tone = byId('voiceTone')?.value || 'natural';
         const choice = byId('voiceChoice')?.value || 'auto';
-        const browserChosen = choice === 'browser' || choice.startsWith('v:');
+        const browserChosen = uiLocale()!=="uz" || choice === 'browser' || choice.startsWith('v:');
         // Check actual server configuration, not whether a secret exists in the DOM.
         if (!browserChosen && navigator.onLine !== false && !ttsCanUseMux()) {
             try { const ctx = getAudioCtx(); if (ctx.state === "suspended") ctx.resume().catch(()=>{}); } catch (_) {}
@@ -1562,6 +1567,7 @@ Javobni FAQAT JSON formatida qaytar:
                 setSpeaking(true, Math.max(1500, text.length * 70));
                 speakWithBrowser(text, tone);
                 if (note) setVoiceStatus(note + " Brauzer ovozi ishlatildi.", "warn");
+                else if(browserChosen)setVoiceStatus("Ovoz: brauzer");
                 else setVoiceStatus(muxAvailability === true && !ttsCanUseMux() ? "Ovoz: brauzer (Muxlisa uchun ruxsat berilmadi)." : "Ovoz: brauzer — Muxlisa mavjud emas yoki internet uzilgan.");
                 return;
             } catch (e) {
@@ -1789,7 +1795,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function setSpeechMessage(msg) {
-        byId("speechOutput").textContent = msg;
+        byId("speechOutput").textContent = uiT(msg);
     }
 
     function showTranscript(text) {
@@ -1966,7 +1972,7 @@ Javobni FAQAT JSON formatida qaytar:
         }
         stopSpeaking();
         const recognition = new SR();
-        recognition.lang = "uz-UZ";
+        recognition.lang = speechLocale();
         recognition.interimResults = true;
         browserRec = recognition;
         const btn = byId("micBtn");
@@ -2006,7 +2012,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (browserRec) { browserRec.stop(); return; }
         if (micState === "busy" || micState === "opening") return;
         if (micState === "rec") { stopRecording(); return; }
-        if (muxKey() && navigator.onLine !== false && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) startMuxListening();
+        if (uiLocale()==="uz" && muxKey() && navigator.onLine !== false && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) startMuxListening();
         else startBrowserListening();
     }
 
@@ -3349,6 +3355,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function usePhrase(text) {
+        text=uiT(text);
         const ta = byId("ttsInput");
         const sep=ta.value.trim()?" ":"";
         if(ta.value.length+sep.length+text.length>TTS_MAX){ta.focus();return;}
@@ -3416,4 +3423,11 @@ Javobni FAQAT JSON formatida qaytar:
 
 
     checkMuxAvailability().then(()=>{if(!document.body.classList.contains("speaking"))updateIdleVoiceStatus();});
+    window.addEventListener("sado:locale",()=>{
+        stopSpeaking();try{browserRec?.stop()}catch(_){};stopRecording();
+        const nonUz=uiLocale()!=="uz";
+        document.querySelectorAll(".voice-pick button[data-voice]").forEach(b=>{b.disabled=nonUz;b.title=nonUz?uiT("Tanlangan til uchun brauzer ovozi ishlatiladi."):"";});
+        updateIdleVoiceStatus();renderSignGuide();
+    });
+    if(uiLocale()!=="uz")window.dispatchEvent(new CustomEvent("sado:locale",{detail:uiLocale()}));
     window.sadoWorkspaceReady = true;

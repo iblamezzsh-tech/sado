@@ -2021,3 +2021,12 @@ body.speaking .studio-playback-state{color:#b7fff0}
 }
 @media(prefers-reduced-motion:reduce){.studio-capacity::-webkit-progress-value{transition:none}.view[data-studio] .btn:active,.view[data-studio] .replay-btn:active{scale:1}}
 @media(forced-colors:active){.view[data-studio] .studio-heading::after{background:Highlight}.view[data-studio] .btn-primary,.view[data-studio] .replay-btn{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}}
+
+/* Three-language switcher, integrated into the command identity. */
+.sado-language{font:600 12px/1.2 var(--sado-font);color:var(--sado-control-ink);background:#102131;border:1px solid #7898af88;border-radius:10px;min-height:38px;padding:4px 6px;cursor:pointer;max-width:100%}
+.sado-language:focus-visible{outline:2px solid var(--sado-focus);outline-offset:3px}
+.sado-command .command-identity{gap:8px}
+.sado-command .command-identity .sado-language{min-width:50px;flex:0 0 auto}
+#intro .welcome-language{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:4;min-height:44px;padding:6px 10px}
+html[lang="ru"] .sado-command .command-tab,html[lang="en"] .sado-command .command-tab{white-space:normal}
+@media(max-width:560px){.sado-command .command-identity{gap:5px;padding-inline:2px 0}.sado-command .command-identity .sado-language{font-size:11px;min-height:44px;padding:3px;min-width:44px}.sado-command .brand h1{font-size:21px}}
