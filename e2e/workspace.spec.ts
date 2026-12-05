@@ -731,6 +731,12 @@ test("signal rail: aligned labels, accessible menu and responsive viewport geome
   if(!b||!c)throw Error("Missing command controls");expect(b.x+b.width).toBeLessThanOrEqual(c.x+1);
   expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
   await pickLocale(page,"#commandBar","en");await expect(panel.locator(".locale-label")).toHaveText("EN");
+  const label=panel.locator(".locale-label"),chev=panel.locator(".locale-chevron");
+  const [l,a]=await Promise.all([label.boundingBox(),chev.boundingBox()]);
+  if(!l||!a)throw Error("Missing mobile label geometry");
+  expect(Math.abs(l.y+l.height/2-a.y-a.height/2)).toBeLessThanOrEqual(2);
+  expect(a.x).toBeGreaterThanOrEqual(l.x+l.width-1);
+  expect(await label.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
  await panel.locator("[data-sado-theme-toggle]").click();await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
 });
