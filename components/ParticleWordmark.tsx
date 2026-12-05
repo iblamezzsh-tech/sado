@@ -7,7 +7,7 @@ const smooth=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n)};
 const hash=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)};
 const INK=["#9ab8d0","#dcecf9","#ffffff","#56b9dd","#8af2df","#4aa6e7","#d9fff6"];
 // Light uses real pigment, not a white luminous cloud on a white background.
-const DAY_INK=["#39536a","#172f44","#263f55","#18758b","#126d69","#245b91","#397e83"];
+const DAY_INK=["#294456","#173a50","#203c4f","#1a6877","#145c58","#245477","#2b7477"];
 type Dot={x:number;y:number;hx:number;hy:number;vx:number;vy:number;r:number;ink:number;seed:number;ox:number;oy:number;delay:number};
 type Pointer={x:number;y:number;px:number;py:number;active:boolean;speedX:number;speedY:number};
 
@@ -171,7 +171,7 @@ export default function ParticleWordmark(){
    ctx.globalAlpha=1;
    for(let i=0;i<groups.length;i++){
     const group=groups[i];ctx.beginPath();ctx.fillStyle=palette[i];
-    for(const p of group){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r*(daylight?1.12:1),0,TAU)}
+    for(const p of group){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r*(daylight?1.28:1),0,TAU)}
     ctx.fill();
    }
    // Moving signal illuminates the actual particle cores, not a painted-over logo.

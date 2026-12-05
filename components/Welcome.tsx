@@ -18,7 +18,7 @@ const bars=Array.from({length:count},(_,i)=>{
 const strands=Array.from({length:34},(_,i)=>{
  const u=(i-16.5)/16.5;
  const p0=[-150,710+u*130],p1=[145,790+u*80],p2=[220,135+u*145],p3=[535,174+u*42],p4=[690,194+u*24];
- return {d:`M${p0[0]} ${p0[1]} C${p1[0]} ${p1[1]},${p2[0]} ${p2[1]},${p3[0]} ${p3[1]} Q600 ${172+u*34},${p4[0]} ${p4[1]}`,alpha:.15+.67*Math.pow(1-Math.abs(u),.75),width:i%7===0?1.32:.76};
+ return {d:`M${p0[0]} ${p0[1]} C${p1[0]} ${p1[1]},${p2[0]} ${p2[1]},${p3[0]} ${p3[1]} Q600 ${172+u*34},${p4[0]} ${p4[1]}`,alpha:Number((.15+.67*Math.pow(1-Math.abs(u),.75)).toFixed(6)),width:i%7===0?1.32:.76};
 });
 const motionKey="sado.welcome.motion";
 const copyParts=[{text:"Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun",accent:false},{text:"imo-ishora, matn va ovoz",accent:true},{text:"orqali muloqot qilishga yordam beruvchi platforma.",accent:false}];

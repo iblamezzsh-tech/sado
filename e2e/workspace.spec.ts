@@ -587,3 +587,30 @@ test("daylight particle ink redraws even with motion paused and studio status is
  await page.setViewportSize({width:390,height:844});
  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });
+
+test("porcelain daylight has distinct context art, active tab and camera viewing plane",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{localStorage.setItem("sado.theme","light");if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.setViewportSize({width:1366,height:768});await page.goto("/");
+ await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+ await expect(page.locator(".particle-wordmark")).toHaveAttribute("data-ink-theme","light");
+ await page.screenshot({path:"test-results/welcome-porcelain-desktop.png"});
+ await page.locator("#startBtn").click();
+ const card=page.locator('[data-audience="director"]');
+ await expect(card).toBeVisible();
+ expect(await card.evaluate(el=>getComputedStyle(el,"::before").backgroundImage)).toContain("rgb(35, 70, 95)");
+ await page.screenshot({path:"test-results/transition-porcelain-context.png"});
+ await card.click();
+ await expect(page.locator(".command-tab.active")).toHaveCSS("color","rgb(255, 255, 255)");
+ expect(await page.locator(".studio-camera").evaluate(el=>getComputedStyle(el).backgroundImage)).toContain("rgb(19, 43, 55)");
+ await expect(page.locator(".camera-idle-art p")).toHaveCSS("color","rgb(224, 235, 238)");
+ for(const view of ["main","tts","stt","list"]){
+  const tab=page.locator('.command-tab[data-view="'+view+'"]');
+  if(await tab.count())await tab.click();
+  await page.screenshot({path:"test-results/workspace-porcelain-"+view+".png"});
+ }
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ await page.screenshot({path:"test-results/workspace-porcelain-mobile.png"});
+});

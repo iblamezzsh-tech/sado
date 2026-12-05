@@ -181,3 +181,128 @@ html[data-theme="light"] .view[data-studio] .btn-danger{background:#f1dfdf!impor
 html[data-theme="light"] .view[data-studio] .token-sep{color:#567080}
 html[data-theme="light"] .view[data-studio] .qr-btn.used{background:#c2dfd5!important;color:#175b42!important}
 @media(forced-colors:active){html[data-theme="light"] .sado-theme-toggle{color:ButtonText!important;background:ButtonFace!important;border-color:ButtonText!important}}
+
+/* DAYLIGHT / PORCELAIN — independently art-directed light material system.
+   Color is concentrated in purposeful surfaces: navigation, context artwork and media.
+   The neutral reading plane is warm, not a blue wash. No dark-theme selector is changed. */
+html[data-theme="light"]{
+ --day-canvas:#e5e6e1;--day-paper:#f4f3ee;--day-panel:#eeefea;--day-inset:#e3e8e6;
+ --day-ink:#182d38;--day-muted:#405561;--day-edge:#b0bdbd;--day-navy:#173a50;--day-teal:#145b60;
+ --day-shadow:0 20px 54px #233b4314,0 3px 8px #233b430b;
+ --bg-base:var(--day-canvas);--bg-elevated:var(--day-paper);--surface:var(--day-paper);--surface-hover:#e4ebe8;--border:var(--day-edge);--border-active:#356b70;
+ --text-primary:var(--day-ink);--text-secondary:var(--day-muted);
+ --sado-canvas:var(--day-canvas);--sado-intro-canvas:#e8eae4;--sado-ink:var(--day-ink);--sado-muted:var(--day-muted);
+ --sado-day-paper:var(--day-paper);--sado-day-panel:var(--day-panel);--sado-day-well:var(--day-inset);--sado-day-edge:var(--day-edge);--sado-day-shadow:var(--day-shadow);
+ --sado-surface-raised:var(--day-paper);--sado-surface-base:var(--day-panel);--sado-surface-control:#e8ece8;--sado-surface-inset:var(--day-inset);--sado-surface-inset-ink:var(--day-ink);
+ --sado-surface-hover:#dbe5e2;--sado-surface-selected:#d4e6df;--sado-control-line:#879e9f;--sado-control-ink:#24434b;--sado-placeholder:#4b6069;
+ --sado-line:#b6c1bf;--sado-line-surface:#b6c1bf;--sado-nav-edge:#b0bfbd;--sado-nav-rail:#dce4df;--sado-nav-glass:#f4f3eef5;--sado-shadow-console:var(--day-shadow);
+ --sado-signal:#17656b;--sado-signal-strong:#14585e;--sado-signal-hover:#10474d;--sado-focus:#155b7c;
+ --sado-hero-ink:#17313f;--sado-hero-muted:#334b56;
+}
+html[data-theme="light"] body{background:radial-gradient(ellipse at 95% 0%,#c9dbd2 0%,transparent 36%),radial-gradient(ellipse at 0% 5%,#d5dfe4 0%,transparent 35%),var(--day-canvas);color:var(--day-ink)}
+/* Opening: quiet porcelain center, two visibly colored peripheral signal fields. */
+html[data-theme="light"] #intro.sado-welcome{background:#e5e7df}
+html[data-theme="light"] #intro .resonance-field{background:radial-gradient(ellipse at 0% 6%,#91aebd 0%,#c3d3d7 23%,transparent 53%),radial-gradient(ellipse at 100% 95%,#82afa2 0%,#c7d9cf 26%,transparent 54%),linear-gradient(125deg,#e9e9e0,#f1eee5 50%,#dce6dc)}
+html[data-theme="light"] #intro .resonance-vignette{background:radial-gradient(ellipse at 50% 46%,#efeee6f0 0%,#efeee6bc 25%,#efeee650 43%,transparent 67%)}
+html[data-theme="light"] #intro .resonance-optics{opacity:.25;mix-blend-mode:multiply}
+html[data-theme="light"] #intro .resonance-grain{opacity:.022;mix-blend-mode:multiply}
+html[data-theme="light"] #intro .signal-sculpture{opacity:.84}
+html[data-theme="light"] #intro .intro-logo{color:var(--day-navy);text-shadow:none}
+html[data-theme="light"] #intro .intro-logo .ai .ltr{background-image:linear-gradient(115deg,#14665e,#12636b 55%,#234e7a)}
+/* Crisp semantic ink under the settled particles; during assembly and interaction
+   the cloud still moves. Do not hide the canvas or remove the original effect. */
+html[data-theme="light"] #intro:not(.leaving)[data-reveal="settled"] .particle-logo:has(.particle-wordmark[data-ready="true"]) :is(.wordmark-sado,.ai){opacity:.92!important;transition:opacity 180ms ease}
+html[data-theme="light"] #intro:not(.leaving)[data-reveal="settled"] .particle-logo:has(.particle-wordmark[data-ready="true"]:not([data-displaced="0"])) :is(.wordmark-sado,.ai){opacity:.36!important}
+html[data-theme="light"] #intro:not(.leaving)[data-reveal="settled"] .particle-wordmark[data-ready="true"]{opacity:.68}
+html[data-theme="light"] #intro .sado-description{color:var(--day-muted);font-weight:540}
+html[data-theme="light"] #intro .sado-description .copy-accent,html[data-theme="light"] #intro:not(.leaving)[data-motion="playing"] .copy-accent .copy-word{color:#135c60;font-weight:740}
+html[data-theme="light"] #intro .eq i{background:linear-gradient(#316d83,#1b6e64)}
+html[data-theme="light"] #intro .intro-start{background:linear-gradient(145deg,#275d6d,#183e52);border:1px solid #173d50;color:#fff;box-shadow:0 10px 24px #1a3c4933,0 2px 3px #1a3c4922,inset 0 1px 0 #ffffff30}
+html[data-theme="light"] #intro .intro-start:hover:not(:disabled){background:linear-gradient(145deg,#205363,#123346);box-shadow:0 13px 28px #1a3c4940}
+html[data-theme="light"] :is(.sado-theme-toggle,.sado-language),html[data-theme="light"] #intro .resonance-motion{background:#f2f1e9;border-color:#9eafac;color:#24434b;box-shadow:0 2px 5px #263b400b}
+html[data-theme="light"] :is(.sado-theme-toggle,.sado-language):hover{background:#e0e9e3;border-color:#397478}
+/* Context selection: distinct ink colors, genuine graphic plates and a paper text zone. */
+html[data-theme="light"] #audienceModal.sado-context{background:radial-gradient(ellipse at 0% 15%,#cddbdc,transparent 43%),radial-gradient(ellipse at 100% 100%,#c6d9cf,transparent 45%),#e7e8e0}
+html[data-theme="light"] #audienceModal .context-ambient-light{opacity:.35}
+html[data-theme="light"] #audienceModal .context-vignette{background:radial-gradient(ellipse at 20% 50%,#ecece1ba,transparent 66%)}
+html[data-theme="light"] #audienceModal .context-ribbon-scene{opacity:.28}
+html[data-theme="light"] #audienceModal .context-intro{--intro-accent:#145d60;--intro-divider:#8eaca7}
+html[data-theme="light"] #audienceModal .context-intro #audienceTitle .context-question-accent{color:#145d60!important}
+html[data-theme="light"] #audienceModal .audience-option{--context-accent:#285b83;--day-art-deep:#23465f;--day-art-mid:#487692;--day-art-ink:#d9edf6;--day-art-edge:#a4b9c4}
+html[data-theme="light"] #audienceModal .audience-option[data-audience="teaching"]{--context-accent:#17686c;--day-art-deep:#1d505b;--day-art-mid:#438785;--day-art-ink:#d9f0ec;--day-art-edge:#a0beb9}
+html[data-theme="light"] #audienceModal .audience-option[data-audience="hospital"]{--context-accent:#28684f;--day-art-deep:#285442;--day-art-mid:#538a70;--day-art-ink:#e2f2e5;--day-art-edge:#a5bfb0}
+html[data-theme="light"] #audienceModal .audience-option[data-audience="meeting"]{--context-accent:#60518a;--day-art-deep:#484361;--day-art-mid:#82739c;--day-art-ink:#efe6fb;--day-art-edge:#bbb1c9}
+html[data-theme="light"] #audienceModal.sado-context .audience-option{isolation:isolate;background:var(--day-paper);border-color:var(--day-art-edge);box-shadow:0 9px 22px #283c4415,0 1px 3px #283c440c;border-radius:19px}
+html[data-theme="light"] #audienceModal.sado-context .audience-option::before{content:"";position:absolute;inset:0 0 auto;height:42%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 86% 0%,#ffffff28,transparent 70%),linear-gradient(120deg,var(--day-art-deep),var(--day-art-mid));border-bottom:1px solid #ffffff36;opacity:1}
+html[data-theme="light"] #audienceModal .environment-visual{color:var(--day-art-ink);height:42%;opacity:.85;mask-image:linear-gradient(110deg,#000 0%,#000 48%,#0009 100%)}
+html[data-theme="light"] #audienceModal .environment-structure{stroke-opacity:.8}
+html[data-theme="light"] #audienceModal .environment-signal{stroke-opacity:.95}
+html[data-theme="light"] #audienceModal .context-art{color:var(--day-art-ink);filter:none;width:clamp(52px,5.2vw,70px);height:clamp(52px,5.2vw,70px);margin:-4px -2px 0 0}
+html[data-theme="light"] #audienceModal .aud-info{position:relative;z-index:1}
+html[data-theme="light"] #audienceModal .aud-info small{color:#41535c}
+html[data-theme="light"] #audienceModal .context-arrow{background:#e8ece6;border-color:var(--day-art-edge);color:var(--context-accent)}
+html[data-theme="light"] #audienceModal .context-current-mark{background:#f4f3eee8;color:var(--context-accent);border-color:var(--day-art-edge)}
+html[data-theme="light"] #audienceModal.sado-context[data-hover-ready="true"] .audience-option:hover{border-color:var(--context-accent);box-shadow:0 14px 30px #263b4225,0 2px 5px #263b4210}
+html[data-theme="light"] #audienceModal.sado-context .audience-option[aria-current="true"]{border-color:var(--context-accent)}
+@media(min-width:601px) and (max-height:680px){
+ html[data-theme="light"] #audienceModal.sado-context .audience-option{min-height:206px!important;grid-template-rows:minmax(52px,1fr) auto;padding:16px!important;row-gap:9px}
+ html[data-theme="light"] #audienceModal .context-art{width:57px;height:57px}
+}
+@media(max-width:600px){
+ html[data-theme="light"] #audienceModal.sado-context .audience-option::before{inset:0 0 0 auto;width:29%;height:100%;border-bottom:0;border-left:1px solid #ffffff36}
+ html[data-theme="light"] #audienceModal .environment-visual{height:100%;width:29%;mask-image:linear-gradient(90deg,#0007,#000);opacity:.7}
+ html[data-theme="light"] #audienceModal .context-art{width:54px;height:54px;margin:0}
+ html[data-theme="light"] #audienceModal .context-arrow{background:#f4f3eee8}
+}
+html[data-theme="light"] .sado-context-handoff .handoff-veil{background:radial-gradient(ellipse at 75% 22%,#cbded5,#e7e8e0 65%)}
+html[data-theme="light"] .sado-context-handoff .handoff-plate{background:var(--day-paper)}
+/* Command bar: active control is a deliberate deep accent rather than a faint underline. */
+html[data-theme="light"] body.app-on .topbar.sado-command,html[data-theme="light"] body.app-on .topbar.sado-command.is-scrolled{background:linear-gradient(120deg,#f3f3ed,#e9ede7);border-color:#aebdb9;box-shadow:0 9px 24px #2a444917,0 1px 3px #2a44490b}
+html[data-theme="light"] .sado-command .command-nav{background:#dbe3de;border-color:#b2c1bb;box-shadow:inset 0 1px 4px #243c4614}
+html[data-theme="light"] .sado-command .command-selection{background:linear-gradient(125deg,#285567,#193b4c);border-color:#204451;box-shadow:0 3px 9px #173a5030}
+html[data-theme="light"] .sado-command .command-selection::after{background:#8cc9c0;box-shadow:none}
+html[data-theme="light"] .sado-command .command-tab{color:#354d57;font-weight:650}
+html[data-theme="light"] .sado-command .command-tab.active,html[data-theme="light"] .sado-command .command-tab.active:hover:not(:disabled){color:#fff;background:transparent}
+html[data-theme="light"] .sado-command .command-tab.active svg{color:#c0e7df}
+html[data-theme="light"] .sado-command .command-tab:not(.active):hover{color:#173a50;background:#cadbd3}
+html[data-theme="light"] .sado-command .command-context{background:#f0f1e9;border-color:#a5b7b1}
+/* Workspace: the viewing plane is intentionally dark like professional video tools.
+   Editing surfaces remain daylight paper, with readable fields and precise edges. */
+html[data-theme="light"] .view[data-studio]{--studio-edge:#acbcb9;--studio-panel:var(--day-paper);--studio-deep:var(--day-panel);--studio-text:var(--day-ink)}
+html[data-theme="light"] .view[data-studio] .studio-heading{border-bottom-color:#b6c4bf}
+html[data-theme="light"] .view[data-studio] .studio-heading::after{height:2px;background:linear-gradient(90deg,var(--studio-accent),transparent)}
+html[data-theme="light"] .view[data-studio] .studio-heading h2{color:var(--day-ink);font-weight:760}
+html[data-theme="light"] .view[data-studio] .resonance-console{background:var(--day-paper);border-color:#acbcb9;box-shadow:var(--day-shadow)}
+html[data-theme="light"] .view[data-studio] .studio-grid{background:var(--day-paper)}
+html[data-theme="light"] .view[data-studio] :is(.composer-surface,.voice-controls,.history-surface){background:linear-gradient(160deg,#e9eee8,#e3e9e4)!important;border-color:#b3c2bb!important}
+html[data-theme="light"] .view[data-studio] .studio-panel-title h3{color:var(--day-ink);font-weight:780}
+html[data-theme="light"] .view[data-studio] :is(.chain-box,.result-panel,.transcript-box,.tts-input,.sado-draft){background:#f6f5ef!important;border-color:#97aca8!important;box-shadow:inset 0 2px 4px #2b47480b!important;color:var(--day-ink)!important}
+html[data-theme="light"] .view[data-studio] :is(.btn-primary,.replay-btn),html[data-theme="light"] .listen-grid #micBtn{background:linear-gradient(145deg,color-mix(in srgb,var(--studio-accent) 92%,#253f4b),color-mix(in srgb,var(--studio-accent) 72%,#173342))!important;color:white!important;border-color:var(--studio-accent)!important;box-shadow:0 3px 8px #233b4320!important}
+html[data-theme="light"] .view[data-studio] :is(.btn-primary,.replay-btn):hover:not(:disabled){filter:brightness(1.08)}
+html[data-theme="light"] .view[data-studio] :is(.btn-ghost,.btn-secondary,.chip-action,.voice-pick button,.phrase-chips button,.tab-btn,.qr-btn,.token-pill,.token-tools button){background:#eef1eb!important;color:#29464e!important;border-color:#a6b9b1!important}
+html[data-theme="light"] .view[data-studio] :is(.voice-pick button.active,.tab-btn.active,.token-pill.selected){background:#d3e5db!important;color:#164f49!important;border-color:#67998a!important}
+html[data-theme="light"] .view[data-studio] .studio-camera{background:radial-gradient(ellipse at 50% 43%,#2c4d5b 0%,#203b49 48%,#132b37 100%)!important;border-color:#365761!important;box-shadow:inset 0 0 35px #0b202c55!important}
+html[data-theme="light"] .view[data-studio] .camera-idle-symbol{background:linear-gradient(155deg,#416775,#294a58);border-color:#789da7;color:#d8efed}
+html[data-theme="light"] .view[data-studio] .camera-idle-orbit{border-color:#8cb6bd44}
+html[data-theme="light"] .view[data-studio] .camera-idle-art p{color:#e0ebee}
+html[data-theme="light"] .view[data-studio] .status-overlay{background:#15303de8;color:#eff6f4;border-color:#648d96}
+html[data-theme="light"] .view[data-studio] .camera-corner-label{color:#c0d6db}
+html[data-theme="light"] .view[data-studio] .studio-camera-state{background:#e8eee8;border-color:#adbfb6;color:#35534d}
+html[data-theme="light"] .view[data-studio] .vision-surface:has(.studio-camera[data-camera-state="blocked"]) .studio-camera-state{background:#f3e5cc;color:#75450d;border-color:#c7a873}
+html[data-theme="light"] .view[data-studio] .voice-art{background:radial-gradient(ellipse at center,#b6d7cc,#e0e8df 76%);border-color:#a2bbb1}
+html[data-theme="light"] .view[data-studio] .listen-transport{background:linear-gradient(110deg,#c5ddd0,#e8eee5);border-color:#9bb7ac}
+html[data-theme="light"] .view[data-studio] .atlas-reader{background:radial-gradient(ellipse at 90% 0%,#d9d3e4,#edebef 75%);border-color:#b8afc5}
+html[data-theme="light"] .view[data-studio] .ref-card{background:#f3f3ee!important;border-color:#b1bfba!important}
+html[data-theme="light"] .view[data-studio] .ref-emoji{background:#dae7dd!important;color:#295b50}
+html[data-theme="light"] .view[data-studio] :is(.studio-mode,.studio-tag,.sado-notice){background:#e0e9df;color:#31574b;border-color:#a5bdb0}
+html[data-theme="light"] .view[data-studio] .btn-danger{background:#f1dfdf!important;color:#8d2834!important;border-color:#cb9aa0!important}
+html[data-theme="light"] .view[data-studio] :is(button,input,textarea,select):focus-visible{outline:2px solid #17647b!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html[data-theme="light"] #intro .particle-logo :is(.wordmark-sado,.ai){transition:none!important}}
+@media(forced-colors:active){
+ html[data-theme="light"] #audienceModal.sado-context .audience-option::before{display:none}
+ html[data-theme="light"] #audienceModal .context-art{color:ButtonText}
+ html[data-theme="light"] .sado-command .command-selection{background:Highlight;border-color:Highlight}
+ html[data-theme="light"] .sado-command .command-tab.active{color:HighlightText}
+ html[data-theme="light"] .view[data-studio] .studio-camera{background:Canvas!important;border-color:CanvasText!important}
+ html[data-theme="light"] .view[data-studio] .camera-idle-art p{color:CanvasText}
+}
