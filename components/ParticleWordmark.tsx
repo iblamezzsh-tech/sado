@@ -6,6 +6,8 @@ const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const smooth=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n)};
 const hash=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)};
 const INK=["#9ab8d0","#dcecf9","#ffffff","#56b9dd","#8af2df","#4aa6e7","#d9fff6"];
+// Light uses real pigment, not a white luminous cloud on a white background.
+const DAY_INK=["#39536a","#172f44","#263f55","#18758b","#126d69","#245b91","#397e83"];
 type Dot={x:number;y:number;hx:number;hy:number;vx:number;vy:number;r:number;ink:number;seed:number;ox:number;oy:number;delay:number};
 type Pointer={x:number;y:number;px:number;py:number;active:boolean;speedX:number;speedY:number};
 
@@ -102,6 +104,8 @@ export default function ParticleWordmark(){
   function queueResize(){if(fontReady&&!resizeFrame)resizeFrame=requestAnimationFrame(rebuild)}
   function draw(dt:number){
    if(!width||!height||!dots.length)return;
+   const daylight=document.documentElement.dataset.theme==="light";
+   const palette=daylight?DAY_INK:INK;
    const tick=clamp(dt,0,2);
    let displaced=0,peak=0;
    const assembly=age<assemblyDuration;
@@ -158,16 +162,16 @@ export default function ParticleWordmark(){
      const p=dots[i],v=Math.hypot(p.vx,p.vy);if(v<1.05||p.seed<.36)continue;
      ctx.moveTo(p.x-p.vx*(2+speed*2),p.y-p.vy*(2+speed*2));ctx.lineTo(p.x,p.y);trails++;
     }
-    ctx.strokeStyle="#75d8f0";ctx.globalAlpha=.26;ctx.lineWidth=.65;ctx.stroke();
+    ctx.strokeStyle=daylight?"#2d7790":"#75d8f0";ctx.globalAlpha=daylight?.36:.26;ctx.lineWidth=.65;ctx.stroke();
     // Wide, dim halos, followed by bright individual cores.
     ctx.beginPath();
     for(const p of dots){if(p.seed>.92&&Math.abs(p.x-p.hx)+Math.abs(p.y-p.hy)>7){ctx.moveTo(p.x+p.r*3,p.y);ctx.arc(p.x,p.y,p.r*3,0,TAU)}}
-    ctx.fillStyle="#72d8f3";ctx.globalAlpha=.10;ctx.fill();
+    ctx.fillStyle=daylight?"#277d8e":"#72d8f3";ctx.globalAlpha=.10;ctx.fill();
    }
    ctx.globalAlpha=1;
    for(let i=0;i<groups.length;i++){
-    const group=groups[i];ctx.beginPath();ctx.fillStyle=INK[i];
-    for(const p of group){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r,0,TAU)}
+    const group=groups[i];ctx.beginPath();ctx.fillStyle=palette[i];
+    for(const p of group){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r*(daylight?1.12:1),0,TAU)}
     ctx.fill();
    }
    // Moving signal illuminates the actual particle cores, not a painted-over logo.
@@ -180,9 +184,9 @@ export default function ParticleWordmark(){
      const lit=(Math.abs(p.x-sweep)<17&&p.seed>.42)||(moving&&p.seed>.94);
      if(lit){ctx.moveTo(p.x+p.r*.9,p.y);ctx.arc(p.x,p.y,p.r*.9,0,TAU)}
     }
-    ctx.fillStyle="#efffff";ctx.globalAlpha=.66;ctx.fill();
+    ctx.fillStyle=daylight?"#398b9d":"#efffff";ctx.globalAlpha=daylight?.45:.66;ctx.fill();
    }
-   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);
+   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme=daylight?"light":"dark";
   }
   function tick(now:number){
    raf=0;if(!visible()||isPaused())return;
@@ -222,6 +226,7 @@ export default function ParticleWordmark(){
   function leave(){pointer.active=false;pointer.speedX=pointer.speedY=0;touchId=null}
   const ro=new ResizeObserver(queueResize);ro.observe(logo);
   const state=new MutationObserver(sync);state.observe(root,{attributes:true,attributeFilter:["hidden","class","data-motion"]});
+  const themeObserver=new MutationObserver(()=>{if(!disposed&&dots.length)draw(0)});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   root.addEventListener("pointermove",move,{passive:true});root.addEventListener("pointerdown",down,{passive:true});
   root.addEventListener("pointerup",release);root.addEventListener("pointercancel",release);root.addEventListener("pointerleave",leave);
   document.addEventListener("visibilitychange",sync);media.addEventListener("change",sync);
@@ -229,7 +234,7 @@ export default function ParticleWordmark(){
   const fontsLoaded=()=>{if(!disposed){fontReady=true;queueResize()}};
   document.fonts.ready.then(fontsLoaded);
   document.fonts.addEventListener("loadingdone",fontsLoaded);
-  return()=>{disposed=true;cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame);ro.disconnect();state.disconnect();ready(false);root.removeEventListener("pointermove",move);root.removeEventListener("pointerdown",down);root.removeEventListener("pointerup",release);root.removeEventListener("pointercancel",release);root.removeEventListener("pointerleave",leave);document.removeEventListener("visibilitychange",sync);media.removeEventListener("change",sync);document.fonts.removeEventListener("loadingdone",fontsLoaded)};
+  return()=>{disposed=true;cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame);ro.disconnect();state.disconnect();themeObserver.disconnect();ready(false);root.removeEventListener("pointermove",move);root.removeEventListener("pointerdown",down);root.removeEventListener("pointerup",release);root.removeEventListener("pointercancel",release);root.removeEventListener("pointerleave",leave);document.removeEventListener("visibilitychange",sync);media.removeEventListener("change",sync);document.fonts.removeEventListener("loadingdone",fontsLoaded)};
  },[]);
  return <canvas ref={canvasRef} className="particle-wordmark" aria-hidden="true"/>;
 }

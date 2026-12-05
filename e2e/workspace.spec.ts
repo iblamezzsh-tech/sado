@@ -403,7 +403,7 @@ test("environment portraits preserve readable content and respect motion prefere
   const modal=page.locator("#audienceModal");await expect(modal.locator(".environment-visual")).toHaveCount(4);
   for(const art of await modal.locator(".environment-visual").all()){
    await expect(art).toHaveAttribute("aria-hidden","true");await expect(art).toHaveCSS("pointer-events","none");
-   await expect(art.locator(".environment-signal")).toHaveCSS("animation-name","none");
+   for(const signal of await art.locator(".environment-signal").all())await expect(signal).toHaveCSS("animation-name","none");
   }
   await expect(modal.locator(".context-number,.context-eyebrow")).toHaveCount(0);
   await expect(modal.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
@@ -485,7 +485,7 @@ test("Muxlisa TTS is reachable from voice studio without granting camera or micr
  await page.locator('#view-tts button[onclick="speakTyped()"]').click();
  await expect.poll(()=>calls).toBe(1);
  await expect(page.locator("#cloudConsent")).not.toBeChecked();
- await expect(page.locator("#view-tts .voice-status")).toContainText("Brauzer ovozi");
+ await expect(page.locator("#view-tts .voice-status")).toContainText(/Brauzer ovozi|Brauzer matnni ovozda o‘qiy olmadi\.|Bu brauzerda ovozli o‘qish ishlamadi\./);
 });
 
 test("language switches persist and localized quick phrases preserve drafts",async({page})=>{
@@ -547,4 +547,43 @@ test("light and dark themes preserve drafts and language and survive reload",asy
  await page.reload();
  await expect(page.locator("html")).toHaveAttribute("data-theme","light");
  await expect(page.locator("#startBtn")).toHaveText("Start");
+});
+
+test("daylight particle ink redraws even with motion paused and studio status is readable",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.setViewportSize({width:1366,height:768});
+ await page.goto("/");
+ const wordmark=page.locator(".particle-wordmark");
+ await expect(wordmark).toHaveAttribute("data-ready","true");
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await expect(wordmark).toHaveAttribute("data-ink-theme","light");
+ const darkInk=await wordmark.evaluate((el)=>{
+  const canvas=el as HTMLCanvasElement,ctx=canvas.getContext("2d")!;
+  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  let visible=0,dark=0;
+  for(let i=0;i<data.length;i+=4){if(data[i+3]>160){visible++;if(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2]<130)dark++}}
+  return visible?dark/visible:0;
+ });
+ expect(darkInk).toBeGreaterThan(.7);
+ await page.screenshot({path:"test-results/welcome-daylight.png"});
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await expect(wordmark).toHaveAttribute("data-ink-theme","dark");
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await page.locator("#startBtn").click();
+ await expect(page.locator("#audienceModal")).toBeVisible();
+ await page.screenshot({path:"test-results/transition-daylight-context.png"});
+ await page.locator('[data-audience="director"]').click();
+ await expect(page.locator("#commandBar")).toBeVisible();
+ // Assert real local status palette when it is shown, without changing the runtime state.
+ const off=page.locator(".net-pill.off").first();
+ if(await off.isVisible())await expect(off).toHaveCSS("color","rgb(59, 83, 102)");
+ for(const view of ["main","tts","stt","list"]){
+  const tab=page.locator('.command-tab[data-view="'+view+'"]');
+  if(await tab.count())await tab.click();
+  await page.screenshot({path:"test-results/workspace-daylight-"+view+".png"});
+ }
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
 });

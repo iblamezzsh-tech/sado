@@ -33,14 +33,15 @@ export default function SignalSculpture({paused}:{paused:boolean}){
   function paint(t:number,arrival:number){
    if(!ctx||!canvas)return;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+   const daylight=document.documentElement.dataset.theme==="light";
    const gain=.55+.45*smooth(arrival);
    for(let side=0;side<2;side++){
     const gradient=ctx.createLinearGradient(side?width:0,0,width*.5,height*.5);
     gradient.addColorStop(0,side?"rgba(11,92,83,0)":"rgba(13,58,126,0)");
-    gradient.addColorStop(.18,side?"#1b847d":"#2960b6");
-    gradient.addColorStop(.43,side?"#5bdfcf":"#59aaff");
-    gradient.addColorStop(.69,side?"#b4fff0":"#c5e7ff");
-    gradient.addColorStop(.88,side?"#49c5b6":"#6bb5e9");
+    gradient.addColorStop(.18,daylight?(side?"#427f79":"#537ca4"):(side?"#1b847d":"#2960b6"));
+    gradient.addColorStop(.43,daylight?(side?"#387e79":"#4677ab"):(side?"#5bdfcf":"#59aaff"));
+    gradient.addColorStop(.69,daylight?(side?"#569991":"#799ab9"):(side?"#b4fff0":"#c5e7ff"));
+    gradient.addColorStop(.88,daylight?(side?"#52958f":"#658db5"):(side?"#49c5b6":"#6bb5e9"));
     gradient.addColorStop(1,"rgba(80,186,212,0)");
     for(let k=0;k<count;k++){
      const j=(k/(count-1))*2-1;
@@ -59,9 +60,9 @@ export default function SignalSculpture({paused}:{paused:boolean}){
      if(u<.09||u>.94)continue;
      ctx.beginPath();
      for(let i=0;i<=9;i++){const p=point(Math.max(0,u-i*.0045),j,side,t);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}
-     ctx.globalAlpha=.62*Math.sin(u*Math.PI)*gain;ctx.strokeStyle=side?"#a8fff0":"#c9eaff";ctx.lineWidth=1.7;ctx.stroke();
+     ctx.globalAlpha=.62*Math.sin(u*Math.PI)*gain;ctx.strokeStyle=daylight?(side?"#236f6a":"#386b9c"):(side?"#a8fff0":"#c9eaff");ctx.lineWidth=1.7;ctx.stroke();
      const p=point(u,j,side,t);
-     ctx.globalAlpha=.85*Math.sin(u*Math.PI)*gain;ctx.fillStyle=side?"#c0fff0":"#e2f3ff";ctx.beginPath();ctx.arc(p.x,p.y,1.5,0,TAU);ctx.fill();
+     ctx.globalAlpha=.85*Math.sin(u*Math.PI)*gain;ctx.fillStyle=daylight?(side?"#317c74":"#4b79a5"):(side?"#c0fff0":"#e2f3ff");ctx.beginPath();ctx.arc(p.x,p.y,1.5,0,TAU);ctx.fill();
     }
    }
    ctx.globalAlpha=1;
@@ -89,9 +90,10 @@ export default function SignalSculpture({paused}:{paused:boolean}){
   function reset(){tx=ty=0}
   const observer=new ResizeObserver(resize);observer.observe(canvas);
   const state=new MutationObserver(sync);state.observe(root,{attributes:true,attributeFilter:["hidden","class"]});
+  const themeObserver=new MutationObserver(()=>paint(clock,1));themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   document.addEventListener("visibilitychange",sync);root.addEventListener("pointermove",move);root.addEventListener("pointerleave",reset);
   resize();sync();
-  return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();state.disconnect();document.removeEventListener("visibilitychange",sync);root.removeEventListener("pointermove",move);root.removeEventListener("pointerleave",reset)};
+  return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();state.disconnect();themeObserver.disconnect();document.removeEventListener("visibilitychange",sync);root.removeEventListener("pointermove",move);root.removeEventListener("pointerleave",reset)};
  },[paused]);
  return <canvas ref={ref} className="signal-sculpture" aria-hidden="true"/>;
 }
