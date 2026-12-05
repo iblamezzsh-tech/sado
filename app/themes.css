@@ -345,13 +345,19 @@ html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock){
  background:radial-gradient(circle at 31% 24%,var(--lens-rim),transparent 62%),var(--instrument-fill);
  box-shadow:inset 0 0 0 3px var(--lens-well),0 2px 5px #071c2618;cursor:pointer;transition:background .25s,border-color .25s,transform .25s;
 }
-:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle::before{
- content:"";position:absolute;inset:4px;border:1px solid transparent;border-top-color:var(--instrument-shine);border-right-color:var(--instrument-shine);border-radius:50%;transform:rotate(-28deg);transition:transform .55s cubic-bezier(.2,.75,.2,1);pointer-events:none
-}
-html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle::before{transform:rotate(152deg)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle::before{content:none}
 :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:hover{border-color:var(--dock-accent);background:var(--dock-hover);color:var(--dock-accent)}
 :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:active{transform:scale(.94)}
 :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg{display:block;grid-area:1/1;width:20px;height:20px;transition:transform .42s cubic-bezier(.2,.75,.2,1),opacity .24s}
+/* Exact 180-degree arc, centered in the same coordinate system as both icons. */
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg.theme-orbit{
+ position:absolute;top:50%;left:50%;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;padding:0;grid-area:auto;pointer-events:none;color:var(--instrument-shine);
+ transform:translate(-50%,-50%) rotate(0deg);transform-origin:50% 50%;transform-box:border-box;
+ transition:transform .55s cubic-bezier(.2,.75,.2,1);opacity:.9;
+}
+html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg.theme-orbit{transform:translate(-50%,-50%) rotate(180deg)}
+
 :is(#intro .welcome-actions,.sado-preference-dock) .theme-sun{opacity:1;transform:rotate(0) scale(1)}
 :is(#intro .welcome-actions,.sado-preference-dock) .theme-moon{opacity:0;transform:rotate(-75deg) scale(.45)}
 html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle .theme-sun{display:block;opacity:0;transform:rotate(75deg) scale(.45)}

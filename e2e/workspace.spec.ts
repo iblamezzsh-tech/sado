@@ -797,3 +797,28 @@ test("locale control has no decorative progress line and turns only on a real la
  expect(await studio.evaluate(el=>getComputedStyle(el,"::after").content)).toBe("none");
  await pickLocale(page,"#commandBar","en");await expect(studio.locator(".locale-label")).toHaveText("EN");
 });
+
+test("theme accent is a centered 180-degree SVG arc in both themes and viewports",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");
+ for(const scope of ["#intro","#commandBar"]){
+  if(scope==="#commandBar"){await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();}
+  const button=page.locator(scope+" [data-sado-theme-toggle]"),arc=button.locator(".theme-orbit");
+  for(const width of [1366,390,320]){
+   await page.setViewportSize({width,height:844});
+   for(const theme of ["dark","light"]){
+    if(await page.locator("html").getAttribute("data-theme")!==theme)await button.click();
+    await expect(arc).toBeVisible();
+    await expect(arc.locator("path")).toHaveAttribute("d","M5 22 A17 17 0 0 1 39 22");
+    const b=await button.boundingBox(),a=await arc.boundingBox();
+    if(!a||!b)throw Error("Missing theme arc geometry");
+    expect(Math.abs(a.x+a.width/2-b.x-b.width/2)).toBeLessThanOrEqual(.5);
+    expect(Math.abs(a.y+a.height/2-b.y-b.height/2)).toBeLessThanOrEqual(.5);
+    expect(Math.abs(a.width-a.height)).toBeLessThanOrEqual(.5);
+    expect(await button.evaluate(el=>getComputedStyle(el,"::before").content)).toBe("none");
+   }
+  }
+ }
+});
