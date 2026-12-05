@@ -526,3 +526,25 @@ test("language selector sits left of conversation setting without overlapping na
   expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
 });
+
+test("light and dark themes preserve drafts and language and survive reload",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.goto("/");
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+ await page.locator(".welcome-language").selectOption("en");
+ await page.locator("#startBtn").click();
+ await page.locator('[data-audience="director"]').click();
+ await page.locator('.command-tab[data-view="tts"]').click();
+ await page.locator("#ttsInput").fill("Keep my draft");
+ await page.locator("#commandBar [data-sado-theme-toggle]").click();
+ await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+ await expect(page.locator("#ttsInput")).toHaveValue("Keep my draft");
+ await page.locator("#commandBar [data-sado-theme-toggle]").click();
+ await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+ await page.reload();
+ await expect(page.locator("html")).toHaveAttribute("data-theme","light");
+ await expect(page.locator("#startBtn")).toHaveText("Start");
+});
