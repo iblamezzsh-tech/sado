@@ -624,13 +624,34 @@ test("daylight wordmark uses a single crisp canvas and recovers after cursor mot
  await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","0");
  await expect(canvas).toHaveCSS("opacity","1");await expect(field).toHaveAttribute("data-sculpture-theme","light");
  const frame=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
- const rest=await frame();await page.screenshot({path:testInfo.outputPath("daylight-crisp-logo.png")});
+ const rest=await frame();
+ // Compare every opaque pixel in the settled pigment layer, including the
+ // letters directly under the cursor. Motion may add new pixels but must
+ // never lighten, recolor or remove an existing solid pixel.
+ await canvas.evaluate(el=>{
+  const c=el as HTMLCanvasElement;
+  (c as HTMLCanvasElement & {restInk?:ImageData}).restInk=c.getContext("2d")!.getImageData(0,0,c.width,c.height);
+ });
+ await page.screenshot({path:testInfo.outputPath("daylight-crisp-logo.png")});
  const r=await logo.locator(".wordmark-sado").boundingBox();if(!r)throw Error("Missing wordmark");
  await page.mouse.move(r.x+r.width*.22,r.y+r.height*.48);
  await expect.poll(async()=>Number(await canvas.getAttribute("data-displaced"))).toBeGreaterThan(20);
  await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","0");
  await expect(canvas).toHaveCSS("opacity","1");await expect(canvas).toHaveAttribute("data-render-mode","local-particles");
  expect(await frame()).not.toBe(rest);
+ const unchanged=await canvas.evaluate(el=>{
+  const c=el as HTMLCanvasElement & {restInk?:ImageData};
+  const before=c.restInk!.data,after=c.getContext("2d")!.getImageData(0,0,c.width,c.height).data;
+  let checked=0,changed=0,added=0;
+  for(let i=0;i<before.length;i+=4){
+   if(before[i+3]===255){checked++;if(before[i]!==after[i]||before[i+1]!==after[i+1]||before[i+2]!==after[i+2]||after[i+3]!==255)changed++}
+   if(before[i+3]===0&&after[i+3]>180)added++;
+  }
+  return {checked,changed,added};
+ });
+ expect(unchanged.checked).toBeGreaterThan(1000);
+ expect(unchanged.changed).toBe(0);
+ expect(unchanged.added).toBeGreaterThan(0);
  await page.screenshot({path:testInfo.outputPath("daylight-local-particles.png")});
  await page.mouse.move(1,1);
  await expect(canvas).toHaveAttribute("data-render-mode","crisp",{timeout:8000});

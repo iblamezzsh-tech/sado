@@ -7,8 +7,8 @@ const smooth=(n:number)=>{n=clamp(n,0,1);return n*n*(3-2*n)};
 const hash=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)};
 const INK=["#9ab8d0","#dcecf9","#ffffff","#56b9dd","#8af2df","#4aa6e7","#d9fff6"];
 // Light uses real pigment, not a white luminous cloud on a white background.
-const DAY_INK=["#294456","#173a50","#203c4f","#1a6877","#145c58","#245477","#2b7477"];
-type Dot={x:number;y:number;hx:number;hy:number;vx:number;vy:number;r:number;ink:number;seed:number;ox:number;oy:number;delay:number};
+const DAY_INK=["#173342","#173342","#173342","#155f69","#14665d","#244e78","#155f69"];
+type Dot={x:number;y:number;hx:number;hy:number;vx:number;vy:number;r:number;ink:number;dayColor:string;seed:number;ox:number;oy:number;delay:number};
 type Pointer={x:number;y:number;px:number;py:number;active:boolean;speedX:number;speedY:number};
 
 /** The visible wordmark is an opt-in enhancement of the original semantic H1.
@@ -83,6 +83,7 @@ export default function ParticleWordmark(){
    if(area<150){ready(false);return}
    step=Math.max(coarse?1.85:2.0,Math.sqrt(area/limit)*1.035);
    const next:Dot[]=[];
+   const paintPixels=pctx.getImageData(0,0,plate.width,plate.height).data;
    for(let row=0,y=step*.5;y<height;y+=step,row++){
     for(let x=step*.5+(row%2)*step*.5;x<width;x+=step){
      const idx=(Math.floor(y)*width+Math.floor(x))*4;
@@ -93,9 +94,12 @@ export default function ParticleWordmark(){
      const v=clamp((hx-aiStart)/Math.max(1,aiEnd-aiStart),0,1);
      const ink=ai?(seed>.94?6:v<.35?4:v<.72?3:5):(seed>.80?2:seed<.13?0:1);
      const radiusDot=step*(.33+seed*.135);
+     const sampleX=clamp(Math.floor(x*dpr),0,plate.width-1),sampleY=clamp(Math.floor(y*dpr),0,plate.height-1);
+     const pi=(sampleY*plate.width+sampleX)*4;
+     const dayColor=paintPixels[pi+3]>120?`rgb(${paintPixels[pi]},${paintPixels[pi+1]},${paintPixels[pi+2]})`:DAY_INK[ink];
      const side=hx<width*.5?-1:1;
      const a=seed*TAU,spread=radius*(.42+seed*.88);
-     next.push({hx,hy,x:hx,y:hy,vx:0,vy:0,r:radiusDot,ink,seed,ox:side*spread*.72+Math.cos(a)*spread*.52,oy:Math.sin(a)*spread*.72,delay:Math.abs(hx-width*.5)/width*.30+seed*.09});
+     next.push({hx,hy,x:hx,y:hy,vx:0,vy:0,r:radiusDot,ink,dayColor,seed,ox:side*spread*.72+Math.cos(a)*spread*.52,oy:Math.sin(a)*spread*.72,delay:Math.abs(hx-width*.5)/width*.30+seed*.09});
     }
    }
    if(next.length<80){ready(false);return}
@@ -160,21 +164,29 @@ export default function ParticleWordmark(){
    if(tick>0){pointer.px=px;pointer.py=py;pointer.speedX*=.7;pointer.speedY*=.7}
    energy=peak;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-   // Single canvas: crisp high-DPI pigment, locally dissolved into particles.
+   // Daylight uses a permanent opaque pigment plate once assembled. Pointer
+   // movement never erases it, changes its opacity, or changes its colors.
+   // Each moving particle inherits the exact pigment of its original location.
+   // Paint the core last, so moving particles cannot wash out even a single
+   // opaque pixel of the wordmark. The effect is a local particle wake.
    const plateAlpha=daylight?smooth((age-(assemblyDuration-.24))/.24):0;
-   if(plateAlpha>0){
-    ctx.globalAlpha=plateAlpha;ctx.drawImage(plate,0,0,width,height);ctx.globalAlpha=1;
-    if(peak>.25){
-     ctx.globalCompositeOperation="destination-out";ctx.beginPath();
+   if(daylight&&plateAlpha>=.999){
+    ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+    if(peak>.35){
      for(const p of dots){
       const drift=Math.hypot(p.x-p.hx,p.y-p.hy);
       if(drift<=.35)continue;
-      const cut=step*.76*smooth(drift/2.5);
-      ctx.moveTo(p.hx+cut,p.hy);ctx.arc(p.hx,p.hy,cut,0,TAU);
+      const r=p.r*1.14;
+      ctx.fillStyle=p.dayColor;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fill();
      }
-     ctx.fill();ctx.globalCompositeOperation="source-over";
     }
+    ctx.drawImage(plate,0,0,width,height);
+    ctx.globalAlpha=1;
+    canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme="light";
+    canvas.dataset.renderMode=peak>.35?"local-particles":"crisp";
+    return;
    }
+   if(plateAlpha>0){ctx.globalAlpha=plateAlpha;ctx.drawImage(plate,0,0,width,height);ctx.globalAlpha=1}
    // Only the moving cloud gets luminous streaks; the quiet wordmark remains crisp.
    if(peak>5){
     ctx.beginPath();let trails=0;
@@ -192,7 +204,7 @@ export default function ParticleWordmark(){
    for(let i=0;i<groups.length;i++){
     const group=groups[i];ctx.beginPath();ctx.fillStyle=palette[i];
     for(const p of group){
-     if(daylight&&plateAlpha>=.999&&Math.hypot(p.x-p.hx,p.y-p.hy)<=.35)continue;
+     
      const r=p.r*(daylight?1.14:1);ctx.moveTo(p.x+r,p.y);ctx.arc(p.x,p.y,r,0,TAU)
     }
     ctx.fill();
