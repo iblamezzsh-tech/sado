@@ -614,3 +614,32 @@ test("porcelain daylight has distinct context art, active tab and camera viewing
  expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  await page.screenshot({path:"test-results/workspace-porcelain-mobile.png"});
 });
+
+test("daylight wordmark uses a single crisp canvas and recovers after cursor motion",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.addInitScript(()=>localStorage.setItem("sado.theme","light"));
+ await page.setViewportSize({width:1366,height:768});await page.goto("/");
+ const logo=page.locator("#welcome-title"),canvas=logo.locator(".particle-wordmark"),field=page.locator(".signal-sculpture");
+ await expect(canvas).toHaveAttribute("data-ink-theme","light");await expect(canvas).toHaveAttribute("data-render-mode","crisp",{timeout:8000});
+ await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","0");
+ await expect(canvas).toHaveCSS("opacity","1");await expect(field).toHaveAttribute("data-sculpture-theme","light");
+ const frame=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
+ const rest=await frame();await page.screenshot({path:testInfo.outputPath("daylight-crisp-logo.png")});
+ const r=await logo.locator(".wordmark-sado").boundingBox();if(!r)throw Error("Missing wordmark");
+ await page.mouse.move(r.x+r.width*.22,r.y+r.height*.48);
+ await expect.poll(async()=>Number(await canvas.getAttribute("data-displaced"))).toBeGreaterThan(20);
+ await expect(logo.locator(".wordmark-sado")).toHaveCSS("opacity","0");
+ await expect(canvas).toHaveCSS("opacity","1");await expect(canvas).toHaveAttribute("data-render-mode","local-particles");
+ expect(await frame()).not.toBe(rest);
+ await page.screenshot({path:testInfo.outputPath("daylight-local-particles.png")});
+ await page.mouse.move(1,1);
+ await expect(canvas).toHaveAttribute("data-render-mode","crisp",{timeout:8000});
+ await expect(canvas).toHaveAttribute("data-displaced","0");
+ expect(await frame()).toBe(rest);
+ await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await page.waitForTimeout(100);
+ const frozen=await field.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
+ await page.waitForTimeout(180);expect(await field.evaluate(el=>(el as HTMLCanvasElement).toDataURL())).toBe(frozen);
+ await page.setViewportSize({width:390,height:844});await expect(canvas).toHaveAttribute("data-render-mode","crisp");
+ await page.screenshot({path:testInfo.outputPath("daylight-crisp-mobile.png")});
+});

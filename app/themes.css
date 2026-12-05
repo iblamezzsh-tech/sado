@@ -211,9 +211,9 @@ html[data-theme="light"] #intro .intro-logo{color:var(--day-navy);text-shadow:no
 html[data-theme="light"] #intro .intro-logo .ai .ltr{background-image:linear-gradient(115deg,#14665e,#12636b 55%,#234e7a)}
 /* Crisp semantic ink under the settled particles; during assembly and interaction
    the cloud still moves. Do not hide the canvas or remove the original effect. */
-html[data-theme="light"] #intro:not(.leaving)[data-reveal="settled"] .particle-logo:has(.particle-wordmark[data-ready="true"]) :is(.wordmark-sado,.ai){opacity:.92!important;transition:opacity 180ms ease}
-html[data-theme="light"] #intro:not(.leaving)[data-reveal="settled"] .particle-logo:has(.particle-wordmark[data-ready="true"]:not([data-displaced="0"])) :is(.wordmark-sado,.ai){opacity:.36!important}
-html[data-theme="light"] #intro:not(.leaving)[data-reveal="settled"] .particle-wordmark[data-ready="true"]{opacity:.68}
+/* One visible wordmark; semantic heading remains fallback. */
+html[data-theme="light"] #intro:not(.leaving) .particle-logo:has(.particle-wordmark[data-ready="true"]) :is(.wordmark-sado,.ai){opacity:0!important;transition:none}
+html[data-theme="light"] #intro:not(.leaving) .particle-wordmark[data-ready="true"]{opacity:1;filter:none;transition:none}
 html[data-theme="light"] #intro .sado-description{color:var(--day-muted);font-weight:540}
 html[data-theme="light"] #intro .sado-description .copy-accent,html[data-theme="light"] #intro:not(.leaving)[data-motion="playing"] .copy-accent .copy-word{color:#135c60;font-weight:740}
 html[data-theme="light"] #intro .eq i{background:linear-gradient(#316d83,#1b6e64)}
@@ -306,3 +306,12 @@ html[data-theme="light"] .view[data-studio] :is(button,input,textarea,select):fo
  html[data-theme="light"] .view[data-studio] .studio-camera{background:Canvas!important;border-color:CanvasText!important}
  html[data-theme="light"] .view[data-studio] .camera-idle-art p{color:CanvasText}
 }
+
+html[data-theme="light"] #intro .resonance-field{background:radial-gradient(ellipse at 0% 0%,#a5bdc8 0%,#d3dfdf 24%,transparent 57%),radial-gradient(ellipse at 100% 100%,#a0c1b3 0%,#d6e2d5 25%,transparent 54%),linear-gradient(125deg,#e9e9e1,#f2efe7 50%,#e1e8de)}
+html[data-theme="light"] #intro .resonance-vignette{background:radial-gradient(ellipse at 50% 46%,#f0eee6e8 0%,#f0eee6a0 21%,#f0eee638 40%,transparent 65%)}
+html[data-theme="light"] #intro .signal-sculpture{opacity:1}
+html[data-theme="light"] #intro .sado-backdrop:has(.signal-sculpture[data-ready="true"]) .ribbon-depth{opacity:0}
+html[data-theme="light"] #intro .resonance-grain{opacity:.012}
+@media(max-width:600px){html[data-theme="light"] #intro .signal-sculpture{opacity:.82}html[data-theme="light"] #intro .resonance-vignette{background:radial-gradient(ellipse at 50% 46%,#f0eee6f2 0%,#f0eee6c0 25%,#f0eee650 45%,transparent 78%)}}
+@media(prefers-contrast:more){html[data-theme="light"] #intro .signal-sculpture{opacity:.45}}
+@media(forced-colors:active){html[data-theme="light"] #intro:not(.leaving) .particle-logo :is(.wordmark-sado,.ai){opacity:1!important;color:CanvasText!important}html[data-theme="light"] #intro .signal-sculpture{display:none}}
