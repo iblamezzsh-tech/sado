@@ -397,3 +397,93 @@ html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sad
 }
 @media(prefers-reduced-motion:reduce){:is(#intro .welcome-actions,.sado-preference-dock) *{animation:none!important;transition:none!important}}
 @media(forced-colors:active){:is(#intro .welcome-actions,.sado-preference-dock){background:Canvas;box-shadow:none;border-color:CanvasText;--dock-ink:ButtonText;--dock-accent:Highlight;--dock-muted:ButtonText;--dock-div:CanvasText;--menu-fill:Canvas;--menu-edge:CanvasText;--menu-selected:Canvas}.sado-locale-menu [aria-checked="true"]{border-color:Highlight}}
+
+/* SIGNAL RAIL / precision controls. The two instruments are independent;
+   their shared visual language comes from the same signal that forms the logo. */
+:is(#intro .welcome-actions,.sado-preference-dock){
+ --rail-fill:linear-gradient(145deg,#182c3aee,#0d1b29f5);
+ --rail-edge:#50788c;--rail-highlight:#a9e5e51f;--rail-ink:#e9f4fa;
+ --rail-signal:#84ddd4;--rail-blue:#83aee0;--rail-muted:#a9c3d3;
+ --rail-hover:linear-gradient(145deg,#233d4c,#162c3c);
+ --rail-shadow:0 5px 18px #030b1640,inset 0 1px 0 var(--rail-highlight);
+ --dock-ink:var(--rail-ink);--dock-accent:var(--rail-signal);--dock-muted:var(--rail-muted);
+ --dock-div:#547c9060;--dock-hover:#213e4c;--menu-fill:#112331;--menu-edge:#54798d;--menu-selected:#1c3844;
+ position:relative;display:flex;align-items:center;gap:10px;padding:0;width:max-content;
+ background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
+}
+#intro .welcome-actions{position:absolute;top:max(22px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));}
+html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock){
+ --rail-fill:linear-gradient(145deg,#f4f4ec,#d9e5df);
+ --rail-edge:#8ba7a3;--rail-highlight:#ffffffb0;--rail-ink:#173342;
+ --rail-signal:#14665d;--rail-blue:#245e88;--rail-muted:#3b6467;
+ --rail-hover:linear-gradient(145deg,#e4eee6,#ccdfd7);
+ --rail-shadow:0 5px 16px #254c4920,inset 0 1px 0 var(--rail-highlight);
+ --dock-ink:var(--rail-ink);--dock-accent:var(--rail-signal);--dock-muted:var(--rail-muted);
+ --dock-div:#86a49a85;--dock-hover:#d9e8de;--menu-fill:#edf1e9;--menu-edge:#93ada4;--menu-selected:#d4e5db;
+ background:none;box-shadow:none;
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle,
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger{
+ position:relative;isolation:isolate;box-sizing:border-box;min-height:46px;border-radius:11px;
+ background:var(--rail-fill);border:1px solid var(--rail-edge);box-shadow:var(--rail-shadow);
+ color:var(--rail-ink);transition:background .2s,border-color .2s,transform .2s,box-shadow .2s;
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle{
+ width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;padding:0 0 2px;color:var(--rail-signal);
+}
+/* A small optical signal trace replaces the decorative dashed circle. */
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle::after{
+ content:"";position:absolute;inset:auto auto 4px;left:50%;width:16px;height:5px;transform:translateX(-50%);
+ border:0;border-radius:0;opacity:.9;pointer-events:none;
+ background:linear-gradient(var(--rail-signal),var(--rail-signal)) 0 2px/3px 2px no-repeat,
+ linear-gradient(var(--rail-signal),var(--rail-signal)) 6px 0/3px 5px no-repeat,
+ linear-gradient(var(--rail-blue),var(--rail-blue)) 12px 1px/3px 3px no-repeat;
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle svg{width:19px;height:19px}
+.sado-locale-control{position:relative;margin:0;padding:0;border:0;flex:0 0 auto}
+.sado-locale-control::before{content:"";position:absolute;left:-10px;top:50%;width:10px;height:1px;background:linear-gradient(90deg,var(--rail-edge),var(--rail-signal),var(--rail-edge));opacity:.65;pointer-events:none}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger{
+ display:grid;grid-template-columns:18px auto 12px;align-items:center;justify-content:center;column-gap:9px;
+ width:max-content;min-width:0;padding:0 12px;white-space:nowrap;font-size:13px;font-weight:650;
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger::after{
+ content:"";position:absolute;top:0;right:12px;width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--rail-blue));
+ pointer-events:none;opacity:.9;
+}
+.sado-locale-trigger .locale-globe{color:var(--rail-signal);width:18px;height:18px}
+.sado-locale-trigger .locale-chevron{color:var(--rail-muted);width:12px;height:12px}
+.sado-locale-trigger .locale-label{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+:is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-locale-trigger):hover,
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger[aria-expanded="true"]{
+ background:var(--rail-hover);border-color:var(--rail-signal);color:var(--rail-ink);box-shadow:var(--rail-shadow),0 0 12px color-mix(in srgb,var(--rail-signal) 15%,transparent)
+}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-theme-toggle:hover{color:var(--rail-signal)}
+:is(#intro .welcome-actions,.sado-preference-dock) .sado-locale-trigger:active{transform:translateY(1px)}
+/* Language selector: compact instrument panel, not a generic rounded dropdown. */
+.sado-locale-menu{border-radius:13px;padding:8px;box-shadow:var(--menu-shadow),inset 0 1px 0 var(--rail-highlight)}
+.sado-locale-menu .locale-menu-heading{padding:9px 10px 12px;border-bottom:1px solid var(--dock-div);margin-bottom:5px;font-size:11px;letter-spacing:.07em}
+.sado-locale-menu .locale-heading-dot{width:13px;height:8px;border-radius:0;background:linear-gradient(var(--rail-signal),var(--rail-signal)) 0 3px/2px 2px no-repeat,linear-gradient(var(--rail-signal),var(--rail-signal)) 4px 0/2px 8px no-repeat,linear-gradient(var(--rail-blue),var(--rail-blue)) 8px 2px/2px 4px no-repeat}
+.sado-locale-menu [data-locale-option]{position:relative;border-radius:8px;grid-template-columns:34px minmax(0,1fr) 18px}
+.sado-locale-menu [aria-checked="true"]::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:2px;background:var(--rail-signal);border-radius:2px}
+.sado-locale-menu .locale-monogram{border-radius:7px;letter-spacing:.08em}
+.sado-preference-dock{gap:6px}
+.sado-preference-dock .sado-locale-control::before{left:-6px;width:6px}
+:is(.sado-command .sado-preference-dock) .sado-locale-trigger{grid-template-columns:15px auto 10px;column-gap:5px;padding:0 8px;font-size:12px}
+.sado-preference-dock .locale-globe{width:15px;height:15px}
+@media(max-width:950px){
+ :is(.sado-command .sado-preference-dock) .sado-locale-trigger{grid-template-columns:auto 10px;padding:0 7px}
+ .sado-preference-dock .locale-globe{display:none}
+}
+@media(max-width:560px){
+ #intro .welcome-actions{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+ .sado-preference-dock{gap:4px;padding:0}
+ .sado-preference-dock .sado-locale-control{margin:0;padding:0}
+ .sado-preference-dock .sado-locale-control::before{left:-4px;width:4px}
+ :is(.sado-command .sado-preference-dock) .sado-locale-trigger{min-height:44px;min-width:44px;column-gap:3px;padding:0 4px;font-size:11px}
+ :is(.sado-command .sado-preference-dock) .sado-theme-toggle{width:44px;height:44px;min-height:44px;flex-basis:44px}
+}
+@media(prefers-reduced-motion:reduce){:is(#intro .welcome-actions,.sado-preference-dock) *{transition:none!important;animation:none!important}}
+@media(forced-colors:active){
+ :is(#intro .welcome-actions,.sado-preference-dock){--rail-fill:Canvas;--rail-hover:Canvas;--rail-ink:ButtonText;--rail-signal:Highlight;--rail-edge:ButtonText;--rail-shadow:none;--rail-muted:ButtonText;--rail-blue:Highlight}
+ :is(#intro .welcome-actions,.sado-preference-dock) :is(.sado-theme-toggle,.sado-locale-trigger){border:1px solid ButtonText!important;background:Canvas!important;color:ButtonText!important}
+}

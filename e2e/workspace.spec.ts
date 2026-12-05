@@ -688,18 +688,22 @@ test("daylight wordmark uses shared particle physics without a static plate or p
 });
 
 
-test("signal capsule: aligned labels, accessible menu and responsive viewport geometry",async({page},testInfo)=>{
+test("signal rail: aligned labels, accessible menu and responsive viewport geometry",async({page},testInfo)=>{
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
  const dock=page.locator("#intro .welcome-actions"),theme=dock.locator("[data-sado-theme-toggle]"),trigger=dock.locator("[data-locale-trigger]");
  await expect(trigger).toBeVisible();await expect(dock.locator("select")).toBeHidden();
+ await expect(dock).toHaveCSS("background-image","none");
+ await expect(trigger).toHaveCSS("display","grid");
+ await expect(theme).toHaveCSS("border-radius","11px");
  for(const mode of ["dark","light"]){
   await expect(page.locator("html")).toHaveAttribute("data-theme",mode);
   for(const width of [1366,390,320]){
    await page.setViewportSize({width,height:768});
    for(const lang of ["uz","ru","en"]){
     await pickLocale(page,"#intro",lang);
+    await expect(dock.locator(".sado-locale-control")).toHaveAttribute("data-active-locale",lang);
     const label=trigger.locator(".locale-label"),icon=trigger.locator(".locale-globe"),chev=trigger.locator(".locale-chevron");
     const [a,b,c,d]=await Promise.all([icon.boundingBox(),label.boundingBox(),chev.boundingBox(),trigger.boundingBox()]);
     if(!a||!b||!c||!d)throw Error("Missing capsule geometry");
@@ -717,7 +721,7 @@ test("signal capsule: aligned labels, accessible menu and responsive viewport ge
    await expect(menu).toBeHidden();await expect(trigger).toBeFocused();await expect(page.locator("html")).toHaveAttribute("lang","uz");
    await trigger.click();await page.keyboard.press("Escape");await expect(menu).toBeHidden();await expect(trigger).toBeFocused();
   }
-  await page.screenshot({path:testInfo.outputPath("welcome-signal-capsule-"+mode+".png")});
+  await page.screenshot({path:testInfo.outputPath("welcome-signal-rail-"+mode+".png")});
   if(mode==="dark"){await theme.focus();await page.keyboard.press("Space");}
  }
  await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();

@@ -8,6 +8,7 @@
   const lang=window.sadoLocale?.()||document.documentElement.lang||"uz",item=copy[lang]||copy.uz;
   for(const c of controls){
    c.select.value=lang;
+   c.root.dataset.activeLocale=lang;
    c.trigger.querySelector("[data-locale-label]").textContent=c.root.closest("#intro")?item.name:lang.toUpperCase();
    c.trigger.setAttribute("aria-label",item.label+": "+item.name);
    c.menu.setAttribute("aria-label",item.label);
