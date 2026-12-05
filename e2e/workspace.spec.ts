@@ -688,7 +688,7 @@ test("daylight wordmark uses shared particle physics without a static plate or p
 });
 
 
-test("signal rail: aligned labels, accessible menu and responsive viewport geometry",async({page},testInfo)=>{
+test("living signal controls: aligned labels, accessible menu and responsive viewport geometry",async({page},testInfo)=>{
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
@@ -696,7 +696,7 @@ test("signal rail: aligned labels, accessible menu and responsive viewport geome
  await expect(trigger).toBeVisible();await expect(dock.locator("select")).toBeHidden();
  await expect(dock).toHaveCSS("background-image","none");
  await expect(trigger).toHaveCSS("display","grid");
- await expect(theme).toHaveCSS("border-radius","11px");
+ await expect(theme).toHaveCSS("border-radius","50%");
  for(const mode of ["dark","light"]){
   await expect(page.locator("html")).toHaveAttribute("data-theme",mode);
   for(const width of [1366,390,320]){
@@ -739,4 +739,23 @@ test("signal rail: aligned labels, accessible menu and responsive viewport geome
   expect(await label.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
  await panel.locator("[data-sado-theme-toggle]").click();await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+});
+
+test("living signal optional guide is usable in both themes and all languages without blocking start",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.setViewportSize({width:1366,height:768});await page.goto("/");
+ const guide=page.locator(".living-guide"),trigger=page.locator(".living-guide-trigger");
+ for(const lang of ["uz","ru","en"]){
+  await pickLocale(page,"#intro",lang);
+  await trigger.click();await expect(guide).toBeVisible();
+  const mode=guide.locator(".guide-mode-list button");await mode.nth(1).click();await expect(mode.nth(1)).toHaveAttribute("aria-pressed","true");
+  await expect(guide.locator(".guide-stage")).toHaveAttribute("data-mode","1");
+  await mode.nth(2).click();await expect(guide.locator(".guide-stage")).toHaveAttribute("data-mode","2");
+  await page.keyboard.press("Escape");await expect(guide).toBeHidden();await expect(trigger).toBeFocused();
+ }
+ await page.locator("#intro [data-sado-theme-toggle]").click();
+ await page.setViewportSize({width:320,height:568});await trigger.click();
+ await expect(guide).toBeVisible();expect(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+ await page.screenshot({path:testInfo.outputPath("welcome-living-guide-mobile-light.png")});
+ await guide.locator(".guide-start").click();await expect(guide).toBeHidden();await expect(page.locator("#audienceModal")).toBeVisible();
 });

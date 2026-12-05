@@ -23,7 +23,7 @@
   const x=Math.max(12,Math.min(window.innerWidth-width-12,r.right-width));
   c.menu.style.setProperty("--menu-x",x+"px");
   c.menu.style.setProperty("--menu-y",(r.bottom+10)+"px");
-  if(c.menu.matches(":popover-open")&&r.bottom+10+c.menu.offsetHeight>window.innerHeight-12)c.menu.style.setProperty("--menu-y",Math.max(12,r.top-c.menu.offsetHeight-10)+"px");
+  if(c.menu.matches(":popover-open")){const h=c.menu.offsetHeight;const y=r.bottom+10+h<=window.innerHeight-12?r.bottom+10:Math.max(12,Math.min(r.top-h-10,window.innerHeight-h-12));c.menu.style.setProperty("--menu-y",y+"px");}
  }
  function close(c,restore=false){
   if(!c)return;
