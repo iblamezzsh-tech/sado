@@ -508,7 +508,7 @@ test("language switches persist and localized quick phrases preserve drafts",asy
  await page.reload();await expect(page.locator("#startBtn")).toHaveText("Start");
 });
 
-test("language selector stays on the right without overlapping navigation",async({page})=>{
+test("language selector sits left of conversation setting without overlapping navigation",async({page})=>{
  await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
@@ -520,9 +520,9 @@ test("language selector stays on the right without overlapping navigation",async
   await expect(language).toBeVisible();
   const b=await language.boundingBox(),c=await page.locator("#commandContext").boundingBox(),a=await page.locator("#commandBar .command-identity").boundingBox(),bar=await page.locator("#commandBar").boundingBox();
   if(!b||!c||!a||!bar)throw Error("Missing navbar geometry");
-  expect(b.x).toBeGreaterThanOrEqual(c.x+c.width-1);
-  expect(c.x).toBeGreaterThanOrEqual(a.x+a.width-1);
-  expect(b.x+b.width).toBeLessThanOrEqual(bar.x+bar.width+1);
+  expect(c.x).toBeGreaterThanOrEqual(b.x+b.width-1);
+  expect(b.x).toBeGreaterThanOrEqual(a.x+a.width-1);
+  expect(c.x+c.width).toBeLessThanOrEqual(bar.x+bar.width+1);
   expect(await page.locator("html").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
 });
