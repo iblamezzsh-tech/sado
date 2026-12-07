@@ -1,6 +1,6 @@
 /* Accessible language instrument. Native selects remain as a startup fallback. */
 (()=>{
- const copy={uz:{name:"O‘zbekcha",label:"Til",heading:"Tilni tanlang"},ru:{name:"Русский",label:"Язык",heading:"Выберите язык"},en:{name:"English",label:"Language",heading:"Choose language"}};
+ const copy={uz:{name:"O'zbekcha",label:"Til",heading:"Tilni tanlang"},ru:{name:"Русский",label:"Язык",heading:"Выберите язык"},en:{name:"English",label:"Language",heading:"Choose language"}};
  const controls=[...document.querySelectorAll(".sado-locale-control")].map(root=>({root,select:root.querySelector("select"),trigger:root.querySelector("[data-locale-trigger]"),menu:root.querySelector(".sado-locale-menu")})).filter(c=>c.select&&c.trigger&&c.menu);
  let active=null;
  const options=c=>[...c.menu.querySelectorAll("[data-locale-option]")];

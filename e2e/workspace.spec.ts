@@ -27,10 +27,10 @@ test("cloud disabled without operator opt-in",async({request})=>{const r=await r
 
 test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".resonance-field").evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
 
-test("motion switch pauses and resumes the unified signal",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();const toggle=page.getByRole("button",{name:"Animatsiyani to‘xtatish"});await toggle.click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.locator(".resonance-field")).toHaveCSS("animation-name","none");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","none");await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","playing");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","resonance-wave");});
-test("paused motion starts without animated transition and moves focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal button").first()).toBeFocused();});
+test("motion switch pauses and resumes the unified signal",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();const toggle=page.getByRole("button",{name:"Animatsiyani to'xtatish"});await toggle.click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.locator(".resonance-field")).toHaveCSS("animation-name","none");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","none");await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","playing");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","resonance-wave");});
+test("paused motion starts without animated transition and moves focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal button").first()).toBeFocused();});
 
-test("motion preference survives a reload",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();await page.reload();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.getByRole("button",{name:"Animatsiyani yoqish"})).toBeVisible();});
+test("motion preference survives a reload",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();await page.reload();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.getByRole("button",{name:"Animatsiyani yoqish"})).toBeVisible();});
 test("capture welcome desktop and mobile",async({page},testInfo)=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());for(const [width,height] of [[1440,900],[390,844]]){await page.setViewportSize({width,height});await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.waitForTimeout(1400);await page.screenshot({path:testInfo.outputPath("welcome-"+width+".png"),animations:"allow"});}});
 
 test("welcome loads its bundled typography instead of system fallback",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.evaluate(async()=>{await document.fonts.ready});expect(await page.evaluate(()=>document.fonts.check('800 64px "Manrope Variable"',"SadoAI"))).toBeTruthy();await expect(page.locator(".wordmark-sado")).toHaveCSS("font-family",/Manrope Variable/);await expect(page.locator(".sado-description")).toHaveCSS("font-family",/Manrope Variable/);});
@@ -138,7 +138,7 @@ test("context atmosphere reacts to pointer and has persistent motion control",as
  const card=modal.locator('[data-audience="teaching"]');await card.hover();
  await expect.poll(()=>card.evaluate(el=>el.style.getPropertyValue("--mx"))).not.toBe("");
  await expect(modal.locator(".context-ambient-light")).toHaveCSS("animation-name","context-ambient-drift");
- await modal.getByRole("button",{name:"Fon animatsiyasini to‘xtatish"}).click();
+ await modal.getByRole("button",{name:"Fon animatsiyasini to'xtatish"}).click();
  await expect(modal).toHaveAttribute("data-context-motion","paused");
  await expect(modal.locator(".context-ambient-light")).toHaveCSS("animation-name","none");
  await page.reload();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
@@ -225,7 +225,7 @@ test("welcome typography choreography settles without changing layout or replayi
  await expect(copy.locator(".copy-accent")).toHaveText("imo-ishora, matn va ovoz");
  await expect(intro).toHaveAttribute("data-reveal","settled");
  const before=await logo.boundingBox();
- await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();
  await expect(intro).toHaveAttribute("data-motion","paused");
  await expect(logo.locator(".wordmark-sado")).toHaveCSS("animation-name","none");
  await expect(copy.locator(".copy-word").first()).toHaveCSS("opacity","1");
@@ -246,7 +246,7 @@ test("luminous convergence canvas renders and keeps the welcome accessible",asyn
   expect(pixels).toBeGreaterThan(100);
   await expect(page.locator("#intro")).toHaveAttribute("data-reveal","settled");
   await page.screenshot({path:testInfo.outputPath("welcome-convergence-"+width+".png")});
-  await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+  await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();
   const frame=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
   await page.waitForTimeout(100);const before=await frame();await page.waitForTimeout(180);expect(await frame()).toBe(before);
   await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();
@@ -270,7 +270,7 @@ test("luminous convergence canvas renders and keeps the welcome accessible",asyn
  await expect.poll(async()=>Number(await canvas.getAttribute("data-displaced"))).toBeGreaterThan(20);
  await page.screenshot({path:testInfo.outputPath("welcome-particle-repel-1440.png")});
  await page.mouse.move(2,2);await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:7000});
- await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();
  await expect(canvas).toHaveAttribute("data-displaced","0");
  const image=()=>canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
  const before=await image();await page.waitForTimeout(180);expect(await image()).toBe(before);
@@ -314,7 +314,7 @@ test("particle brush opens a visible field and recovers after a fast pass",async
  expect(delays[0]).toBe(0);expect(delays[delays.length-1]).toBeGreaterThan(700);
  await expect(intro).toHaveAttribute("data-copy-reveal","settled");
  await expect(glyphs.first()).toHaveCSS("opacity","1");await expect(glyphs.last()).toHaveCSS("animation-name","none");
- await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();
  await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();
  await expect(intro).toHaveAttribute("data-copy-reveal","settled");
  await page.setViewportSize({width:390,height:844});
@@ -390,7 +390,7 @@ test("all four studio headings use the original instructions without duplicate t
  for(const [index,key] of ["main","tts","stt","library"].entries()){
   await page.locator('.command-tab[data-view="'+key+'"]').click();
   const header=page.locator("#view-"+key+" .studio-heading");
-  await expect(header.locator("h2")).toHaveText(["Qo‘l harakatini ko‘rsating. Natijani tekshirib, gapga aylantiring.","Yozgan fikringizni suhbatdoshingizga eshittiring.","Suhbatdoshingiz nutqini o‘qing va javob qaytaring.","Tizim taniydigan qo‘l harakatlari bo‘yicha ma’lumotnoma."][index]);
+  await expect(header.locator("h2")).toHaveText(["Qo'l harakatini ko'rsating. Natijani tekshirib, gapga aylantiring.","Yozgan fikringizni suhbatdoshingizga eshittiring.","Suhbatdoshingiz nutqini o'qing va javob qaytaring.","Tizim taniydigan qo'l harakatlari bo'yicha ma’lumotnoma."][index]);
   await expect(header.locator(".studio-kicker,.studio-heading-copy p")).toHaveCount(0);
   await expect(header.locator("h2")).toHaveCSS("overflow-wrap","normal");
   await expect(header.locator(".studio-mode")).toBeVisible();
@@ -446,7 +446,7 @@ test("editorial context intro remains readable, decorative signal respects pause
   await expect(intro.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
   await expect(intro.locator(".context-intro-signature")).toHaveAttribute("aria-hidden","true");
   await expect(intro.locator(".intro-signal-light")).toHaveCSS("animation-name","none");
-  await expect(intro.locator(".context-note")).toHaveText("Tanlovni keyin ham o‘zgartirishingiz mumkin.");
+  await expect(intro.locator(".context-note")).toHaveText("Tanlovni keyin ham o'zgartirishingiz mumkin.");
   expect(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
  }
 });
@@ -486,7 +486,7 @@ test("Muxlisa TTS is reachable from voice studio without granting camera or micr
  await page.locator('#view-tts button[onclick="speakTyped()"]').click();
  await expect.poll(()=>calls).toBe(1);
  await expect(page.locator("#cloudConsent")).not.toBeChecked();
- await expect(page.locator("#view-tts .voice-status")).toContainText(/Brauzer ovozi|Brauzer matnni ovozda o‘qiy olmadi\.|Bu brauzerda ovozli o‘qish ishlamadi\./);
+ await expect(page.locator("#view-tts .voice-status")).toContainText(/Brauzer ovozi|Brauzer matnni ovozda o'qiy olmadi\.|Bu brauzerda ovozli o'qish ishlamadi\./);
 });
 
 test("language switches persist and localized quick phrases preserve drafts",async({page})=>{
@@ -679,7 +679,7 @@ test("daylight wordmark uses shared particle physics without a static plate or p
  await expect(canvas).toHaveAttribute("data-render-mode","crisp",{timeout:8000});
  await page.locator("#intro [data-sado-theme-toggle]").click();
  await expect(canvas).toHaveAttribute("data-ink-theme","light");
- await page.getByRole("button",{name:"Animatsiyani to‘xtatish"}).click();
+ await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();
  await page.waitForTimeout(100);
  const frozen=await field.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
  await page.waitForTimeout(180);expect(await field.evaluate(el=>(el as HTMLCanvasElement).toDataURL())).toBe(frozen);
@@ -859,4 +859,28 @@ test("resonance atlas keeps editorial scale, full card reachability and preserve
    await page.screenshot({path:testInfo.outputPath("transition-atlas-"+theme+"-"+width+".png")});
   }
  }
+});
+
+test("Uzbek interface uses straight apostrophes and keeps other locales functional",async({page})=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.goto("/");
+ const trigger=page.locator("#intro [data-locale-trigger]");
+ await expect(trigger.locator(".locale-label")).toHaveText("O'zbekcha");
+ await trigger.click();
+ await expect(page.locator("#welcome-locale-menu [data-locale-option=uz]")).toHaveText("UZ O'zbekcha");
+ await page.locator("#welcome-locale-menu [data-locale-option=ru]").click();
+ await expect(page.locator("#startBtn")).toHaveText("Начать");
+ await pickLocale(page,"#intro","uz");
+ await page.locator("#startBtn").click();
+ const modal=page.locator("#audienceModal");
+ await expect(modal).toBeVisible();
+ await expect(modal.locator(".context-note")).toHaveText("Tanlovni keyin ham o'zgartirishingiz mumkin.");
+ await expect(modal.locator('[data-audience="teaching"] .aud-info strong')).toHaveText("O'qituvchi va o'quvchilar");
+ await modal.locator('[data-audience="director"]').click();
+ await expect(page.locator("#view-main .studio-heading h2")).toHaveText("Qo'l harakatini ko'rsating. Natijani tekshirib, gapga aylantiring.");
+ await pickLocale(page,"#commandBar","en");
+ await expect(page.locator("#view-main .studio-heading h2")).toHaveText("Show a gesture. Check the result and build a sentence.");
+ await pickLocale(page,"#commandBar","uz");
+ await expect(page.locator("#view-main .studio-heading h2")).toHaveText("Qo'l harakatini ko'rsating. Natijani tekshirib, gapga aylantiring.");
 });

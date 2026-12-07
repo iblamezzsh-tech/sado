@@ -3,87 +3,87 @@
     const uiT=(value)=>window.sadoT?.(value)||value;
     const speechLocale=()=>({uz:"uz-UZ",ru:"ru-RU",en:"en-US"})[uiLocale()]||"uz-UZ";
     const CORE_24_SIGNS = [
-        { sticker: "🫡", word: "Salom", desc: "5 barmoq ochiq kaft yuqori sohada ko‘rsatiladi.", handRule: "Qo‘l: 5 ochiq barmoq, yuqori sohada" },
-        { sticker: "🙏", word: "Iltimos", desc: "Ochiq kaft ko‘krak/o‘rta sohada doira shaklida harakatlanadi.", handRule: "Qo‘l: ochiq kaft, o‘rta sohada" },
-        { sticker: "🤲", word: "Rahmat", desc: "5 barmoq ochiq kaft pastki sohada oldinga tushiriladi.", handRule: "Qo‘l: 5 ochiq barmoq, pastki sohada" },
-        { sticker: "✊🔄", word: "Kechirasiz / Uzr", desc: "Musht qilingan qo‘l ko‘krak markazida aylanadi.", handRule: "Qo‘l: musht, markaziy harakat" },
-        { sticker: "👋", word: "Xayr", desc: "Ochiq kaft ko‘tarilib, barmoqlar chap-o‘ng silkiladi.", handRule: "Qo‘l: ochiq kaft, silkitish" },
-        { sticker: "👍", word: "Yaxshi / Zo‘r", desc: "4 barmoq yumilgan, bosh barmoq yuqoriga ko‘tarilgan.", handRule: "Qo‘l: bosh barmoq yuqoriga" },
-        { sticker: "👎", word: "Yomon", desc: "4 barmoq yumilgan, bosh barmoq pastga qaratilgan.", handRule: "Qo‘l: bosh barmoq pastga" },
-        { sticker: "✊↕️", word: "Ha", desc: "Musht yuqoriga-pastga tasdiq tarzida harakatlanadi.", handRule: "Qo‘l: musht, yuqori-past harakat" },
-        { sticker: "🤏❌", word: "Yo‘q", desc: "Ko‘rsatkich va bosh barmoq uchlari yaqinlashtirilib ochiladi. Yoki musht chapga-o‘ngga silkitiladi.", handRule: "Qo‘l: bosh + ko‘rsatkich barmoq" },
-        { sticker: "🤷", word: "Nima?", desc: "Ikki qo‘l kafti yuqoriga qaratilib ikki tomonga ochiladi.", handRule: "Qo‘l: ikki kaft yon tomonga ochiq" },
-        { sticker: "☝️↔️", word: "Qayerda?", desc: "1 ko‘rsatkich barmoq ochiq, o‘ng-chapga silkitiladi.", handRule: "Qo‘l: 1 ko‘rsatkich barmoq, yonma-yon" },
-        { sticker: "🆘", word: "Yordam bering", desc: "1 ko‘rsatkich barmoq yuqoriga ishora qilib, yordam so‘raladi.", handRule: "Qo‘l: 1 ko‘rsatkich barmoq ochiq" },
-        { sticker: "🧠☝️", word: "Tushundim", desc: "Ko‘rsatkich barmoq yuqori sohada ishora qilib tasdiqlanadi.", handRule: "Qo‘l: 1 ko‘rsatkich barmoq, yuqori sohada" },
-        { sticker: "🤔❌", word: "Tushunmadim", desc: "Barmoq yarim bukilgan holatda ishonchsizlik ishorasi beriladi.", handRule: "Qo‘l: yarim bukilgan barmoqlar" },
-        { sticker: "🤌👄", word: "Ovqatlanish / Yemoq", desc: "Barmoqlar yig‘ilgan holda og‘iz tomon yo‘naltiriladi.", handRule: "Qo‘l: barmoqlar jamlangan holat" },
-        { sticker: "🥤", word: "Suv / Ichmoq", desc: "Bosh barmoq va kaft ichish harakatiga o‘xshash ko‘tariladi.", handRule: "Qo‘l: kaft ichish holatida" },
-        { sticker: "😴", word: "Uxlamoq", desc: "Ochiq kaft yonoq/bosh yonida sokin ushlab turiladi.", handRule: "Qo‘l: sokin ochiq kaft" },
-        { sticker: "❤️", word: "Yaxshi ko‘raman / Sevgi", desc: "Qo‘llar ko‘krak sohasida mehr ishorasini bildiradi.", handRule: "Qo‘l: ko‘krak sohasida mehr ishorasi" },
-        { sticker: "🤟", word: "Seni yaxshi ko‘raman (ASL)", desc: "Bosh barmoq, ko‘rsatkich va jimjiloq barmoqlar ochiq.", handRule: "Qo‘l: bosh + ko‘rsatkich + jimjiloq ochiq" },
-        { sticker: "👈", word: "Men", desc: "Ko‘rsatkich barmoq o‘z tomoniga (chap/ichkariga) yo‘naltiriladi.", handRule: "Qo‘l: ko‘rsatkich barmoq o‘ziga" },
-        { sticker: "👉", word: "Sen / Siz", desc: "Ko‘rsatkich barmoq suhbatdosh (o‘ng/tashqari) tomonga qaratiladi.", handRule: "Qo‘l: ko‘rsatkich barmoq suhbatdoshga" },
-        { sticker: "👩", word: "Ona", desc: "Ochiq kaft/barmoqlar sokin ishora shaklida ko‘rsatiladi.", handRule: "Qo‘l: ochiq kaft ishorasi" },
-        { sticker: "👨", word: "Ota", desc: "Ochiq kaft yuqori-o‘rta sohada ishora shaklida ko‘rsatiladi.", handRule: "Qo‘l: yuqori-o‘rta qo‘l ishorasi" },
-        { sticker: "🤝", word: "Do‘st", desc: "Barmoqlar yaqinlashtirilib do‘stlik/hamkorlik ishorasi qilinadi.", handRule: "Qo‘l: barmoqlar bir-biriga yaqin" }
+        { sticker: "🫡", word: "Salom", desc: "5 barmoq ochiq kaft yuqori sohada ko'rsatiladi.", handRule: "Qo'l: 5 ochiq barmoq, yuqori sohada" },
+        { sticker: "🙏", word: "Iltimos", desc: "Ochiq kaft ko'krak/o'rta sohada doira shaklida harakatlanadi.", handRule: "Qo'l: ochiq kaft, o'rta sohada" },
+        { sticker: "🤲", word: "Rahmat", desc: "5 barmoq ochiq kaft pastki sohada oldinga tushiriladi.", handRule: "Qo'l: 5 ochiq barmoq, pastki sohada" },
+        { sticker: "✊🔄", word: "Kechirasiz / Uzr", desc: "Musht qilingan qo'l ko'krak markazida aylanadi.", handRule: "Qo'l: musht, markaziy harakat" },
+        { sticker: "👋", word: "Xayr", desc: "Ochiq kaft ko'tarilib, barmoqlar chap-o'ng silkiladi.", handRule: "Qo'l: ochiq kaft, silkitish" },
+        { sticker: "👍", word: "Yaxshi / Zo'r", desc: "4 barmoq yumilgan, bosh barmoq yuqoriga ko'tarilgan.", handRule: "Qo'l: bosh barmoq yuqoriga" },
+        { sticker: "👎", word: "Yomon", desc: "4 barmoq yumilgan, bosh barmoq pastga qaratilgan.", handRule: "Qo'l: bosh barmoq pastga" },
+        { sticker: "✊↕️", word: "Ha", desc: "Musht yuqoriga-pastga tasdiq tarzida harakatlanadi.", handRule: "Qo'l: musht, yuqori-past harakat" },
+        { sticker: "🤏❌", word: "Yo'q", desc: "Ko'rsatkich va bosh barmoq uchlari yaqinlashtirilib ochiladi. Yoki musht chapga-o'ngga silkitiladi.", handRule: "Qo'l: bosh + ko'rsatkich barmoq" },
+        { sticker: "🤷", word: "Nima?", desc: "Ikki qo'l kafti yuqoriga qaratilib ikki tomonga ochiladi.", handRule: "Qo'l: ikki kaft yon tomonga ochiq" },
+        { sticker: "☝️↔️", word: "Qayerda?", desc: "1 ko'rsatkich barmoq ochiq, o'ng-chapga silkitiladi.", handRule: "Qo'l: 1 ko'rsatkich barmoq, yonma-yon" },
+        { sticker: "🆘", word: "Yordam bering", desc: "1 ko'rsatkich barmoq yuqoriga ishora qilib, yordam so'raladi.", handRule: "Qo'l: 1 ko'rsatkich barmoq ochiq" },
+        { sticker: "🧠☝️", word: "Tushundim", desc: "Ko'rsatkich barmoq yuqori sohada ishora qilib tasdiqlanadi.", handRule: "Qo'l: 1 ko'rsatkich barmoq, yuqori sohada" },
+        { sticker: "🤔❌", word: "Tushunmadim", desc: "Barmoq yarim bukilgan holatda ishonchsizlik ishorasi beriladi.", handRule: "Qo'l: yarim bukilgan barmoqlar" },
+        { sticker: "🤌👄", word: "Ovqatlanish / Yemoq", desc: "Barmoqlar yig'ilgan holda og'iz tomon yo'naltiriladi.", handRule: "Qo'l: barmoqlar jamlangan holat" },
+        { sticker: "🥤", word: "Suv / Ichmoq", desc: "Bosh barmoq va kaft ichish harakatiga o'xshash ko'tariladi.", handRule: "Qo'l: kaft ichish holatida" },
+        { sticker: "😴", word: "Uxlamoq", desc: "Ochiq kaft yonoq/bosh yonida sokin ushlab turiladi.", handRule: "Qo'l: sokin ochiq kaft" },
+        { sticker: "❤️", word: "Yaxshi ko'raman / Sevgi", desc: "Qo'llar ko'krak sohasida mehr ishorasini bildiradi.", handRule: "Qo'l: ko'krak sohasida mehr ishorasi" },
+        { sticker: "🤟", word: "Seni yaxshi ko'raman (ASL)", desc: "Bosh barmoq, ko'rsatkich va jimjiloq barmoqlar ochiq.", handRule: "Qo'l: bosh + ko'rsatkich + jimjiloq ochiq" },
+        { sticker: "👈", word: "Men", desc: "Ko'rsatkich barmoq o'z tomoniga (chap/ichkariga) yo'naltiriladi.", handRule: "Qo'l: ko'rsatkich barmoq o'ziga" },
+        { sticker: "👉", word: "Sen / Siz", desc: "Ko'rsatkich barmoq suhbatdosh (o'ng/tashqari) tomonga qaratiladi.", handRule: "Qo'l: ko'rsatkich barmoq suhbatdoshga" },
+        { sticker: "👩", word: "Ona", desc: "Ochiq kaft/barmoqlar sokin ishora shaklida ko'rsatiladi.", handRule: "Qo'l: ochiq kaft ishorasi" },
+        { sticker: "👨", word: "Ota", desc: "Ochiq kaft yuqori-o'rta sohada ishora shaklida ko'rsatiladi.", handRule: "Qo'l: yuqori-o'rta qo'l ishorasi" },
+        { sticker: "🤝", word: "Do'st", desc: "Barmoqlar yaqinlashtirilib do'stlik/hamkorlik ishorasi qilinadi.", handRule: "Qo'l: barmoqlar bir-biriga yaqin" }
     ];
 
     const AUDIENCE_PROFILES = {
         director: {
             icon: "🏫",
             name: "Direktor / Rahbariyat",
-            subtitle: "Direktor va rahbariyat muhiti • Boshqaruv, topshiriq va hisobot qo‘l ishoralari",
-            phrase: "direktor va rahbariyat bilan boshqaruv qo‘l ishoralari muloqotida",
+            subtitle: "Direktor va rahbariyat muhiti • Boshqaruv, topshiriq va hisobot qo'l ishoralari",
+            phrase: "direktor va rahbariyat bilan boshqaruv qo'l ishoralari muloqotida",
             specialSigns: [
-                { sticker: "📋", word: "Topshiriq / Buyruq", desc: "Ochiq kaft o‘rta sohada aniq ko‘rsatma tarzida ko‘rsatiladi.", handRule: "Qo‘l: ochiq kaft, o‘rta sohada" },
-                { sticker: "📊", word: "Hisobot / Natija", desc: "Ikki qo‘l yonma-yon natija taqdim etish ishorasida turadi.", handRule: "Qo‘l: ikki qo‘l yonma-yon" },
-                { sticker: "🏛️", word: "Direktor / Rahbar", desc: "Ko‘rsatkich barmoq yuqori-o‘ng yo‘nalishda rahbariyatga qaratiladi.", handRule: "Qo‘l: ko‘rsatkich barmoq yuqori-o‘ng" },
-                { sticker: "⏰", word: "Muddat / Vaqtida", desc: "Musht/barmoq vaqt belgisini bildiruvchi aniq harakatda bo‘ladi.", handRule: "Qo‘l: vaqt/muddat ishorasi" },
-                { sticker: "🔍", word: "Nazorat / Tekshiruv", desc: "Musht qilingan qo‘l tekshiruv/nazorat holatida ushlab turiladi.", handRule: "Qo‘l: musht, nazorat holati" },
-                { sticker: "✍️", word: "Qaror / Tasdiq", desc: "Ikki qo‘l yaqinlashtirilib qarorni tasdiqlash ishorasi beriladi.", handRule: "Qo‘l: ikki qo‘l tasdiq ishorasida" }
+                { sticker: "📋", word: "Topshiriq / Buyruq", desc: "Ochiq kaft o'rta sohada aniq ko'rsatma tarzida ko'rsatiladi.", handRule: "Qo'l: ochiq kaft, o'rta sohada" },
+                { sticker: "📊", word: "Hisobot / Natija", desc: "Ikki qo'l yonma-yon natija taqdim etish ishorasida turadi.", handRule: "Qo'l: ikki qo'l yonma-yon" },
+                { sticker: "🏛️", word: "Direktor / Rahbar", desc: "Ko'rsatkich barmoq yuqori-o'ng yo'nalishda rahbariyatga qaratiladi.", handRule: "Qo'l: ko'rsatkich barmoq yuqori-o'ng" },
+                { sticker: "⏰", word: "Muddat / Vaqtida", desc: "Musht/barmoq vaqt belgisini bildiruvchi aniq harakatda bo'ladi.", handRule: "Qo'l: vaqt/muddat ishorasi" },
+                { sticker: "🔍", word: "Nazorat / Tekshiruv", desc: "Musht qilingan qo'l tekshiruv/nazorat holatida ushlab turiladi.", handRule: "Qo'l: musht, nazorat holati" },
+                { sticker: "✍️", word: "Qaror / Tasdiq", desc: "Ikki qo'l yaqinlashtirilib qarorni tasdiqlash ishorasi beriladi.", handRule: "Qo'l: ikki qo'l tasdiq ishorasida" }
             ]
         },
         teaching: {
             icon: "🎓",
-            name: "O‘qituvchi va O‘quvchilar",
-            subtitle: "Dars va o‘quvchilar muhiti • Tushuntirish, savol va rag‘bat qo‘l ishoralari",
-            phrase: "o‘qituvchi va o‘quvchilar o‘rtasidagi o‘quv qo‘l ishoralari muloqotida",
+            name: "O'qituvchi va O'quvchilar",
+            subtitle: "Dars va o'quvchilar muhiti • Tushuntirish, savol va rag'bat qo'l ishoralari",
+            phrase: "o'qituvchi va o'quvchilar o'rtasidagi o'quv qo'l ishoralari muloqotida",
             specialSigns: [
-                { sticker: "📖", word: "Dars / Mavzu", desc: "Ikki qo‘l ochiq holatda kitob/mavzu sahifasidek ko‘rsatiladi.", handRule: "Qo‘l: ikki qo‘l ochiq, dars holati" },
-                { sticker: "🙋", word: "Savol bor", desc: "Ko‘rsatkich yoki qo‘l yuqoriga ko‘tarilib savol berish ishorasi qilinadi.", handRule: "Qo‘l: qo‘l yuqoriga ko‘tarilgan" },
-                { sticker: "✏️", word: "Uy vazifasi", desc: "Barmoqlar yozuv/vazifa ishorasiga mos holatda ko‘rsatiladi.", handRule: "Qo‘l: yozuv/vazifa barmoq ishorasi" },
-                { sticker: "💡", word: "Tushuntirib bering", desc: "1 ko‘rsatkich barmoq yuqori sohada aniqlashtirish uchun turadi.", handRule: "Qo‘l: 1 ko‘rsatkich barmoq, yuqorida" },
-                { sticker: "🌟", word: "Barakalla / A’lo", desc: "Bosh barmoq yuqoriga ko‘tarilib ijobiy baho/rag‘bat beriladi.", handRule: "Qo‘l: bosh barmoq yuqoriga" },
-                { sticker: "📝", word: "Daftarga yozing", desc: "Barmoqlar jamlangan holda yozib olish ishorasi ko‘rsatiladi.", handRule: "Qo‘l: barmoqlar jamlangan holat" }
+                { sticker: "📖", word: "Dars / Mavzu", desc: "Ikki qo'l ochiq holatda kitob/mavzu sahifasidek ko'rsatiladi.", handRule: "Qo'l: ikki qo'l ochiq, dars holati" },
+                { sticker: "🙋", word: "Savol bor", desc: "Ko'rsatkich yoki qo'l yuqoriga ko'tarilib savol berish ishorasi qilinadi.", handRule: "Qo'l: qo'l yuqoriga ko'tarilgan" },
+                { sticker: "✏️", word: "Uy vazifasi", desc: "Barmoqlar yozuv/vazifa ishorasiga mos holatda ko'rsatiladi.", handRule: "Qo'l: yozuv/vazifa barmoq ishorasi" },
+                { sticker: "💡", word: "Tushuntirib bering", desc: "1 ko'rsatkich barmoq yuqori sohada aniqlashtirish uchun turadi.", handRule: "Qo'l: 1 ko'rsatkich barmoq, yuqorida" },
+                { sticker: "🌟", word: "Barakalla / A’lo", desc: "Bosh barmoq yuqoriga ko'tarilib ijobiy baho/rag'bat beriladi.", handRule: "Qo'l: bosh barmoq yuqoriga" },
+                { sticker: "📝", word: "Daftarga yozing", desc: "Barmoqlar jamlangan holda yozib olish ishorasi ko'rsatiladi.", handRule: "Qo'l: barmoqlar jamlangan holat" }
             ]
         },
         hospital: {
             icon: "🏥",
             name: "Shifoxona / Tibbiyot",
-            subtitle: "Shifoxona va tibbiy muhit • Alomat, yordam va holat qo‘l ishoralari",
-            phrase: "shifoxona va tibbiy ko‘rik qo‘l ishoralari muloqotida",
+            subtitle: "Shifoxona va tibbiy muhit • Alomat, yordam va holat qo'l ishoralari",
+            phrase: "shifoxona va tibbiy ko'rik qo'l ishoralari muloqotida",
             specialSigns: [
-                { sticker: "🩺", word: "Shifokor kerak", desc: "Ikki qo‘l kafti shifokor chaqirish ishorasida ko‘rsatiladi.", handRule: "Qo‘l: ikki qo‘l, shifokor chaqiruvi" },
-                { sticker: "🤒", word: "Isitma / Og‘riq", desc: "5 ochiq barmoq yuqori sohada harorat/og‘riqni bildiradi.", handRule: "Qo‘l: 5 ochiq barmoq, yuqori sohada" },
-                { sticker: "💊", word: "Dori / Muolaja", desc: "Barmoqlar jamlangan holda dori/muolaja ishorasi beriladi.", handRule: "Qo‘l: barmoqlar jamlangan holat" },
-                { sticker: "💓", word: "Yurak / Nafas", desc: "Musht o‘rta-pastki sohada yurak/nafas holatini ko‘rsatadi.", handRule: "Qo‘l: musht, o‘rta-pastki sohada" },
-                { sticker: "🩹", word: "Jarohat / Og‘riyapti", desc: "1 ko‘rsatkich barmoq og‘riq/jarohat sohasiga yo‘naltiriladi.", handRule: "Qo‘l: 1 ko‘rsatkich barmoq ishorasi" },
-                { sticker: "🚑", word: "Tez yordam", desc: "Ikki qo‘l yaqinlashtirilib shoshilinch yordam ishorasi qilinadi.", handRule: "Qo‘l: ikki qo‘l yaqin, shoshilinch" }
+                { sticker: "🩺", word: "Shifokor kerak", desc: "Ikki qo'l kafti shifokor chaqirish ishorasida ko'rsatiladi.", handRule: "Qo'l: ikki qo'l, shifokor chaqiruvi" },
+                { sticker: "🤒", word: "Isitma / Og'riq", desc: "5 ochiq barmoq yuqori sohada harorat/og'riqni bildiradi.", handRule: "Qo'l: 5 ochiq barmoq, yuqori sohada" },
+                { sticker: "💊", word: "Dori / Muolaja", desc: "Barmoqlar jamlangan holda dori/muolaja ishorasi beriladi.", handRule: "Qo'l: barmoqlar jamlangan holat" },
+                { sticker: "💓", word: "Yurak / Nafas", desc: "Musht o'rta-pastki sohada yurak/nafas holatini ko'rsatadi.", handRule: "Qo'l: musht, o'rta-pastki sohada" },
+                { sticker: "🩹", word: "Jarohat / Og'riyapti", desc: "1 ko'rsatkich barmoq og'riq/jarohat sohasiga yo'naltiriladi.", handRule: "Qo'l: 1 ko'rsatkich barmoq ishorasi" },
+                { sticker: "🚑", word: "Tez yordam", desc: "Ikki qo'l yaqinlashtirilib shoshilinch yordam ishorasi qilinadi.", handRule: "Qo'l: ikki qo'l yaqin, shoshilinch" }
             ]
         },
         meeting: {
             icon: "💼",
             name: "Majlis va Muzokara",
-            subtitle: "Majlis va muzokara muhiti • Taklif, kelishuv va xulosa qo‘l ishoralari",
-            phrase: "majlis va muzokara qo‘l ishoralari muloqotida",
+            subtitle: "Majlis va muzokara muhiti • Taklif, kelishuv va xulosa qo'l ishoralari",
+            phrase: "majlis va muzokara qo'l ishoralari muloqotida",
             specialSigns: [
-                { sticker: "💡", word: "Taklifim bor", desc: "Ikki qo‘l kafti yangi taklif bildirish ishorasida ko‘rsatiladi.", handRule: "Qo‘l: ikki qo‘l, taklif ishorasi" },
-                { sticker: "🤝", word: "Kelishdik / Roziman", desc: "Ikki qo‘l yaqinlashtirilib kelishuv ishorasi beriladi.", handRule: "Qo‘l: ikki qo‘l kelishuv holatida" },
-                { sticker: "🗣️", word: "So‘z bering", desc: "1 ko‘rsatkich barmoq yuqori sohada navbat so‘rash uchun turadi.", handRule: "Qo‘l: 1 ko‘rsatkich barmoq, yuqorida" },
-                { sticker: "⚖️", word: "Muhokama qilaylik", desc: "Ochiq kaft o‘rta sohada muhokama taklifini bildiradi.", handRule: "Qo‘l: ochiq kaft, o‘rta sohada" },
-                { sticker: "📌", word: "Xulosa / Asosiy fikr", desc: "5 ochiq barmoq pastki sohada yakuniy fikrni ko‘rsatadi.", handRule: "Qo‘l: 5 ochiq barmoq, pastki sohada" },
-                { sticker: "⏸️", word: "Kuting / Pauza", desc: "Musht qilingan qo‘l to‘xtash/pauza ishorasida turadi.", handRule: "Qo‘l: musht, pauza holati" }
+                { sticker: "💡", word: "Taklifim bor", desc: "Ikki qo'l kafti yangi taklif bildirish ishorasida ko'rsatiladi.", handRule: "Qo'l: ikki qo'l, taklif ishorasi" },
+                { sticker: "🤝", word: "Kelishdik / Roziman", desc: "Ikki qo'l yaqinlashtirilib kelishuv ishorasi beriladi.", handRule: "Qo'l: ikki qo'l kelishuv holatida" },
+                { sticker: "🗣️", word: "So'z bering", desc: "1 ko'rsatkich barmoq yuqori sohada navbat so'rash uchun turadi.", handRule: "Qo'l: 1 ko'rsatkich barmoq, yuqorida" },
+                { sticker: "⚖️", word: "Muhokama qilaylik", desc: "Ochiq kaft o'rta sohada muhokama taklifini bildiradi.", handRule: "Qo'l: ochiq kaft, o'rta sohada" },
+                { sticker: "📌", word: "Xulosa / Asosiy fikr", desc: "5 ochiq barmoq pastki sohada yakuniy fikrni ko'rsatadi.", handRule: "Qo'l: 5 ochiq barmoq, pastki sohada" },
+                { sticker: "⏸️", word: "Kuting / Pauza", desc: "Musht qilingan qo'l to'xtash/pauza ishorasida turadi.", handRule: "Qo'l: musht, pauza holati" }
             ]
         }
     };
@@ -162,7 +162,7 @@
             icon.setAttribute("width","24");icon.setAttribute("height","24");
             targetArt.replaceWith(icon);
         }
-        byId("commandContext").setAttribute("aria-label", "Suhbat muhiti: "+prof.name+". O‘zgartirish");
+        byId("commandContext").setAttribute("aria-label", "Suhbat muhiti: "+prof.name+". O'zgartirish");
 
         renderSignGuide();
         if (!deferEntry) onAudienceChosen();
@@ -185,10 +185,10 @@
             document.getElementById('signListTitle').innerText = `${prof.name} uchun ishoralar`;
         } else if (currentListTab === "core24") {
             items = CORE_24_SIGNS.map(s => ({ ...s, isContextSpecial: false }));
-            document.getElementById('signListTitle').innerText = `24 ta asosiy qo‘l ishorasi`;
+            document.getElementById('signListTitle').innerText = `24 ta asosiy qo'l ishorasi`;
         } else {
             items = getAllAvailableSigns();
-            document.getElementById('signListTitle').innerText = `Barcha qo‘l ishoralari`;
+            document.getElementById('signListTitle').innerText = `Barcha qo'l ishoralari`;
         }
 
         if (currentListTab === "all") items = [...customSignItems(), ...items];
@@ -196,9 +196,9 @@
         const normalize=s=>String(s||"").toLocaleLowerCase(uiLocale()).replace(/[‘’ʻʼ']/g,"");
         if(q)items=items.filter(item=>normalize(item.word+" "+(item.desc||item.handRule||"")+" "+uiT(item.word)+" "+uiT(item.desc||item.handRule||"")).includes(normalize(q)));
         byId("signSearchEmpty").hidden=items.length>0;
-        document.getElementById('signCountLabel').innerText = `${items.length} ta qo‘l ishorasi`;
+        document.getElementById('signCountLabel').innerText = `${items.length} ta qo'l ishorasi`;
         byId("atlasReaderTitle").textContent=uiT("Ishorani tanlang");
-        byId("atlasReaderDesc").textContent=uiT("Kartani ochib, qo‘l harakatining tavsifini o‘qing.");
+        byId("atlasReaderDesc").textContent=uiT("Kartani ochib, qo'l harakatining tavsifini o'qing.");
         document.getElementById('signGuideList').innerHTML = items.map((item, idx) =>
             `<div class="ref-card ${item.isContextSpecial ? 'context-special' : ''}" style="--k:${idx}">
                 
@@ -206,7 +206,7 @@
                     <button type="button" class="atlas-open" aria-pressed="false"><strong>${escHtml(item.custom?item.word:uiT(item.word))}</strong><span aria-hidden="true">↗</span></button>
                     <span>${escHtml(item.custom?(item.desc||item.handRule||""):uiT(item.desc||item.handRule||""))}</span>
                     
-                    ${item.custom ? `<button type="button" class="ref-del" data-del="${escHtml(item.word)}">O‘chirish</button>` : ''}
+                    ${item.custom ? `<button type="button" class="ref-del" data-del="${escHtml(item.word)}">O'chirish</button>` : ''}
                 </div>
             </div>`
         ).join('');
@@ -254,11 +254,11 @@
         invalidateDraft(); collectedWords.push(cleanWord); renderWordsBuffer(); onWordAdded();
     }
 
-    // ====== Aniqroq qo‘l ishorasi tanish ======
+    // ====== Aniqroq qo'l ishorasi tanish ======
     const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const D3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 
-    // b nuqtadagi burchak (gradus) — 180° = to‘liq tik barmoq
+    // b nuqtadagi burchak (gradus) — 180° = to'liq tik barmoq
     function jointAngle(a, b, c) {
         const v1 = [a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)];
         const v2 = [c.x - b.x, c.y - b.y, (c.z || 0) - (b.z || 0)];
@@ -297,24 +297,24 @@
     }
 
     function classifyHandGesture(landmarks, allHandsCount = 1, allHands = []) {
-        if (allHandsCount >= 2 && allHands.length >= 2) return "Erkin qo‘l ishorasi";
+        if (allHandsCount >= 2 && allHands.length >= 2) return "Erkin qo'l ishorasi";
 
         const h = analyzeHand(landmarks);
         const { st } = h;
         const tip = landmarks[8];
 
-        // 1) Bosh va ko‘rsatkich barmoq uchlari tegib turgan bo‘lsa — "Yo‘q"
+        // 1) Bosh va ko'rsatkich barmoq uchlari tegib turgan bo'lsa — "Yo'q"
         if (h.pinch < 0.38 && st.index !== "curl" && st.ring !== "curl" && st.pinky !== "curl") {
-            return "Yo‘q";
+            return "Yo'q";
         }
         // 2) Bosh barmoq yuqori / past (qolgan 4 ta barmoq yumilgan)
         if (h.curlCount >= 3 && h.thumbExt && h.thumbUp) {
-            return currentAudienceKey === "teaching" ? "Barakalla / A’lo" : "Yaxshi / Zo‘r";
+            return currentAudienceKey === "teaching" ? "Barakalla / A’lo" : "Yaxshi / Zo'r";
         }
         if (h.curlCount >= 3 && h.thumbExt && h.thumbDown) return "Yomon";
-        // 3) ASL "Seni yaxshi ko‘raman": bosh + ko‘rsatkich + jimjiloq ochiq
+        // 3) ASL "Seni yaxshi ko'raman": bosh + ko'rsatkich + jimjiloq ochiq
         if (h.thumbExt && st.index === "ext" && st.pinky === "ext" && st.middle === "curl" && st.ring === "curl") {
-            return "Seni yaxshi ko‘raman (ASL)";
+            return "Seni yaxshi ko'raman (ASL)";
         }
         // 4) Ochiq kaft (4 barmoq ochiq) — balandlikka qarab
         if (h.extCount === 4) {
@@ -326,11 +326,11 @@
             }
             return currentAudienceKey === "meeting" ? "Xulosa / Asosiy fikr" : "Rahmat";
         }
-        // 5) Faqat ko‘rsatkich barmoq ochiq
+        // 5) Faqat ko'rsatkich barmoq ochiq
         if (st.index === "ext" && st.middle !== "ext" && st.ring !== "ext" && st.pinky !== "ext") {
             if (tip.y < 0.30) {
                 if (currentAudienceKey === "teaching") return "Tushuntirib bering";
-                if (currentAudienceKey === "meeting") return "So‘z bering";
+                if (currentAudienceKey === "meeting") return "So'z bering";
                 return "Tushundim";
             }
             if (tip.x < 0.35) return "Men";
@@ -339,7 +339,7 @@
         }
         // 6) Barmoq uchlari bir joyga jamlangan
         if (h.extCount === 0 && h.cluster < 0.65 && h.curlCount < 4) {
-            if (currentAudienceKey === "hospital") return "Erkin qo‘l ishorasi";
+            if (currentAudienceKey === "hospital") return "Erkin qo'l ishorasi";
             if (currentAudienceKey === "teaching") return "Daftarga yozing";
             return "Ovqatlanish / Yemoq";
         }
@@ -349,10 +349,10 @@
         if (h.curlCount >= 3 && h.extCount === 0) {
             if (currentAudienceKey === "director") return "Nazorat / Tekshiruv";
             if (currentAudienceKey === "meeting") return "Kuting / Pauza";
-            if (currentAudienceKey === "hospital") return "Erkin qo‘l ishorasi";
+            if (currentAudienceKey === "hospital") return "Erkin qo'l ishorasi";
             return "Ha";
         }
-        return "Erkin qo‘l ishorasi";
+        return "Erkin qo'l ishorasi";
     }
 
     // Landmarklarni silliqlash (titrashni kamaytiradi)
@@ -398,7 +398,7 @@
 
     const GESTURE_WINDOW = 9;      // oxirgi nechta kadr ovoz berishi
     const GESTURE_MIN_VOTES = 7;   // barqaror deb hisoblash uchun
-    const GESTURE_HOLD_MS = 900;   // shuncha ushlab turilsa — zanjirga qo‘shiladi
+    const GESTURE_HOLD_MS = 900;   // shuncha ushlab turilsa — zanjirga qo'shiladi
     let gestureHistory = [];
     let stableSince = 0;
     let stableWord = "";
@@ -454,7 +454,7 @@
                 isSendingFrame = false;
                 handsReady = true;
                 const raw = results.multiHandLandmarks || [];
-                // juda kichik (uzoqdagi) qo‘llarni e’tiborsiz qoldiramiz
+                // juda kichik (uzoqdagi) qo'llarni e’tiborsiz qoldiramiz
                 const valid = raw.filter(h => D3(h[0], h[9]) > 0.05);
                 latestHands = valid.length ? smoothLandmarks(valid) : [];
                 if (!valid.length) smoothedHands = [];
@@ -467,19 +467,19 @@
 
                     if (!detected) { setCandidate("");
                         freeSince = 0;
-                        setBadge("🖐️", "Ishora aniqlanmoqda... qo‘lni biroz ushlab turing");
+                        setBadge("🖐️", "Ishora aniqlanmoqda... qo'lni biroz ushlab turing");
                         stableSince = 0;
                         stableWord = "";
                         return;
                     }
-                    if (detected === "Erkin qo‘l ishorasi") { setCandidate("");
+                    if (detected === "Erkin qo'l ishorasi") { setCandidate("");
                         stableSince = 0; stableWord = ""; wordAlreadyAdded = false;
                         const hasGemini = !!document.getElementById('apiKey').value.trim();
                         const nowFree = performance.now();
                         if (!hasGemini) {
-                            setBadge("✋", "Erkin qo‘l ishorasi — Bulut AI sozlanmagan");
+                            setBadge("✋", "Erkin qo'l ishorasi — Bulut AI sozlanmagan");
                         } else if (freeBlocked) {
-                            setBadge("✅", "Erkin ishora qo‘shildi — qo‘lni tushirib, keyingisini ko‘rsating");
+                            setBadge("✅", "Erkin ishora qo'shildi — qo'lni tushirib, keyingisini ko'rsating");
                         } else {
                             if (!freeSince) freeSince = nowFree;
                             if (nowFree - freeSince > 1200) {
@@ -487,7 +487,7 @@
                                 freeSince = 0;
                                 setCandidate(""); setBadge("✋", "Noma’lum ishora. Istasangiz AI tugmasini bosing.");
                             } else {
-                                setBadge("✋", "Erkin qo‘l ishorasi — AI o‘qiydi, qo‘lni ushlab turing...");
+                                setBadge("✋", "Erkin qo'l ishorasi — AI o'qiydi, qo'lni ushlab turing...");
                             }
                         }
                         return;
@@ -503,16 +503,16 @@
                     }
                     const pct = Math.min(100, Math.round((now - stableSince) / holdMsFor(detected) * 100));
                     if (wordAlreadyAdded) {
-                        setBadge(st, `Taxmin: ${detected} — tasdiqlang yoki keyingi ishorani ko‘rsating`);
+                        setBadge(st, `Taxmin: ${detected} — tasdiqlang yoki keyingi ishorani ko'rsating`);
                     } else {
-                        setBadge(st, `Qo‘l ishorasi: ${detected} (${pct}%)`);
+                        setBadge(st, `Qo'l ishorasi: ${detected} (${pct}%)`);
                         if (now - stableSince >= holdMsFor(detected)) {
                             setCandidate(detected);
                             wordAlreadyAdded = true;
                         }
                     }
                 } else {
-                    setCandidate(""); setBadge("📷", "Kameraga qo‘l ishorangizni ko‘rsating");
+                    setCandidate(""); setBadge("📷", "Kameraga qo'l ishorangizni ko'rsating");
                     freeSince = 0; freeBlocked = false;
                     motionHistory = [];
                     gestureHistory = [];
@@ -608,7 +608,7 @@
         try { await videoElement.play(); } catch (_) {}
         if (request !== cameraRequest) return;
         byId("cameraFallback").hidden = !!handsModel;
-        setBadge("📷", handsModel ? "Kamera tayyor — qo‘l ishorasi ko‘rsating" : "Ishorani tanish moduli yuklanmadi. Sahifani yangilang yoki yozib davom eting.");
+        setBadge("📷", handsModel ? "Kamera tayyor — qo'l ishorasi ko'rsating" : "Ishorani tanish moduli yuklanmadi. Sahifani yangilang yoki yozib davom eting.");
         startVideoLoop();
         startAILoop();
     }
@@ -618,8 +618,8 @@
         await initCamera();
     }
 
-    // ====== Gemini: erkin qo‘l ishorasini rasmdan topish va gap tuzish ======
-    // Model nomlari kalitning o‘zidan so‘rab olinadi (ListModels); bo‘lmasa quyidagi ro‘yxat ishlatiladi.
+    // ====== Gemini: erkin qo'l ishorasini rasmdan topish va gap tuzish ======
+    // Model nomlari kalitning o'zidan so'rab olinadi (ListModels); bo'lmasa quyidagi ro'yxat ishlatiladi.
     const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
     const GEMINI_BASE = "/api/cloud/gemini";
     let geminiModelList = null;
@@ -638,18 +638,18 @@
         const m = String((e && e.message) || e);
         const tail = e && e.detail ? ` (${e.detail})` : "";
         if (m === "NO_KEY") return "Bulut AI sozlanmagan.";
-        if (m === "G_AUTH") return "Gemini kaliti qabul qilinmadi. Google AI Studio’da kalitni to‘liq nusxalang yoki yangi kalit yarating" + tail;
+        if (m === "G_AUTH") return "Gemini kaliti qabul qilinmadi. Google AI Studio'da kalitni to'liq nusxalang yoki yangi kalit yarating" + tail;
         if (m === "G_PERM") return "Gemini ruxsat bermadi: kalit Gemini API uchun yoqilmagan yoki cheklangan" + tail;
-        if (m === "G_QUOTA") return "Gemini so‘rov limiti tugadi. Biroz kutib qayta urinib ko‘ring" + tail;
-        if (m === "G_REGION") return "Gemini bu hududda ishlamayapti (VPN kerak bo‘lishi mumkin)" + tail;
+        if (m === "G_QUOTA") return "Gemini so'rov limiti tugadi. Biroz kutib qayta urinib ko'ring" + tail;
+        if (m === "G_REGION") return "Gemini bu hududda ishlamayapti (VPN kerak bo'lishi mumkin)" + tail;
         if (m === "G_MODEL") return "Gemini modellari kalitingiz uchun topilmadi" + tail;
-        if (m === "NETWORK") return "Gemini serveriga ulanib bo‘lmadi" + (tail || " (internet, VPN yoki brauzer cheklovi)");
-        if (m === "G_EMPTY") return "Gemini javob qaytarmadi. Qayta urinib ko‘ring" + tail;
-        if (m === "G_PARSE") return "Gemini javobini tushunib bo‘lmadi. Qayta urinib ko‘ring.";
+        if (m === "NETWORK") return "Gemini serveriga ulanib bo'lmadi" + (tail || " (internet, VPN yoki brauzer cheklovi)");
+        if (m === "G_EMPTY") return "Gemini javob qaytarmadi. Qayta urinib ko'ring" + tail;
+        if (m === "G_PARSE") return "Gemini javobini tushunib bo'lmadi. Qayta urinib ko'ring.";
         return "Gemini xatosi: " + m + tail;
     }
 
-    // Xatoni doimiy ko‘rinadigan qatorda ko‘rsatadi (bartaraf bo‘lgach yo‘qoladi)
+    // Xatoni doimiy ko'rinadigan qatorda ko'rsatadi (bartaraf bo'lgach yo'qoladi)
     function setGeminiNote(text) {
         const el = document.getElementById("geminiNote");
         if (!el) return;
@@ -672,7 +672,7 @@
         return [status, err.status, reason, String(err.message || "").slice(0, 110)].filter(Boolean).join(" ");
     }
 
-    // Avval sarlavha bilan, ulanish xatosi bo‘lsa ?key= usuli bilan yuboradi
+    // Avval sarlavha bilan, ulanish xatosi bo'lsa ?key= usuli bilan yuboradi
     async function gFetch(url, key, init) { if (!byId("cloudConsent").checked) throw new Error("CLOUD_DISABLED"); return fetch(url, init); }
 
     function pickGeminiModels(names) {
@@ -696,7 +696,7 @@
         try {
             let resp;
             try { resp = await gFetch(`${GEMINI_BASE}/models?pageSize=200`, key, {}); }
-            catch (_) { throw gError("NETWORK", 0, "brauzer so‘rovni yubora olmadi"); }
+            catch (_) { throw gError("NETWORK", 0, "brauzer so'rovni yubora olmadi"); }
             if (!resp.ok) {
                 let body = {};
                 try { body = await resp.json(); } catch (_) {}
@@ -741,7 +741,7 @@
     }
 
     async function geminiGenerateCore(parts, { json = true, timeoutMs = 30000 } = {}) {
-        if (navigator.onLine === false) throw gError("NETWORK", 0, "internet yo‘q");
+        if (navigator.onLine === false) throw gError("NETWORK", 0, "internet yo'q");
         const key = (document.getElementById("apiKey")?.value || "").trim();
         if (!key) throw new Error("NO_KEY");
         const base = geminiModelList || GEMINI_MODELS;
@@ -752,7 +752,7 @@
         for (const model of models) {
             let withThinking = true;
             for (let attempt = 0; attempt < 2; attempt++) {
-                // tezlik uchun "o‘ylash" darajasi minimal: gap tuzishga chuqur mulohaza kerak emas
+                // tezlik uchun "o'ylash" darajasi minimal: gap tuzishga chuqur mulohaza kerak emas
                 const gc = { temperature: 0.25, maxOutputTokens: 800 };
                 if (json) gc.responseMimeType = "application/json";
                 if (withThinking && /^gemini-3/.test(model)) gc.thinkingConfig = { thinkingLevel: "low" };
@@ -769,7 +769,7 @@
                         signal: ctrl.signal
                     });
                 } catch (e) {
-                    throw gError("NETWORK", 0, ctrl.signal.aborted ? "javob vaqti tugadi" : "brauzer so‘rovni yubora olmadi");
+                    throw gError("NETWORK", 0, ctrl.signal.aborted ? "javob vaqti tugadi" : "brauzer so'rovni yubora olmadi");
                 } finally {
                     clearTimeout(timer);
                 }
@@ -816,12 +816,12 @@
         }
         if (!currentStream) await initCamera();
         if (!videoElement.videoWidth) {
-            setBadge("⚠️", "Kamera hali tayyor emas. Bir soniyadan keyin qayta urinib ko‘ring");
+            setBadge("⚠️", "Kamera hali tayyor emas. Bir soniyadan keyin qayta urinib ko'ring");
             return;
         }
 
         isVisionBusy = true;
-        setBadge("🤖", "AI qo‘l ishorasini o‘qimoqda...");
+        setBadge("🤖", "AI qo'l ishorasini o'qimoqda...");
         const prof = AUDIENCE_PROFILES[currentAudienceKey];
         const cameraAtCapture = cameraRequest;
 
@@ -848,7 +848,7 @@ Javobni FAQAT JSON formatida qaytar:
             if (cameraAtCapture !== cameraRequest || prof !== AUDIENCE_PROFILES[currentAudienceKey] || !byId("cloudConsent").checked) return;
             const soz = stripEmoji(String(parsed.soz || "")).trim();
             if (!soz) {
-                setBadge("🖐️", "Qo‘l ishorasi aniq ko‘rinmadi. Qo‘lni kameraga yaqinroq va yorug‘roq joyda tuting");
+                setBadge("🖐️", "Qo'l ishorasi aniq ko'rinmadi. Qo'lni kameraga yaqinroq va yorug'roq joyda tuting");
                 return;
             }
 
@@ -873,8 +873,8 @@ Javobni FAQAT JSON formatida qaytar:
         const name = (v.name || "").toLowerCase();
         let score = 0;
 
-        if (lang.startsWith("uz")) score += 200;           // o‘zbek ovozi (masalan, Microsoft Madina / Sardor)
-        else if (lang.startsWith("tr")) score += 90;       // lotin harfidagi o‘zbekchaga eng yaqin
+        if (lang.startsWith("uz")) score += 200;           // o'zbek ovozi (masalan, Microsoft Madina / Sardor)
+        else if (lang.startsWith("tr")) score += 90;       // lotin harfidagi o'zbekchaga eng yaqin
         else if (lang.startsWith("az")) score += 80;
         else if (lang.startsWith("kk") || lang.startsWith("tk") || lang.startsWith("ky")) score += 60;
         else if (lang.startsWith("en")) score += 10;
@@ -904,7 +904,7 @@ Javobni FAQAT JSON formatida qaytar:
         return [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || null;
     }
 
-    // ====== Muxlisa AI: o‘zbekcha nutq sintezi (TTS) va nutqni tanish (STT) ======
+    // ====== Muxlisa AI: o'zbekcha nutq sintezi (TTS) va nutqni tanish (STT) ======
     const MUX_DEFAULT_BASE = "/api/cloud/mux";
     const MUX_VOICES = {
         maftuna:   { id: 0, label: "Maftuna" },
@@ -915,9 +915,9 @@ Javobni FAQAT JSON formatida qaytar:
         engine: "sado_engine", voice: "sado_mux_voice", tone: "sado_tone", speaker: "sado_mux_speaker", model: "sado_gem_model"
     };
     const DEFAULT_MUX_KEY = "";   // Muxlisa kaliti (ovoz va nutqni tanish uchun)
-    const DEFAULT_GEM_KEY = "";   // Gemini kaliti (erkin qo‘l ishorasi va gap tuzish uchun)
+    const DEFAULT_GEM_KEY = "";   // Gemini kaliti (erkin qo'l ishorasi va gap tuzish uchun)
     const muxAudioCache = new Map();
-    let muxSpeakerMode = null;      // "name" | "id" | "none": server qabul qilgan ovoz ko‘rsatish shakli
+    let muxSpeakerMode = null;      // "name" | "id" | "none": server qabul qilgan ovoz ko'rsatish shakli
     let desiredEngine = "auto";
 
     const byId = (id) => document.getElementById(id);
@@ -927,7 +927,7 @@ Javobni FAQAT JSON formatida qaytar:
         byId("signGuideList").querySelectorAll(".atlas-open").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
         byId("atlasReaderTitle").textContent=b.querySelector("strong").textContent;
         const desc=card.querySelector(".ref-text > span");
-        byId("atlasReaderDesc").textContent=desc?.textContent||"Qo‘shimcha tavsif mavjud emas.";
+        byId("atlasReaderDesc").textContent=desc?.textContent||"Qo'shimcha tavsif mavjud emas.";
         byId("atlasReader").classList.add("has-selection");
         if(innerWidth<=950)byId("atlasReader").scrollIntoView({block:"nearest",behavior:"instant"});
     });
@@ -944,7 +944,7 @@ Javobni FAQAT JSON formatida qaytar:
         if(contextModal.classList.contains("hidden")||contextModal.inert||paused)delete contextModal.dataset.hoverReady;
         contextMotionButton.disabled=contextMotionMedia.matches;
         contextMotionButton.setAttribute("aria-pressed",String(paused));
-        const label=contextMotionMedia.matches?"Fon animatsiyasi o‘chiq":paused?"Fon animatsiyasini yoqish":"Fon animatsiyasini to‘xtatish";
+        const label=contextMotionMedia.matches?"Fon animatsiyasi o'chiq":paused?"Fon animatsiyasini yoqish":"Fon animatsiyasini to'xtatish";
         contextMotionButton.setAttribute("aria-label",label);contextMotionButton.title=label;
         if(paused){contextModal.style.removeProperty("--context-x");contextModal.style.removeProperty("--context-y");}
     }
@@ -1009,14 +1009,14 @@ Javobni FAQAT JSON formatida qaytar:
         const m = String((e && e.message) || e);
         if (m === "NO_KEY") return "Muxlisa API kaliti kiritilmagan.";
         if (m === "AUTH") return "Muxlisa API kaliti qabul qilinmadi. Kalitni tekshiring.";
-        if (m === "BALANCE") return "Muxlisa hisobida mablag‘ yetarli emas bo‘lishi mumkin.";
-        if (m === "RATE") return "Muxlisa'ga so‘rovlar juda ko‘p. Biroz kutib qayta urinib ko‘ring.";
+        if (m === "BALANCE") return "Muxlisa hisobida mablag' yetarli emas bo'lishi mumkin.";
+        if (m === "RATE") return "Muxlisa'ga so'rovlar juda ko'p. Biroz kutib qayta urinib ko'ring.";
         if (m === "NETWORK") return "Brauzer Muxlisa serveriga ulana olmadi (internet yoki CORS cheklovi).";
         if (m === "EMPTY") return "Muxlisa javobida ovoz topilmadi.";
         return "Muxlisa xatosi: " + m;
     }
 
-    // JSON ichidan (ichma-ich bo‘lsa ham) kerakli matn maydonini topadi
+    // JSON ichidan (ichma-ich bo'lsa ham) kerakli matn maydonini topadi
     function deepFindString(data, keys) {
         if (data && typeof data === "object" && !Array.isArray(data)) {
             for (const k of keys) {
@@ -1035,7 +1035,7 @@ Javobni FAQAT JSON formatida qaytar:
         return null;
     }
 
-    // Emoji, piktogramma va ularni bog‘lovchi belgilarni olib tashlaydi
+    // Emoji, piktogramma va ularni bog'lovchi belgilarni olib tashlaydi
     function stripEmoji(text) {
         return String(text == null ? "" : text)
             .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}\u{20E3}]/gu, "")
@@ -1044,10 +1044,10 @@ Javobni FAQAT JSON formatida qaytar:
             .trim();
     }
 
-    // Raqamni o‘zbekcha so‘zlarga aylantiradi (0 dan 999 999 999 gacha)
+    // Raqamni o'zbekcha so'zlarga aylantiradi (0 dan 999 999 999 gacha)
     function uzNumberWords(n) {
-        const ones = ["nol", "bir", "ikki", "uch", "to‘rt", "besh", "olti", "yetti", "sakkiz", "to‘qqiz"];
-        const tens = ["", "o‘n", "yigirma", "o‘ttiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "to‘qson"];
+        const ones = ["nol", "bir", "ikki", "uch", "to'rt", "besh", "olti", "yetti", "sakkiz", "to'qqiz"];
+        const tens = ["", "o'n", "yigirma", "o'ttiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "to'qson"];
         if (n === 0) return ones[0];
         const below1000 = (x) => {
             const parts = [];
@@ -1065,7 +1065,7 @@ Javobni FAQAT JSON formatida qaytar:
         return out.join(" ");
     }
 
-    // Muxlisa noto‘g‘ri o‘qishi mumkin bo‘lgan so‘zlar uchun talaffuz lug‘ati
+    // Muxlisa noto'g'ri o'qishi mumkin bo'lgan so'zlar uchun talaffuz lug'ati
     const PRONUNCIATION = [
         [/\bSadoAI\b/gi, "Sado ey ay"],
         [/\bAI\b/g, "ey ay"],
@@ -1075,22 +1075,22 @@ Javobni FAQAT JSON formatida qaytar:
 
     function prepareMuxText(text) {
         let t = stripEmoji(text)
-            .replace(/\([^)]*\)/g, " ")                    // qavs ichidagi izohlar o‘qilmaydi
+            .replace(/\([^)]*\)/g, " ")                    // qavs ichidagi izohlar o'qilmaydi
             .replace(/(\d+)\s*%/g, "$1 foiz")
             .replace(/\d{1,9}/g, (m) => uzNumberWords(parseInt(m, 10)))
             .replace(/\s*[\/\\|]\s*/g, ", ")
             .replace(/\s*[–—]\s*/g, ", ")
             .replace(/[“”«»"„]/g, "")
-            .replace(/[‘’ʻʼ`´]/g, "'")                    // o', g', tutuq belgisi yagona apostrof bo‘ladi
+            .replace(/[‘’ʻʼ`´]/g, "'")                    // o', g', tutuq belgisi yagona apostrof bo'ladi
             .replace(/[*_#~^<>{}\[\]=+]/g, " ");
         for (const [re, to] of PRONUNCIATION) t = t.replace(re, to);
         t = t.replace(/\s+/g, " ").replace(/\s+([,.!?;:])/g, "$1").replace(/,\s*,/g, ",").trim();
-        // ohang uchun: gap oxirida tinish belgisi bo‘lsin
+        // ohang uchun: gap oxirida tinish belgisi bo'lsin
         if (t && !/[.!?…]$/.test(t)) t += ".";
         return t;
     }
 
-    // Matnni bo‘laklarga ajratadi: birinchi bo‘lak qisqa (ovoz tezroq boshlansin), qolganlari kattaroq
+    // Matnni bo'laklarga ajratadi: birinchi bo'lak qisqa (ovoz tezroq boshlansin), qolganlari kattaroq
     function muxSplit(text, firstMax = 70, max = 160) {
         const atoms = [];
         const addClauses = (s) => {
@@ -1107,7 +1107,7 @@ Javobni FAQAT JSON formatida qaytar:
         for (const s of text.split(/(?<=[.!?…])\s+/).map(x => x.trim()).filter(Boolean)) {
             if (s.length <= firstMax) atoms.push(s); else addClauses(s);
         }
-        // vergulsiz uzun birinchi bo‘lak: so‘zlar bo‘yicha qisqartiriladi
+        // vergulsiz uzun birinchi bo'lak: so'zlar bo'yicha qisqartiriladi
         if (atoms[0] && atoms[0].length > firstMax * 1.4) {
             const w = atoms[0].split(/\s+/);
             let head = "", k = 0;
@@ -1150,14 +1150,14 @@ Javobni FAQAT JSON formatida qaytar:
         const base = new URL(muxBase() + "/", location.origin).href;
         const href = new URL(rawUrl, base).href;
         const headers = {};
-        // kalit faqat Muxlisa'ning o‘z manziliga yuboriladi
+        // kalit faqat Muxlisa'ning o'z manziliga yuboriladi
         if (new URL(href).origin !== location.origin || !new URL(href).pathname.startsWith("/api/cloud/mux/")) throw new Error("UNSUPPORTED_AUDIO_URL");
         const r = await fetch(href, { headers });
         if (!r.ok) throw new Error("HTTP " + r.status);
         return await r.arrayBuffer();
     }
 
-    // Matn -> audio (ArrayBuffer). Ovoz ko‘rsatish shakli serverga qarab o‘zi tanlanadi.
+    // Matn -> audio (ArrayBuffer). Ovoz ko'rsatish shakli serverga qarab o'zi tanlanadi.
     async function muxTTSRequest(text, voiceKey) {
         if (!ttsCanUseMux()) throw new Error("NO_KEY");
         const key = "server";
@@ -1200,7 +1200,7 @@ Javobni FAQAT JSON formatida qaytar:
         throw lastErr;
     }
 
-    // Bo‘lak boshi va oxiridagi ortiqcha jimlikni topadi (bo‘laklar orasida uzilish bo‘lmasligi uchun)
+    // Bo'lak boshi va oxiridagi ortiqcha jimlikni topadi (bo'laklar orasida uzilish bo'lmasligi uchun)
     function speechBounds(buf) {
         const full = { start: 0, dur: buf.duration, peak: 0 };
         try {
@@ -1247,7 +1247,7 @@ Javobni FAQAT JSON formatida qaytar:
     async function speakWithMuxlisa(text, tone, token) {
         const voiceKey = byId("muxVoice")?.value || "asomiddin";
         const chunks = muxSplit(prepareMuxText(text));
-        const rate = 1;   // tezlikni o‘zgartirmaymiz: playbackRate ovoz balandligini buzib, aksentni yomonlashtiradi
+        const rate = 1;   // tezlikni o'zgartirmaymiz: playbackRate ovoz balandligini buzib, aksentni yomonlashtiradi
         const pending = new Map();
         const ensure = (i) => {
             if (i >= chunks.length) return null;
@@ -1258,9 +1258,9 @@ Javobni FAQAT JSON formatida qaytar:
         let played = false;
         try {
             const first = ensure(0);
-            // ovoz ko‘rsatish shakli hali noma'lum bo‘lsa, avval birinchi so‘rov aniqlab oladi
+            // ovoz ko'rsatish shakli hali noma'lum bo'lsa, avval birinchi so'rov aniqlab oladi
             if (!muxSpeakerMode) await first.catch(() => {});
-            ensure(1); ensure(2);                      // qolgan bo‘laklar parallel tayyorlanadi
+            ensure(1); ensure(2);                      // qolgan bo'laklar parallel tayyorlanadi
             for (let i = 0; i < chunks.length; i++) {
                 const buf = await ensure(i);
                 if (token !== speakToken) return;
@@ -1275,7 +1275,7 @@ Javobni FAQAT JSON formatida qaytar:
         }
     }
 
-    // Matnni oldindan tayyorlab qo‘yadi (masalan, tugma ustiga kelganda): bosilganda ovoz darhol chiqadi
+    // Matnni oldindan tayyorlab qo'yadi (masalan, tugma ustiga kelganda): bosilganda ovoz darhol chiqadi
     function prefetchMuxSpeech(text) {
         // Never transmit a draft or incur TTS charges on hover/focus.
     }
@@ -1334,9 +1334,9 @@ Javobni FAQAT JSON formatida qaytar:
     function updateIdleVoiceStatus() {
         setMicState(micState);
         if (uiLocale()!=="uz") {setVoiceStatus("Tanlangan til uchun brauzer ovozi ishlatiladi.");return;}
-        if (navigator.onLine === false) setVoiceStatus("Internet yo‘q. Brauzer ovozi zaxirada.", "warn");
-        else if (ttsCanUseMux()) setVoiceStatus("Muxlisa AI tayyor. O‘zbekcha tabiiy ovozni tanlang.", "mux");
-        else if (muxAvailability === true) setVoiceStatus("Muxlisa AI tayyor. Birinchi o‘qishda matn yuborishga ruxsat so‘raladi.", "mux");
+        if (navigator.onLine === false) setVoiceStatus("Internet yo'q. Brauzer ovozi zaxirada.", "warn");
+        else if (ttsCanUseMux()) setVoiceStatus("Muxlisa AI tayyor. O'zbekcha tabiiy ovozni tanlang.", "mux");
+        else if (muxAvailability === true) setVoiceStatus("Muxlisa AI tayyor. Birinchi o'qishda matn yuborishga ruxsat so'raladi.", "mux");
         else if (muxAvailability === false) setVoiceStatus("Muxlisa AI serverda sozlanmagan. Brauzer ovozi zaxirada.", "warn");
         else setVoiceStatus("Muxlisa AI ulanishi tekshirilmoqda…");
     }
@@ -1356,7 +1356,7 @@ Javobni FAQAT JSON formatida qaytar:
         });
     }
 
-    // Foydalanuvchi ovozni o‘zi tanlaydi (Asomiddin / Maftuna)
+    // Foydalanuvchi ovozni o'zi tanlaydi (Asomiddin / Maftuna)
     function setMuxVoice(key) {
         if (!MUX_VOICES[key]) return;
         byId("muxVoice").value = key;
@@ -1367,7 +1367,7 @@ Javobni FAQAT JSON formatida qaytar:
         replayLastSentence(true);
     }
 
-    // Birinchi bosishdayoq audio tizimi uyg‘otiladi: ovoz kechikmasdan boshlanadi
+    // Birinchi bosishdayoq audio tizimi uyg'otiladi: ovoz kechikmasdan boshlanadi
     window.addEventListener("pointerdown", () => {
         try { const c = getAudioCtx(); if (c.state === "suspended") c.resume(); } catch (_) {}
     }, { once: true, capture: true });
@@ -1383,7 +1383,7 @@ Javobni FAQAT JSON formatida qaytar:
             .trim();
         const lang = (voiceLang || "").toLowerCase();
         if (lang.startsWith("tr") || lang.startsWith("az")) {
-            // Turkcha ovoz lotin o‘zbekchani to‘g‘riroq o‘qishi uchun harflarni moslaymiz
+            // Turkcha ovoz lotin o'zbekchani to'g'riroq o'qishi uchun harflarni moslaymiz
             t = t.replace(/([GgOo])[‘’ʻʼ'`]/g, (m, c) => (c === "G" ? "Ğ" : c === "g" ? "ğ" : c))
                  .replace(/Sh/g, "Ş").replace(/sh/g, "ş").replace(/SH/g, "Ş")
                  .replace(/Ch/g, "Ç").replace(/ch/g, "ç").replace(/CH/g, "Ç")
@@ -1439,7 +1439,7 @@ Javobni FAQAT JSON formatida qaytar:
         const base = presets[tone] || presets.natural;
         const isNative = /^uz/i.test(voiceLang);
 
-        // Chrome uzun gapda to‘xtab qolish xatosiga qarshi
+        // Chrome uzun gapda to'xtab qolish xatosiga qarshi
         const keepAlive = setInterval(() => {
             if (!window.speechSynthesis.speaking) { clearInterval(keepAlive); return; }
             window.speechSynthesis.pause(); window.speechSynthesis.resume();
@@ -1461,7 +1461,7 @@ Javobni FAQAT JSON formatida qaytar:
                 clearInterval(keepAlive);
                 if (token !== speakToken) return;
                 setSpeaking(false);
-                setVoiceStatus("Brauzer matnni ovozda o‘qiy olmadi.", "warn");
+                setVoiceStatus("Brauzer matnni ovozda o'qiy olmadi.", "warn");
             };
             window.speechSynthesis.speak(u);
         });
@@ -1484,7 +1484,7 @@ Javobni FAQAT JSON formatida qaytar:
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    contents: [{ parts: [{ text: `O‘zbek tilida, ${styleByTone[tone] || styleByTone.natural} ohangda, aniq talaffuz bilan va tabiiy pauzalar qilib o‘qing: ${clean}` }] }],
+                    contents: [{ parts: [{ text: `O'zbek tilida, ${styleByTone[tone] || styleByTone.natural} ohangda, aniq talaffuz bilan va tabiiy pauzalar qilib o'qing: ${clean}` }] }],
                     generationConfig: {
                         responseModalities: ["AUDIO"],
                         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceByTone[tone] || "Kore" } } }
@@ -1500,7 +1500,7 @@ Javobni FAQAT JSON formatida qaytar:
             pcm = new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
             geminiAudioCache.set(cacheKey, pcm);
         }
-        if (token !== speakToken) return true; // yangi so‘rov bosilgan
+        if (token !== speakToken) return true; // yangi so'rov bosilgan
 
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") await audioCtx.resume();
@@ -1528,7 +1528,7 @@ Javobni FAQAT JSON formatida qaytar:
         lastSpokenSentence = text;
         stopSpeaking();
         const token = speakToken;
-        setSpeaking(true, 90000);                       // o‘qilayotganda animatsiya ishlaydi
+        setSpeaking(true, 90000);                       // o'qilayotganda animatsiya ishlaydi
 
         const tone = byId('voiceTone')?.value || 'natural';
         const choice = byId('voiceChoice')?.value || 'auto';
@@ -1539,13 +1539,13 @@ Javobni FAQAT JSON formatida qaytar:
             await checkMuxAvailability();
             if (token !== speakToken) return;
             if (muxAvailability === true && !ttsCanUseMux()) {
-                ttsConsent = window.confirm("Tabiiy o‘zbekcha ovoz yaratish uchun yozgan matningiz Muxlisa AI xizmatiga yuboriladi. Kamera va mikrofon yuborilmaydi. OK — Muxlisa, Bekor qilish — brauzer ovozi.");
+                ttsConsent = window.confirm("Tabiiy o'zbekcha ovoz yaratish uchun yozgan matningiz Muxlisa AI xizmatiga yuboriladi. Kamera va mikrofon yuborilmaydi. OK — Muxlisa, Bekor qilish — brauzer ovozi.");
             }
         }
         if (token !== speakToken) return;
         const hasMux = ttsCanUseMux() && navigator.onLine !== false;
 
-        // Ovoz faqat Muxlisa AI orqali; u ishlamasa brauzer ovozi zaxira bo‘ladi
+        // Ovoz faqat Muxlisa AI orqali; u ishlamasa brauzer ovozi zaxira bo'ladi
         const order = [];
         if (!browserChosen && hasMux) order.push('mux');
         order.push('browser');
@@ -1576,12 +1576,12 @@ Javobni FAQAT JSON formatida qaytar:
                 console.warn(engine + " ovozi ishlamadi:", e);
                 if (engine === "browser") {
                     setSpeaking(false);
-                    setVoiceStatus(e?.message==="NO_LOCALE_VOICE"?"Tanlangan til uchun mos ovoz topilmadi.":"Bu brauzerda ovozli o‘qish ishlamadi.", "warn");
+                    setVoiceStatus(e?.message==="NO_LOCALE_VOICE"?"Tanlangan til uchun mos ovoz topilmadi.":"Bu brauzerda ovozli o'qish ishlamadi.", "warn");
                 }
                 if (engine === 'mux') {
                     if (e.partial) {
                         setSpeaking(false);
-                        setVoiceStatus(muxErrorText(e) + " Gapning oxirigacha o‘qilmadi.", "warn");
+                        setVoiceStatus(muxErrorText(e) + " Gapning oxirigacha o'qilmadi.", "warn");
                         return;
                     }
                     note = muxErrorText(e);
@@ -1601,7 +1601,7 @@ Javobni FAQAT JSON formatida qaytar:
     let sentenceRequest = 0;
     async function buildAndExplainSentence() {
         if (collectedWords.length === 0) {
-            alert("Avval kameraga qo‘l ishorasi ko‘rsating, shunda so‘zlar zanjirga tushadi!");
+            alert("Avval kameraga qo'l ishorasi ko'rsating, shunda so'zlar zanjirga tushadi!");
             return;
         }
 
@@ -1611,7 +1611,7 @@ Javobni FAQAT JSON formatida qaytar:
         const words = [...collectedWords];
         const audience = currentAudienceKey;
 
-        finalSentenceEl.innerText = "AI qo‘l ishoralarini bog‘lab gap tuzmoqda...";
+        finalSentenceEl.innerText = "AI qo'l ishoralarini bog'lab gap tuzmoqda...";
         setSentenceLoading(true);
 
         if (apiKey) {
@@ -1646,99 +1646,99 @@ Javobni FAQAT JSON formatida qaytar:
 
         if (has("Salom")) {
             parts.push(audKey === "director" ? "Assalomu alaykum, hurmatli rahbariyat!" : "Assalomu alaykum!");
-            notes.push("Salom qo‘l ishorasi auditoriyaga mos salomlashuv gapiga aylantirildi");
+            notes.push("Salom qo'l ishorasi auditoriyaga mos salomlashuv gapiga aylantirildi");
         }
         if (has("Topshiriq") || has("Buyruq")) {
             parts.push("Ushbu topshiriqni aniq bajarish lozim.");
-            notes.push("Topshiriq/buyruq qo‘l ishorasi boshqaruv vazifasi gapiga bog‘landi");
+            notes.push("Topshiriq/buyruq qo'l ishorasi boshqaruv vazifasi gapiga bog'landi");
         }
         if (has("Hisobot") || has("Natija")) {
             parts.push("Hisobot va erishilgan natijalar tayyor.");
-            notes.push("Hisobot/natija qo‘l ishorasi yakuniy ma’lumot gapiga keltirildi");
+            notes.push("Hisobot/natija qo'l ishorasi yakuniy ma’lumot gapiga keltirildi");
         }
         if (has("Nazorat") || has("Tekshiruv")) {
             parts.push("Jarayon nazorat ostida tekshirilmoqda.");
-            notes.push("Nazorat/tekshiruv qo‘l ishorasi tekshiruv holati gapiga aylantirildi");
+            notes.push("Nazorat/tekshiruv qo'l ishorasi tekshiruv holati gapiga aylantirildi");
         }
         if (has("Qaror") || has("Tasdiq")) {
             parts.push("Qaror tasdiqlandi.");
-            notes.push("Qaror/tasdiq qo‘l ishorasi rasmiy qaror gapiga bog‘landi");
+            notes.push("Qaror/tasdiq qo'l ishorasi rasmiy qaror gapiga bog'landi");
         }
         if (has("Dars") || has("Mavzu")) {
-            parts.push("Bugungi yangi mavzuni ko‘rib chiqamiz.");
-            notes.push("Dars/mavzu qo‘l ishorasi o‘quv mashg‘uloti gapiga keltirildi");
+            parts.push("Bugungi yangi mavzuni ko'rib chiqamiz.");
+            notes.push("Dars/mavzu qo'l ishorasi o'quv mashg'uloti gapiga keltirildi");
         }
         if (has("Savol bor")) {
             parts.push("Menda savol bor.");
-            notes.push("Savol bor qo‘l ishorasi murojaat gapiga aylantirildi");
+            notes.push("Savol bor qo'l ishorasi murojaat gapiga aylantirildi");
         }
         if (has("Uy vazifasi")) {
             parts.push("Uy vazifasini tekshiramiz.");
-            notes.push("Uy vazifasi qo‘l ishorasi o‘quv topshirig‘i gapiga bog‘landi");
+            notes.push("Uy vazifasi qo'l ishorasi o'quv topshirig'i gapiga bog'landi");
         }
         if (has("Tushuntirib bering")) {
             parts.push("Iltimos, mavzuni yana bir bor tushuntirib bering.");
-            notes.push("Tushuntirib bering qo‘l ishorasi so‘rov gapiga aylantirildi");
+            notes.push("Tushuntirib bering qo'l ishorasi so'rov gapiga aylantirildi");
         }
         if (has("Barakalla") || has("A’lo")) {
-            parts.push("Barakalla, juda to‘g‘ri javob!");
-            notes.push("Barakalla/a’lo qo‘l ishorasi rag‘batlantiruvchi gapga keltirildi");
+            parts.push("Barakalla, juda to'g'ri javob!");
+            notes.push("Barakalla/a’lo qo'l ishorasi rag'batlantiruvchi gapga keltirildi");
         }
         if (has("Daftarga yozing")) {
             parts.push("Asosiy fikrlarni daftarga yozib oling.");
-            notes.push("Daftarga yozing qo‘l ishorasi ko‘rsatma gapiga bog‘landi");
+            notes.push("Daftarga yozing qo'l ishorasi ko'rsatma gapiga bog'landi");
         }
         if (has("Shifokor kerak") || has("Tez yordam")) {
             parts.push("Zudlik bilan shifokor va tibbiy yordam kerak.");
-            notes.push("Tibbiy chaqiruv qo‘l ishorasi shoshilinch murojaat gapiga aylantirildi");
+            notes.push("Tibbiy chaqiruv qo'l ishorasi shoshilinch murojaat gapiga aylantirildi");
         }
-        if (has("Isitma") || has("Og‘riq") || has("Jarohat")) {
-            parts.push("Og‘riq va noqulaylik alomati kuzatilmoqda.");
-            notes.push("Tibbiy holat qo‘l ishorasi alomat bayonotiga bog‘landi");
+        if (has("Isitma") || has("Og'riq") || has("Jarohat")) {
+            parts.push("Og'riq va noqulaylik alomati kuzatilmoqda.");
+            notes.push("Tibbiy holat qo'l ishorasi alomat bayonotiga bog'landi");
         }
         if (has("Dori") || has("Muolaja")) {
             parts.push("Dori va muolaja tartibi haqida aniqlik kiritish kerak.");
-            notes.push("Dori/muolaja qo‘l ishorasi tibbiy ko‘rsatma gapiga keltirildi");
+            notes.push("Dori/muolaja qo'l ishorasi tibbiy ko'rsatma gapiga keltirildi");
         }
         if (has("Taklifim bor")) {
             parts.push("Majlis yuzasidan taklifim bor.");
-            notes.push("Taklifim bor qo‘l ishorasi majlis taklifi gapiga aylantirildi");
+            notes.push("Taklifim bor qo'l ishorasi majlis taklifi gapiga aylantirildi");
         }
         if (has("Kelishdik") || has("Roziman")) {
             parts.push("Taklifga roziman, kelishdik.");
-            notes.push("Kelishdik/roziman qo‘l ishorasi kelishuv gapiga keltirildi");
+            notes.push("Kelishdik/roziman qo'l ishorasi kelishuv gapiga keltirildi");
         }
-        if (has("So‘z bering")) {
-            parts.push("Fikr bildirish uchun so‘z bersangiz.");
-            notes.push("So‘z bering qo‘l ishorasi navbat so‘rash gapiga bog‘landi");
+        if (has("So'z bering")) {
+            parts.push("Fikr bildirish uchun so'z bersangiz.");
+            notes.push("So'z bering qo'l ishorasi navbat so'rash gapiga bog'landi");
         }
         if (has("Muhokama qilaylik")) {
             parts.push("Ushbu masalani batafsil muhokama qilaylik.");
-            notes.push("Muhokama qilaylik qo‘l ishorasi jamoaviy tahlil gapiga aylantirildi");
+            notes.push("Muhokama qilaylik qo'l ishorasi jamoaviy tahlil gapiga aylantirildi");
         }
         if (has("Xulosa")) {
             parts.push("Asosiy xulosa shundan iborat.");
-            notes.push("Xulosa qo‘l ishorasi yakuniy fikr gapiga keltirildi");
+            notes.push("Xulosa qo'l ishorasi yakuniy fikr gapiga keltirildi");
         }
         if (has("Yordam bering")) {
             parts.push("Iltimos, menga yordam bering.");
-            notes.push("Yordam bering qo‘l ishorasi murojaat gapiga bog‘landi");
+            notes.push("Yordam bering qo'l ishorasi murojaat gapiga bog'landi");
         }
         if (has("Tushundim")) {
             parts.push("Hammasini tushundim.");
-            notes.push("Tushundim qo‘l ishorasi tasdiq javobiga keltirildi");
+            notes.push("Tushundim qo'l ishorasi tasdiq javobiga keltirildi");
         }
         if (has("Tushunmadim")) {
             parts.push("Kechirasiz, buni tushunmadim.");
-            notes.push("Tushunmadim qo‘l ishorasi aniqlashtirish gapiga keltirildi");
+            notes.push("Tushunmadim qo'l ishorasi aniqlashtirish gapiga keltirildi");
         }
         if (has("Rahmat")) {
             parts.push("Katta rahmat!");
-            notes.push("Rahmat qo‘l ishorasi minnatdorchilik gapiga aylantirildi");
+            notes.push("Rahmat qo'l ishorasi minnatdorchilik gapiga aylantirildi");
         }
         if (has("Xayr")) {
-            parts.push("Xayr, salomat bo‘ling!");
-            notes.push("Xayr qo‘l ishorasi xayrlashuv gapiga aylantirildi");
+            parts.push("Xayr, salomat bo'ling!");
+            notes.push("Xayr qo'l ishorasi xayrlashuv gapiga aylantirildi");
         }
 
         if (parts.length === 0) {
@@ -1747,7 +1747,7 @@ Javobni FAQAT JSON formatida qaytar:
             const sentence = /[.!?]$/.test(cap) ? cap : cap + ".";
             return {
                 sentence,
-                explanation: `[${words.join(" → ")}] qo‘l ishoralari ${prof.phrase} o‘zbekcha gapga bog‘landi.`
+                explanation: `[${words.join(" → ")}] qo'l ishoralari ${prof.phrase} o'zbekcha gapga bog'landi.`
             };
         }
 
@@ -1781,14 +1781,14 @@ Javobni FAQAT JSON formatida qaytar:
     function setMicState(state) {
         micState = state;
         byId("view-stt").dataset.micState=state;
-        byId("studioMicState").textContent=({idle:"Mikrofon o‘chiq",opening:"Mikrofon ochilmoqda",rec:"Nutq yozilmoqda",busy:"Nutq qayta ishlanmoqda"})[state] || "Mikrofon";
+        byId("studioMicState").textContent=({idle:"Mikrofon o'chiq",opening:"Mikrofon ochilmoqda",rec:"Nutq yozilmoqda",busy:"Nutq qayta ishlanmoqda"})[state] || "Mikrofon";
         const btn = byId("micBtn");
         const meter = byId("micMeter");
         if (!btn || !meter) return;
         btn.classList.toggle("recording", state === "rec");
         btn.disabled = state === "busy" || state === "opening";
         meter.classList.toggle("active", state === "rec");
-        if (state === "rec") btn.textContent = "To‘xtatish va yuborish";
+        if (state === "rec") btn.textContent = "To'xtatish va yuborish";
         else if (state === "opening") btn.textContent = "Mikrofon ochilmoqda...";
         else if (state === "busy") btn.textContent = "Nutq qayta ishlanmoqda…";
         else btn.textContent = uiLocale()==="uz" && muxKey() ? "Gapirish (Muxlisa AI)" : "Mikrofonni yoqish";
@@ -1879,7 +1879,7 @@ Javobni FAQAT JSON formatida qaytar:
             const text = (deepFindString(data, ["text", "transcript", "transcription", "result"]) || "").trim();
             setSvc("mux", "ok");
             if (text) showTranscript(text);
-            else setSpeechMessage("Nutq aniqlanmadi. Balandroq va aniqroq gapirib, qayta urinib ko‘ring.");
+            else setSpeechMessage("Nutq aniqlanmadi. Balandroq va aniqroq gapirib, qayta urinib ko'ring.");
         } catch (e) {
             console.warn("Muxlisa STT xatosi:", e);
             if (e.message !== "NO_KEY") setSvc("mux", "fail");
@@ -1923,7 +1923,7 @@ Javobni FAQAT JSON formatida qaytar:
                 if (request !== micRequest) return;
                 if (!session.heardSpeech || !chunks.length) {
                     setMicState("idle");
-                    setSpeechMessage("Ovoz eshitilmadi. Mikrofonga yaqinroq va aniqroq gapirib, qayta urinib ko‘ring.");
+                    setSpeechMessage("Ovoz eshitilmadi. Mikrofonga yaqinroq va aniqroq gapirib, qayta urinib ko'ring.");
                     return;
                 }
                 await transcribeWithMuxlisa(new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" }));
@@ -1931,7 +1931,7 @@ Javobni FAQAT JSON formatida qaytar:
 
             recorder.start(250);
             setMicState("rec");
-            setSpeechMessage("Eshitilmoqda... gapiring. Jim qolsangiz o‘zi to‘xtaydi.");
+            setSpeechMessage("Eshitilmoqda... gapiring. Jim qolsangiz o'zi to'xtaydi.");
 
             session.timer = setInterval(() => {
                 analyser.getByteTimeDomainData(samples);
@@ -1955,7 +1955,7 @@ Javobni FAQAT JSON formatida qaytar:
             if (request !== micRequest) return;
             micSession = null;
             setMicState("idle");
-            setSpeechMessage(error.name === "NotAllowedError" ? "Mikrofonga ruxsat bering yoki matn yozing." : "Mikrofon ishga tushmadi. Qayta urinib ko‘ring.");
+            setSpeechMessage(error.name === "NotAllowedError" ? "Mikrofonga ruxsat bering yoki matn yozing." : "Mikrofon ishga tushmadi. Qayta urinib ko'ring.");
         }
     }
 
@@ -1968,7 +1968,7 @@ Javobni FAQAT JSON formatida qaytar:
     function startBrowserListening() {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
-            alert(uiT("Brauzeringiz ovoz tanishni qo‘llab-quvvatlamaydi. Google Chrome ishlating."));
+            alert(uiT("Brauzeringiz ovoz tanishni qo'llab-quvvatlamaydi. Google Chrome ishlating."));
             return;
         }
         stopSpeaking();
@@ -1977,7 +1977,7 @@ Javobni FAQAT JSON formatida qaytar:
         recognition.interimResults = true;
         browserRec = recognition;
         const btn = byId("micBtn");
-        btn.textContent = "Eshitilmoqda… (to‘xtatish)";
+        btn.textContent = "Eshitilmoqda… (to'xtatish)";
         btn.classList.add("recording");
         byId("view-stt").dataset.micState="opening";
         byId("studioMicState").textContent="Mikrofon ochilmoqda";
@@ -1994,7 +1994,7 @@ Javobni FAQAT JSON formatida qaytar:
             else if (interim.trim()) setSpeechMessage(interim.trim() + " …");
         };
         recognition.onerror = () => {
-            setSpeechMessage("Ovoz eshitilmadi, qayta urinib ko‘ring.");
+            setSpeechMessage("Ovoz eshitilmadi, qayta urinib ko'ring.");
         };
         recognition.onend = () => {
             browserRec = null;
@@ -2061,7 +2061,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (motionHistory.length > 30) motionHistory.shift();
     }
 
-    // Yo‘nalish almashinuvlari soni (zigzag), eps — kichik titrashni e'tiborsiz qoldirish
+    // Yo'nalish almashinuvlari soni (zigzag), eps — kichik titrashni e'tiborsiz qoldirish
     function countReversals(a, eps) {
         let dir = 0, ext = a[0], cnt = 0;
         for (let i = 1; i < a.length; i++) {
@@ -2094,7 +2094,7 @@ Javobni FAQAT JSON formatida qaytar:
         out.rxRev = countReversals(xs, 0.22);
         out.ryRev = countReversals(ys, 0.22);
 
-        // doira: burchak ketma-ket bir yo‘nalishda to‘planishi kerak
+        // doira: burchak ketma-ket bir yo'nalishda to'planishi kerak
         const cx = mean(xs), cy = mean(ys);
         const radii = xs.map((x, i) => Math.hypot(x - cx, ys[i] - cy));
         const meanR = mean(radii);
@@ -2133,12 +2133,12 @@ Javobni FAQAT JSON formatida qaytar:
         };
     }
 
-    // Harakat + qo‘l holati => ishora nomi
+    // Harakat + qo'l holati => ishora nomi
     function detectDynamic(h, now) {
         const m = analyzeMotion(motionHistory, h.scale);
         const p = handPose(h);
         let label = "";
-        if (m.kind === "wave") label = p.open ? "Xayr" : p.indexOnly ? "Qayerda?" : p.fist ? "Yo‘q" : "";
+        if (m.kind === "wave") label = p.open ? "Xayr" : p.indexOnly ? "Qayerda?" : p.fist ? "Yo'q" : "";
         else if (m.kind === "nod") label = p.fist ? "Ha" : "";
         else if (m.kind === "circle") label = p.fist ? "Kechirasiz / Uzr" : p.open ? "Iltimos" : "";
         if (label) { dynLast = { label, t: now }; return label; }
@@ -2160,7 +2160,7 @@ Javobni FAQAT JSON formatida qaytar:
         const dyn = detectDynamic(h, now);
         if (dyn) return dyn;
         const p = handPose(h);
-        // qo‘l hali harakatda: dinamik ishora kutiladi, statik ishora darhol qo‘shilmasin
+        // qo'l hali harakatda: dinamik ishora kutiladi, statik ishora darhol qo'shilmasin
         if ((p.open || p.fist || p.indexOnly) && motionEnergy(motionHistory, h.scale) > 1.6) return "";
         return classifyHandGesture(lm, 1, hands);
     }
@@ -2189,13 +2189,13 @@ Javobni FAQAT JSON formatida qaytar:
         }
     }
 
-    // ---- Yo‘naltirilgan jarayon (kalibrlash / shaxsiy ishora yozish) ----
+    // ---- Yo'naltirilgan jarayon (kalibrlash / shaxsiy ishora yozish) ----
     function startGuided(kind, phases, onFinish) {
         if (guided) return false;
         const total = phases.reduce((s, p) => s + p.prepMs + p.collectMs, 0);
         guided = {
             kind, phases, idx: 0, phaseStart: performance.now(), samples: [], results: [], onFinish,
-            watchdog: setTimeout(() => cancelGuided("Kamera kadr bermadi. Qayta urinib ko‘ring."), total + 5000)
+            watchdog: setTimeout(() => cancelGuided("Kamera kadr bermadi. Qayta urinib ko'ring."), total + 5000)
         };
         byId("calBtn")?.classList.add("busy");
         return true;
@@ -2236,7 +2236,7 @@ Javobni FAQAT JSON formatida qaytar:
         }
     }
 
-    // ---- Kalibrlash ("Mening qo‘lim") ----
+    // ---- Kalibrlash ("Mening qo'lim") ----
     function handFeatures(lm) {
         const h = analyzeHand(lm);
         return {
@@ -2248,14 +2248,14 @@ Javobni FAQAT JSON formatida qaytar:
     function computeCalibration(res) {
         const [open, fist, up] = res;
         if (!open || !fist || !up || open.length < 15 || fist.length < 15 || up.length < 15) {
-            return { ok: false, error: "Qo‘l aniq ko‘rinmadi. Yaxshi yorug‘likda, qo‘lni to‘liq kadrda ushlab qayta urinib ko‘ring." };
+            return { ok: false, error: "Qo'l aniq ko'rinmadi. Yaxshi yorug'likda, qo'lni to'liq kadrda ushlab qayta urinib ko'ring." };
         }
         const flat = (arr, key) => arr.flatMap(s => s.f.map(m => m[key]));
         const oS = pctile(flat(open, "straight"), 0.2), oR = pctile(flat(open, "ratio"), 0.2);
         const cS = pctile(flat(fist, "straight"), 0.8), cR = pctile(flat(fist, "ratio"), 0.8);
         const tF = pctile(fist.map(s => s.thumb), 0.5), tU = pctile(up.map(s => s.thumb), 0.5);
         if (oS - cS < 30 || oR - cR < 0.3 || tU - tF < 0.1) {
-            return { ok: false, error: "Ochiq kaft, musht va bosh barmoq orasidagi farq yetarli emas. Ishoralarni aniqroq ko‘rsating." };
+            return { ok: false, error: "Ochiq kaft, musht va bosh barmoq orasidagi farq yetarli emas. Ishoralarni aniqroq ko'rsating." };
         }
         return {
             ok: true,
@@ -2285,7 +2285,7 @@ Javobni FAQAT JSON formatida qaytar:
             try { localStorage.setItem("sado_cal", JSON.stringify(CAL)); } catch (_) {}
             resetGestureState();
             updateCalLabel();
-            setBadge("", "Qo‘lingiz sozlandi. Ishoralar endi sizga moslab taniladi");
+            setBadge("", "Qo'lingiz sozlandi. Ishoralar endi sizga moslab taniladi");
         });
     }
 
@@ -2363,19 +2363,19 @@ Javobni FAQAT JSON formatida qaytar:
     function startCustomSign() {
         if (guided) return;
         if (!currentStream) { setBadge("", "Avval kamerani yoqing"); return; }
-        if (CUSTOM_SIGNS.length >= 20) { alert("Eng ko‘pi bilan 20 ta shaxsiy ishora saqlash mumkin."); return; }
-        const word = cleanCustomWord(window.prompt("Bu ishora qaysi so‘z yoki iborani bildirsin?\n(masalan: Choy ichamiz)"));
+        if (CUSTOM_SIGNS.length >= 20) { alert("Eng ko'pi bilan 20 ta shaxsiy ishora saqlash mumkin."); return; }
+        const word = cleanCustomWord(window.prompt("Bu ishora qaysi so'z yoki iborani bildirsin?\n(masalan: Choy ichamiz)"));
         if (!word) return;
         startGuided("custom", [
-            { label: `“${word}”: qo‘lni kerakli holatga keltiring`, prepMs: 3000, collectMs: 1500, sample: handDescriptor }
+            { label: `“${word}”: qo'lni kerakli holatga keltiring`, prepMs: 3000, collectMs: 1500, sample: handDescriptor }
         ], (res) => {
             const sign = buildCustomSign(word, res[0]);
-            if (!sign) { setBadge("", "Qo‘l aniq ko‘rinmadi. Qayta urinib ko‘ring."); return; }
+            if (!sign) { setBadge("", "Qo'l aniq ko'rinmadi. Qayta urinib ko'ring."); return; }
             CUSTOM_SIGNS = CUSTOM_SIGNS.filter(s => s.word !== word);
             CUSTOM_SIGNS.push(sign);
             saveCustomSigns();
             renderSignGuide();
-            setBadge("", `Saqlandi: “${word}” ishorasi. Endi uni kameraga ko‘rsatib ishlating`);
+            setBadge("", `Saqlandi: “${word}” ishorasi. Endi uni kameraga ko'rsatib ishlating`);
         });
     }
 
@@ -2388,12 +2388,12 @@ Javobni FAQAT JSON formatida qaytar:
     function customSignItems() {
         return CUSTOM_SIGNS.map(s => ({
             sticker: "", word: s.word, desc: "Sizning shaxsiy ishorangiz.",
-            handRule: "Qo‘l: siz saqlagan holat", isContextSpecial: false, custom: true
+            handRule: "Qo'l: siz saqlagan holat", isContextSpecial: false, custom: true
         }));
     }
 
     // =====================================================================
-    //  2) So‘zlar zanjirini tahrirlash
+    //  2) So'zlar zanjirini tahrirlash
     // =====================================================================
     let selectedWordIdx = -1;
     let renderedWordCount = 0;
@@ -2407,7 +2407,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (!collectedWords.length) {
             selectedWordIdx = -1;
             renderedWordCount = 0;
-            wordsBufferEl.textContent = uiT("Hali kameraga qo‘l ishorasi ko‘rsatilmadi...");
+            wordsBufferEl.textContent = uiT("Hali kameraga qo'l ishorasi ko'rsatilmadi...");
             return;
         }
         if (selectedWordIdx >= collectedWords.length) selectedWordIdx = -1;
@@ -2417,11 +2417,11 @@ Javobni FAQAT JSON formatida qaytar:
             const tools = sel
                 ? `<span class="token-tools">` +
                   `<button type="button" data-act="left" title="Chapga surish" aria-label="Chapga surish"${i === 0 ? " disabled" : ""}>◀</button>` +
-                  `<button type="button" data-act="right" title="O‘ngga surish" aria-label="O‘ngga surish"${i === collectedWords.length - 1 ? " disabled" : ""}>▶</button>` +
-                  `<button type="button" data-act="edit" title="So‘zni o‘zgartirish" aria-label="So‘zni o‘zgartirish">✏️</button>` +
-                  `<button type="button" data-act="del" title="O‘chirish" aria-label="O‘chirish">✕</button></span>`
+                  `<button type="button" data-act="right" title="O'ngga surish" aria-label="O'ngga surish"${i === collectedWords.length - 1 ? " disabled" : ""}>▶</button>` +
+                  `<button type="button" data-act="edit" title="So'zni o'zgartirish" aria-label="So'zni o'zgartirish">✏️</button>` +
+                  `<button type="button" data-act="del" title="O'chirish" aria-label="O'chirish">✕</button></span>`
                 : "";
-            const pop = i >= renderedWordCount && collectedWords.length > renderedWordCount;   // yangi qo‘shilgan so‘z
+            const pop = i >= renderedWordCount && collectedWords.length > renderedWordCount;   // yangi qo'shilgan so'z
             return `<span class="token-pill${sel ? " selected" : ""}${pop ? " pop" : ""}"><button type="button" class="token-word" data-idx="${i}" aria-pressed="${sel}">${escHtml(w)}</button>${tools}</span>${arrow}`;
         }).join("");
         renderedWordCount = collectedWords.length;
@@ -2439,7 +2439,7 @@ Javobni FAQAT JSON formatida qaytar:
             collectedWords.splice(idx, 1);
             selectedWordIdx = -1;
         } else if (act === "edit") {
-            const nw = cleanCustomWord(window.prompt("So‘zni o‘zgartiring:", collectedWords[idx]));
+            const nw = cleanCustomWord(window.prompt("So'zni o'zgartiring:", collectedWords[idx]));
             if (nw) collectedWords[idx] = nw;
         }
         renderWordsBuffer();
@@ -2469,7 +2469,7 @@ Javobni FAQAT JSON formatida qaytar:
     });
 
     // =====================================================================
-    //  3) So‘z qo‘shilganda signal (tovush + yashil miltillash)
+    //  3) So'z qo'shilganda signal (tovush + yashil miltillash)
     // =====================================================================
     let signalOn = true;
 
@@ -2510,7 +2510,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function updateSignalBtn() {
         const b = byId("signalBtn");
-        if (b) { b.textContent = signalOn ? "🔔 Signal: yoqiq" : "🔕 Signal: o‘chiq"; b.setAttribute("aria-pressed", signalOn ? "true" : "false"); }
+        if (b) { b.textContent = signalOn ? "🔔 Signal: yoqiq" : "🔕 Signal: o'chiq"; b.setAttribute("aria-pressed", signalOn ? "true" : "false"); }
     }
 
     function toggleSignal() {
@@ -2527,7 +2527,7 @@ Javobni FAQAT JSON formatida qaytar:
     let historyDb=null,historyEpoch=0;
     function openHistory(){if(historyDb)return Promise.resolve(historyDb);return new Promise((resolve,reject)=>{const req=indexedDB.open("sado-private-history",1);req.onupgradeneeded=()=>req.result.createObjectStore("sessions");req.onsuccess=()=>{historyDb=req.result;resolve(historyDb)};req.onerror=()=>reject(req.error);});}
     async function persistHistory(){if(!byId("historyConsent").checked)return;const epoch=historyEpoch,snapshot=convoLog.map(e=>({...e,t:e.t.toISOString()}));try{const db=await openHistory();if(epoch!==historyEpoch||!byId("historyConsent").checked)return;const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").put(snapshot,"current");tx.onerror=()=>{byId("historyStatus").textContent="Tarix saqlanmadi.";};}catch{byId("historyStatus").textContent="Mahalliy saqlash ishlamadi.";}}
-    async function changeHistory(){const epoch=++historyEpoch;try{const db=await openHistory();if(epoch!==historyEpoch)return;if(!byId("historyConsent").checked){const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").delete("current");tx.oncomplete=()=>{byId("historyStatus").textContent="Qurilmadagi nusxa o‘chirildi.";};return;}const req=db.transaction("sessions").objectStore("sessions").get("current");req.onsuccess=()=>{if(epoch!==historyEpoch)return;const saved=Array.isArray(req.result)?req.result:[];if(!convoLog.length){for(const e of saved.slice(-500)){if(e&&typeof e.text==="string"&&Number.isFinite(Date.parse(e.t)))convoLog.push({...e,t:new Date(e.t)});}renderLog();}persistHistory();byId("historyStatus").textContent="Tarix shu qurilmada saqlanadi.";};}catch{byId("historyStatus").textContent="Saqlash mavjud emas.";}}
+    async function changeHistory(){const epoch=++historyEpoch;try{const db=await openHistory();if(epoch!==historyEpoch)return;if(!byId("historyConsent").checked){const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").delete("current");tx.oncomplete=()=>{byId("historyStatus").textContent="Qurilmadagi nusxa o'chirildi.";};return;}const req=db.transaction("sessions").objectStore("sessions").get("current");req.onsuccess=()=>{if(epoch!==historyEpoch)return;const saved=Array.isArray(req.result)?req.result:[];if(!convoLog.length){for(const e of saved.slice(-500)){if(e&&typeof e.text==="string"&&Number.isFinite(Date.parse(e.t)))convoLog.push({...e,t:new Date(e.t)});}renderLog();}persistHistory();byId("historyStatus").textContent="Tarix shu qurilmada saqlanadi.";};}catch{byId("historyStatus").textContent="Saqlash mavjud emas.";}}
     const LOG_LABELS = { ishoralar: "Ishoralar", gap: "Siz (gap)", suhbatdosh: "Suhbatdosh", javob: "Siz (tezkor javob)" };
 
     const hhmmss = (d) => d.toTimeString().slice(0, 8);
@@ -2552,7 +2552,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (!convoLog.length) {
             const empty = document.createElement("div");
             empty.className = "log-empty";
-            empty.textContent = "Hali yozuv yo‘q. Gap tuzganingizda va suhbatdosh gapirganda bu yerga yoziladi.";
+            empty.textContent = "Hali yozuv yo'q. Gap tuzganingizda va suhbatdosh gapirganda bu yerga yoziladi.";
             list.appendChild(empty);
             return;
         }
@@ -2613,7 +2613,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function clearLog() {
-        if (!convoLog.length || !window.confirm(uiT("Suhbat tarixini o‘chirasizmi?"))) return;
+        if (!convoLog.length || !window.confirm(uiT("Suhbat tarixini o'chirasizmi?"))) return;
         convoLog.length = 0;
         persistHistory(); renderLog();
     }
@@ -2629,20 +2629,20 @@ Javobni FAQAT JSON formatida qaytar:
         const t = String(text).toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
         const has = (...ws) => ws.some(w => t.includes(w));
         if (has("assalom", "salom")) return ["Assalomu alaykum!", "Salom, eshitaman.", "Yaxshimisiz?"];
-        if (has("xayr", "ko'rishguncha", "hayr")) return ["Xayr, ko‘rishguncha!", "Rahmat, xayr.", "Sog‘ bo‘ling."];
+        if (has("xayr", "ko'rishguncha", "hayr")) return ["Xayr, ko'rishguncha!", "Rahmat, xayr.", "Sog' bo'ling."];
         if (has("rahmat", "minnatdor")) return ["Arzimaydi.", "Marhamat.", "Sizga ham rahmat."];
-        if (has("tushund")) return ["Ha, tushundim.", "Yo‘q, tushunmadim.", "Takrorlab bering, iltimos."];
-        if (has("yordam")) return ["Ha, yordam kerak.", "Rahmat, o‘zim eplayman.", "Biroz kuting, iltimos."];
-        if (has("og'ri", "dori", "shifokor", "kasal", "doktor")) return ["Og‘riyapti, yordam bering.", "Dorini qachon ichaman?", "Yaxshiroq, rahmat."];
+        if (has("tushund")) return ["Ha, tushundim.", "Yo'q, tushunmadim.", "Takrorlab bering, iltimos."];
+        if (has("yordam")) return ["Ha, yordam kerak.", "Rahmat, o'zim eplayman.", "Biroz kuting, iltimos."];
+        if (has("og'ri", "dori", "shifokor", "kasal", "doktor")) return ["Og'riyapti, yordam bering.", "Dorini qachon ichaman?", "Yaxshiroq, rahmat."];
         if (has("qayer")) return ["Bilmayman, aniqlashtiraman.", "Shu yerda.", "Qaysi joyni aytyapsiz?"];
         if (has("qachon", "soat", "necha", "vaqt")) return ["Hozir.", "Keyinroq aytaman.", "Qaysi vaqt qulay?"];
-        if (has("nima", "nega", "nimaga", "qanday", "kim", "qaysi")) return ["Tushuntirib bering, iltimos.", "Bir daqiqa, o‘ylab ko‘ray.", "Aniqroq ayting, iltimos."];
-        if (t.includes("?") || has("mi ", "mi.")) return ["Ha.", "Yo‘q.", "Bilmayman, aniqlashtiraman."];
+        if (has("nima", "nega", "nimaga", "qanday", "kim", "qaysi")) return ["Tushuntirib bering, iltimos.", "Bir daqiqa, o'ylab ko'ray.", "Aniqroq ayting, iltimos."];
+        if (t.includes("?") || has("mi ", "mi.")) return ["Ha.", "Yo'q.", "Bilmayman, aniqlashtiraman."];
         const byAud = {
             teaching: ["Tushundim, rahmat.", "Takrorlab bering, iltimos.", "Savolim bor."],
-            hospital: ["Tushundim, rahmat.", "Sekinroq gapiring, iltimos.", "Og‘riyapti, yordam bering."],
+            hospital: ["Tushundim, rahmat.", "Sekinroq gapiring, iltimos.", "Og'riyapti, yordam bering."],
             director: ["Tushundim, bajaraman.", "Aniqlashtirib bering, iltimos.", "Rahmat, qabul qildim."],
-            meeting: ["Fikringizga qo‘shilaman.", "Aniqlashtirib bering, iltimos.", "Muhokama qilaylik."]
+            meeting: ["Fikringizga qo'shilaman.", "Aniqlashtirib bering, iltimos.", "Muhokama qilaylik."]
         };
         return byAud[audKey] || ["Tushundim, rahmat.", "Takrorlab bering, iltimos.", "Bir daqiqa kuting."];
     }
@@ -2653,7 +2653,7 @@ Javobni FAQAT JSON formatida qaytar:
         box.textContent = "";
         const title = document.createElement("div");
         title.className = "qr-title";
-        title.textContent = "Tezkor javob variantlari (bosing, ovozda o‘qiladi)";
+        title.textContent = "Tezkor javob variantlari (bosing, ovozda o'qiladi)";
         box.appendChild(title);
         const wrap = document.createElement("div");
         wrap.className = "qr-list";
@@ -2701,7 +2701,7 @@ Javobni FAQAT JSON formatida qaytar:
 Muhit: "${prof.name}" (${prof.phrase}).
 Suhbatdosh hozir shunday dedi: "${text}".
 ${mine}
-Foydalanuvchi nomidan aytiladigan 3 ta qisqa, tabiiy javob gapini ${uiLocale()==="ru"?"rus":uiLocale()==="en"?"ingliz":"o‘zbek"} tilida taklif qil. Har biri 3-9 so'z, bir-biridan ma'nosi farq qilsin (rozi bo'lish, aniqlashtirish, rad etish yoki kechirim so'rash). Emoji ishlatma.
+Foydalanuvchi nomidan aytiladigan 3 ta qisqa, tabiiy javob gapini ${uiLocale()==="ru"?"rus":uiLocale()==="en"?"ingliz":"o'zbek"} tilida taklif qil. Har biri 3-9 so'z, bir-biridan ma'nosi farq qilsin (rozi bo'lish, aniqlashtirish, rad etish yoki kechirim so'rash). Emoji ishlatma.
 Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
                 const parsed = await geminiJSON([{ text: prompt }]);
                 replies = (Array.isArray(parsed.javoblar) ? parsed.javoblar : [])
@@ -2718,7 +2718,7 @@ Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
     }
 
     // =====================================================================
-    //  6) Onlayn / oflayn rejim ko‘rsatkichi
+    //  6) Onlayn / oflayn rejim ko'rsatkichi
     // =====================================================================
     const svc = { mux: "unknown", gem: "unknown" };   // ok | fail | unknown
 
@@ -2731,8 +2731,8 @@ Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
         if (!el) return;
         const online = navigator.onLine !== false;
         let kind = "on", text = "Onlayn: Muxlisa ovozi va Gemini AI";
-        if (!online) { kind = "off"; text = "Oflayn rejim: mahalliy lug‘at va brauzer ovozi ishlayapti"; }
-        else if (!muxKey() && !byId("apiKey").value.trim()) { kind = "off"; text = "Mahalliy rejim: ishoralar lug‘ati va brauzer ovozi"; }
+        if (!online) { kind = "off"; text = "Oflayn rejim: mahalliy lug'at va brauzer ovozi ishlayapti"; }
+        else if (!muxKey() && !byId("apiKey").value.trim()) { kind = "off"; text = "Mahalliy rejim: ishoralar lug'ati va brauzer ovozi"; }
         else if (svc.mux === "fail" && svc.gem === "fail") { kind = "warn"; text = "Muxlisa va Gemini javob bermayapti: mahalliy rejim"; }
         else if (svc.gem === "fail") { kind = "warn"; text = "Gemini AI javob bermayapti: mahalliy gap tuzish ishlayapti"; }
         else if (svc.mux === "fail") { kind = "warn"; text = "Muxlisa ovozi ishlamayapti: brauzer ovozi ishlatilmoqda"; }
@@ -2744,7 +2744,7 @@ Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
     window.addEventListener("offline", renderNetStatus);
 
     // =====================================================================
-    //  7) Ma'noli gap tuzish: Gemini so‘rovi va oflayn grammatik tuzuvchi
+    //  7) Ma'noli gap tuzish: Gemini so'rovi va oflayn grammatik tuzuvchi
     // =====================================================================
     function polishSentence(s) {
         let t = stripEmoji(String(s || ""))
@@ -2759,7 +2759,7 @@ Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
         return t;
     }
 
-    // Suhbatdoshning oxirgi gapi (2 daqiqa ichida): ishoralar ko‘pincha unga javob bo‘ladi
+    // Suhbatdoshning oxirgi gapi (2 daqiqa ichida): ishoralar ko'pincha unga javob bo'ladi
     function recentPartnerText() {
         for (let i = convoLog.length - 1; i >= 0; i--) {
             const e = convoLog[i];
@@ -2798,7 +2798,7 @@ Javobni FAQAT JSON formatida qaytar:
 {"gap": "tayyor o'zbekcha gap"}`;
     }
 
-    // ---- Oflayn tuzuvchi: asosiy lug‘at uchun grammatik qoidalar ----
+    // ---- Oflayn tuzuvchi: asosiy lug'at uchun grammatik qoidalar ----
     const normW = (w) => String(w).toLowerCase().replace(/[‘’ʻʼ`´]/g, "'").replace(/\(.*?\)/g, "").trim();
     const LEX = [
         ["love", ["seni yaxshi ko'raman", "yaxshi ko'raman", "sevgi"]],
@@ -2902,7 +2902,7 @@ Javobni FAQAT JSON formatida qaytar:
 
         return {
             sentence: polishSentence(out.join(" ")).replace(/!\.$/, "!"),
-            explanation: `[${words.join(" → ")}] qo‘l ishoralari grammatik qoidalar asosida ma’noli gapga bog‘landi (oflayn rejim).`
+            explanation: `[${words.join(" → ")}] qo'l ishoralari grammatik qoidalar asosida ma’noli gapga bog'landi (oflayn rejim).`
         };
     }
 
@@ -2924,7 +2924,7 @@ Javobni FAQAT JSON formatida qaytar:
     renderLog();
 
     // =====================================================================
-    //  8) Kirish ekrani, menyu (☰) va bo‘limlar
+    //  8) Kirish ekrani, menyu (☰) va bo'limlar
     // =====================================================================
     const VIEWS = ["main", "tts", "stt", "library"];
     let currentView = "main";
@@ -2944,7 +2944,7 @@ Javobni FAQAT JSON formatida qaytar:
         commandScrollPending=true;
         requestAnimationFrame(()=>{commandScrollPending=false;byId("commandBar").classList.toggle("is-scrolled",window.scrollY>18);});
     }, {passive:true});
-    // ---- kamera: faqat "Qo‘l ishoralari" bo‘limida ishlaydi ----
+    // ---- kamera: faqat "Qo'l ishoralari" bo'limida ishlaydi ----
     function pauseCamera() {
         setCandidate(""); cameraRequest++;
         if (typeof cancelGuided === "function") cancelGuided("");
@@ -2953,7 +2953,7 @@ Javobni FAQAT JSON formatida qaytar:
         videoElement.srcObject = null;
         document.querySelector(".camera-stage")?.classList.remove("live", "has-hand");
         document.querySelector(".studio-camera").dataset.cameraState="paused";
-        byId("studioCameraState").textContent="Kamera o‘chiq";
+        byId("studioCameraState").textContent="Kamera o'chiq";
         byId("studioCameraHint").textContent="Kamerani yoqib davom eting";
         byId("cameraFallback").hidden=false;
         isSendingFrame = false;
@@ -2965,7 +2965,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (appStarted && !currentStream && byId("audienceModal").classList.contains("hidden")) initCamera();
     }
 
-    // ---- almashish (perexod) animatsiyalari: View Transitions API, qo‘llanmasa oddiy animatsiyaga o‘tadi ----
+    // ---- almashish (perexod) animatsiyalari: View Transitions API, qo'llanmasa oddiy animatsiyaga o'tadi ----
     let lastPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     let lastWasKeyboard = false;
     window.addEventListener("pointerdown", (e) => { lastPointer = { x: e.clientX, y: e.clientY }; lastWasKeyboard = false; }, true);
@@ -2982,7 +2982,7 @@ Javobni FAQAT JSON formatida qaytar:
         return { ...lastPointer };
     }
 
-    // Yangi ko‘rinish bosilgan joydan doira bo‘lib yoyiladi, eskisi esa biroz kichrayib xiralashadi
+    // Yangi ko'rinish bosilgan joydan doira bo'lib yoyiladi, eskisi esa biroz kichrayib xiralashadi
     function transitionTo(update, origin) {
         if (!appStarted || !document.startViewTransition || prefersReducedMotion()) { update(); return; }
         const o = origin || pickOrigin();
@@ -2997,7 +2997,7 @@ Javobni FAQAT JSON formatida qaytar:
         }).catch(() => {});
     }
 
-    // Yengil almashish: yumshoq o‘zaro so‘nish (masalan, kutubxona filtrlari)
+    // Yengil almashish: yumshoq o'zaro so'nish (masalan, kutubxona filtrlari)
     function transitionLight(update) {
         if (!appStarted || !document.startViewTransition || prefersReducedMotion()) { update(); return; }
         const root = document.documentElement;
@@ -3108,7 +3108,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
     function setListTab(tab, btnEl) { transitionLight(() => setListTabCore(tab, btnEl)); }
 
-    // ---- bo‘limlar ----
+    // ---- bo'limlar ----
     function showView(name) {
         if (!VIEWS.includes(name)) return;
         const origin = pickOrigin();
@@ -3125,7 +3125,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (currentView === "main" && name !== "main") pauseCamera();
         currentView = name;
         VIEWS.forEach(v => { byId("view-" + v).hidden = (v !== name); });
-        byId("commandCurrent").textContent = ({main:"Qo‘l ishoralari",tts:"Matndan ovozga",stt:"Ovozdan matnga",library:"Ishoralar kutubxonasi"})[name];
+        byId("commandCurrent").textContent = ({main:"Qo'l ishoralari",tts:"Matndan ovozga",stt:"Ovozdan matnga",library:"Ishoralar kutubxonasi"})[name];
         document.querySelectorAll(".command-tab[data-view]").forEach(b => {
             const on = b.dataset.view === name;
             b.classList.toggle("active", on);
@@ -3326,7 +3326,7 @@ Javobni FAQAT JSON formatida qaytar:
         timer=setTimeout(finish,1650);
     }
 
-    // auditoriya tanlangach: asosiy bo‘limda kamera yoqiladi
+    // auditoriya tanlangach: asosiy bo'limda kamera yoqiladi
     function onAudienceChosen() {
         if (!appStarted) return;
         if (currentView === "main" && !currentStream) initCamera();
@@ -3378,17 +3378,17 @@ Javobni FAQAT JSON formatida qaytar:
     updateTtsCount();
 
     // =====================================================================
-    //  9) Qo‘shimcha animatsiya yordamchilari
+    //  9) Qo'shimcha animatsiya yordamchilari
     // =====================================================================
     let speakingOffTimer = 0;
     function setSpeaking(on, autoOffMs = 0) {
         document.body.classList.toggle("speaking", !!on);
-        byId("voicePlaybackLabel").textContent=on?"Ovoz chiqarilmoqda":"O‘qish boshlanmagan";
+        byId("voicePlaybackLabel").textContent=on?"Ovoz chiqarilmoqda":"O'qish boshlanmagan";
         clearTimeout(speakingOffTimer);
         if (on && autoOffMs) speakingOffTimer = setTimeout(() => setSpeaking(false), autoOffMs);
     }
 
-    // klassni olib, qayta qo‘yadi: animatsiya yana boshdan ishlaydi
+    // klassni olib, qayta qo'yadi: animatsiya yana boshdan ishlaydi
     function replayAnim(el, cls, ms = 900) {
         if (!el) return;
         el.classList.remove(cls);
@@ -3420,7 +3420,7 @@ Javobni FAQAT JSON formatida qaytar:
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
-    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
+    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o'chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo'q.";}});
     window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
 
@@ -3431,9 +3431,9 @@ Javobni FAQAT JSON formatida qaytar:
         const nonUz=uiLocale()!=="uz";
         document.querySelectorAll(".voice-pick button[data-voice]").forEach(b=>{b.disabled=nonUz;b.title=nonUz?uiT("Tanlangan til uchun brauzer ovozi ishlatiladi."):"";});
         quickToken++;updateIdleVoiceStatus();renderSignGuide();
-        if(!collectedWords.length)wordsBufferEl.textContent=uiT("Hali kameraga qo‘l ishorasi ko‘rsatilmadi...");
+        if(!collectedWords.length)wordsBufferEl.textContent=uiT("Hali kameraga qo'l ishorasi ko'rsatilmadi...");
         if(!byId("approvedSentence").value.trim()&&!finalSentenceEl.classList.contains("loading"))finalSentenceEl.textContent=uiT("Natija shu yerda chiqadi...");
-        if(!speechLog.length)setSpeechMessage("Suhbatdosh nutqi shu yerda ko‘rinadi...");
+        if(!speechLog.length)setSpeechMessage("Suhbatdosh nutqi shu yerda ko'rinadi...");
     });
     if(uiLocale()!=="uz")window.dispatchEvent(new CustomEvent("sado:locale",{detail:uiLocale()}));
     window.sadoWorkspaceReady = true;
