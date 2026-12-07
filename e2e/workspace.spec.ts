@@ -868,7 +868,7 @@ test("Uzbek interface uses straight apostrophes and keeps other locales function
  const trigger=page.locator("#intro [data-locale-trigger]");
  await expect(trigger.locator(".locale-label")).toHaveText("O'zbekcha");
  await trigger.click();
- await expect(page.locator("#welcome-locale-menu [data-locale-option=uz]")).toHaveText("UZ O'zbekcha");
+ await expect(page.locator("#welcome-locale-menu [data-locale-option=uz] .locale-option-name")).toHaveText("O'zbekcha");
  await page.locator("#welcome-locale-menu [data-locale-option=ru]").click();
  await expect(page.locator("#startBtn")).toHaveText("Начать");
  await pickLocale(page,"#intro","uz");
