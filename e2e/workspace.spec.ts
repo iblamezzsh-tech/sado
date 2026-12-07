@@ -843,7 +843,7 @@ test("resonance atlas keeps editorial scale, full card reachability and preserve
    else expect(b.y).toBeGreaterThanOrEqual(a.y+a.height-1);
    const title=modal.locator("#audienceTitle");
    const metrics=await title.evaluate(el=>({font:parseFloat(getComputedStyle(el).fontSize),width:el.clientWidth,scroll:el.scrollWidth}));
-   expect(metrics.font).toBeGreaterThanOrEqual(width>=1200?54:width>=901?39:35);
+   expect(metrics.font).toBeGreaterThanOrEqual(width>=1920?90:width>=1200?70:width>=901?48:width>=600?50:36);
    expect(metrics.scroll).toBeLessThanOrEqual(metrics.width+1);
    expect(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
    for(const card of await grid.locator(".audience-option").all()){
@@ -856,7 +856,7 @@ test("resonance atlas keeps editorial scale, full card reachability and preserve
    await modal.locator('[data-audience="meeting"]').scrollIntoViewIfNeeded();
    await expect(modal.locator('[data-audience="meeting"]')).toBeInViewport();
    await modal.evaluate(el=>el.scrollTop=0);
-   await page.screenshot({path:testInfo.outputPath("atlas-"+theme+"-"+width+".png")});
+   await page.screenshot({path:testInfo.outputPath("transition-atlas-"+theme+"-"+width+".png")});
   }
  }
 });
