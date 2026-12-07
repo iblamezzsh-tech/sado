@@ -386,7 +386,7 @@ html[data-theme="light"] :is(#intro .welcome-actions,.sado-preference-dock) .sad
 .sado-locale-menu:not([hidden]) [data-locale-option]:nth-of-type(2){animation-delay:30ms}
 .sado-locale-menu:not([hidden]) [data-locale-option]:nth-of-type(3){animation-delay:60ms}
 .sado-locale-menu .locale-menu-heading{display:flex;align-items:center;gap:9px;padding:9px 9px 13px;color:var(--dock-muted);font:650 11px/1.3 var(--sado-font,system-ui,sans-serif);letter-spacing:.045em;border-bottom:1px solid var(--dock-div);margin-bottom:4px}
-.locale-heading-dot{height:9px;width:16px;flex:none;background:linear-gradient(var(--dock-accent),var(--dock-accent)) 0 3px/2px 3px no-repeat,linear-gradient(var(--dock-accent),var(--dock-accent)) 5px 0/2px 9px no-repeat,linear-gradient(var(--dock-accent),var(--dock-accent)) 10px 2px/2px 5px no-repeat}
+.sado-locale-menu .locale-heading-icon{display:block;width:16px;height:16px;flex:0 0 16px;color:var(--dock-accent);pointer-events:none}
 .sado-locale-menu [data-locale-option]{position:relative;box-sizing:border-box;display:grid;grid-template-columns:35px minmax(0,1fr) 18px;gap:10px;align-items:center;width:100%;min-height:48px;margin:3px 0;padding:7px 9px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--dock-ink);font:650 13px/1.25 var(--sado-font,system-ui,sans-serif);text-align:left;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s}
 .sado-locale-menu [data-locale-option]:hover,.sado-locale-menu [data-locale-option]:focus-visible{background:var(--dock-hover)}
 .sado-locale-menu [aria-checked="true"]{background:linear-gradient(110deg,var(--lens-hover),transparent),var(--menu-selected);border-color:var(--dock-div)}
