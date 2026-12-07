@@ -1,0 +1,1 @@
+importScripts("/sado/sequence.js");self.onmessage=({data:m})=>{try{const classes=SadoSequence.sanitize(m.classes);self.postMessage(m.type==="train"?SadoSequence.train(m.label,m.clips):m.type==="auto"?SadoSequence.recognizeAutomatic(m.clip,classes):SadoSequence.recognize(m.clip,classes))}catch{self.postMessage(m.type==="train"?{error:"quality"}:{reason:"quality"})}};
