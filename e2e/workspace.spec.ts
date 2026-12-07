@@ -822,3 +822,37 @@ test("theme accent is a centered 180-degree SVG arc in both themes and viewports
   }
  }
 });
+
+test("resonance atlas keeps editorial scale, full card reachability and preserved text in both themes",async({page},testInfo)=>{
+ await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.emulateMedia({reducedMotion:"reduce"});
+ for(const theme of ["dark","light"]){
+  // Explicitly set the preference before each fresh visit, without replacing application state.
+  await page.goto("/");
+  if(await page.locator("html").getAttribute("data-theme")!==theme)await page.locator("#intro [data-sado-theme-toggle]").click();
+  await page.locator("#startBtn").click();
+  const modal=page.locator("#audienceModal");
+  await expect(modal).toBeVisible();
+  const intro=modal.locator(".context-intro"),grid=modal.locator(".audience-grid");
+  await expect(intro.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
+  for(const [width,height] of [[1920,1080],[1366,768],[1024,600],[768,1024],[390,844],[320,568]]){
+   await page.setViewportSize({width,height});
+   const a=await intro.boundingBox(),b=await grid.boundingBox();
+   if(!a||!b)throw Error("Missing context layout geometry");
+   if(width>=901){expect(b.x).toBeGreaterThan(a.x+a.width-1);expect(b.width/a.width).toBeGreaterThan(1.5);expect(b.width/a.width).toBeLessThan(2.1)}
+   else expect(b.y).toBeGreaterThanOrEqual(a.y+a.height-1);
+   expect(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+   for(const card of await grid.locator(".audience-option").all()){
+    const c=await card.boundingBox(),copy=await card.locator(".aud-info").boundingBox(),art=await card.locator(".context-art").boundingBox();
+    if(!c||!copy||!art)throw Error("Missing card geometry");
+    expect(copy.x>=c.x-1&&copy.x+copy.width<=c.x+c.width+1).toBeTruthy();
+    expect(copy.y+copy.height<=c.y+c.height+1).toBeTruthy();
+    expect(copy.x+copy.width<=art.x+1||art.y+art.height<=copy.y+1).toBeTruthy();
+   }
+   await modal.locator('[data-audience="meeting"]').scrollIntoViewIfNeeded();
+   await expect(modal.locator('[data-audience="meeting"]')).toBeInViewport();
+   await modal.evaluate(el=>el.scrollTop=0);
+   await page.screenshot({path:testInfo.outputPath("atlas-"+theme+"-"+width+".png")});
+  }
+ }
+});
