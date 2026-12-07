@@ -839,8 +839,12 @@ test("resonance atlas keeps editorial scale, full card reachability and preserve
    await page.setViewportSize({width,height});
    const a=await intro.boundingBox(),b=await grid.boundingBox();
    if(!a||!b)throw Error("Missing context layout geometry");
-   if(width>=901){expect(b.x).toBeGreaterThan(a.x+a.width-1);expect(b.width/a.width).toBeGreaterThan(1.5);expect(b.width/a.width).toBeLessThan(2.1)}
+   if(width>=901){expect(b.x).toBeGreaterThan(a.x+a.width-1);expect(b.width/a.width).toBeGreaterThan(1.25);expect(b.width/a.width).toBeLessThan(1.5)}
    else expect(b.y).toBeGreaterThanOrEqual(a.y+a.height-1);
+   const title=modal.locator("#audienceTitle");
+   const metrics=await title.evaluate(el=>({font:parseFloat(getComputedStyle(el).fontSize),width:el.clientWidth,scroll:el.scrollWidth}));
+   expect(metrics.font).toBeGreaterThanOrEqual(width>=1200?54:width>=901?39:35);
+   expect(metrics.scroll).toBeLessThanOrEqual(metrics.width+1);
    expect(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
    for(const card of await grid.locator(".audience-option").all()){
     const c=await card.boundingBox(),copy=await card.locator(".aud-info").boundingBox(),art=await card.locator(".context-art").boundingBox();
