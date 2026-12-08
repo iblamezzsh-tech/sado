@@ -213,15 +213,16 @@
     const finalSentenceEl = document.getElementById('finalSentence');
     const aiExplanationEl = document.getElementById('aiExplanation');
 
-    function setBadge(sticker, text) {
-        if(badgeTextEl.textContent===text)return;
+    let rawCameraBadge="";
+    function setBadge(sticker,text){
+        if(rawCameraBadge===text)return;rawCameraBadge=text;
         badgeStickerEl.innerText = "";
         badgeTextEl.innerText = text;
         bumpBadge(text);
     }
 
     let pendingGesture = "", draftWords = [], approvedDraft = false;
-    function setCandidate(word) { pendingGesture = word || ""; const btn = byId("acceptGesture"); if (btn) btn.disabled = !pendingGesture; }
+    function setCandidate(word) { pendingGesture = word || ""; const btn = byId("acceptGesture"); if (btn&&btn.disabled!==!pendingGesture) btn.disabled = !pendingGesture; }
     function acceptCandidate() {
         if (!pendingGesture) return;
         const word=pendingGesture, from=byId("acceptGesture").getBoundingClientRect();
@@ -248,7 +249,8 @@
 
     // ====== Aniqroq qo'l ishorasi tanish ======
     const {D2,D3,jointAngle}=SadoVision;
-    const analyzeHand=lm=>SadoVision.analyzeHand(lm,CAL);
+    const cameraAspect=()=>videoElement.videoHeight?videoElement.videoWidth/videoElement.videoHeight:1;
+    const analyzeHand=lm=>SadoVision.analyzeHand(lm,CAL,cameraAspect());
 
     function classifyHandGesture(landmarks, allHandsCount = 1, allHands = []) {
         if (allHandsCount >= 2 && allHands.length >= 2) return "Erkin qo'l ishorasi";
@@ -311,11 +313,12 @@
 
     const GESTURE_HOLD_MS=900;
     const recognitionGate=new SadoRecognitionGate.RecognitionGate();
+    const motionWindow=new SadoTemporal.MotionWindow();
     let lastCandidateLabel="";
     let lastProgressBucket=-1;
     function resetGestureState(){
         recognitionGate.reset();lastCandidateLabel="";lastProgressBucket=-1;setCandidate("");
-        motionHistory=[];dynLast={label:"",t:0};
+        motionWindow.reset();dynLast={label:"",t:0};
     }
     function resetCameraRecognition(){
         visionRequest++;visionAbort.abort();visionAbort=new AbortController();isVisionBusy=false;
@@ -326,6 +329,7 @@
         if(isVisionBusy||document.hidden||currentView!=="main"||!byId("audienceModal").classList.contains("hidden"))return;
         if(guided){guidedTick(hands,info.now);return;}
         if(!hands.length){resetGestureState();setBadge("","Kameraga qo'l ishorangizni ko'rsating");return;}
+        if(!hands.every(SadoTracking.usableHand)){resetGestureState();setBadge("","Qo'lni to'liq kadrda va kameraga yaqinroq tuting");return;}
         const detected=resolveInstantGesture(hands,info.now);
         const gate=recognitionGate.update(detected,info.now,holdMsFor(detected,info.now));
         if(gate.duplicate)return;
@@ -571,6 +575,7 @@
 
     async function detectFreeSignWithAI() {
         if (isVisionBusy || !byId('cloudConsent').checked) return;
+        if(currentAudienceKey==="hospital"){setBadge("","Tibbiyot muhitida bulut orqali ishora taxmini o'chirilgan.");return;}
         const apiKey = document.getElementById('apiKey').value.trim();
         if (!apiKey) {
             setBadge("🔑", "Bulut AI sozlanmagan");
@@ -598,9 +603,7 @@
             const base64Image = tempCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];tempCanvas.width=tempCanvas.height=1;
             if(!base64Image||captureSignal.aborted)return;
 
-            const prompt = `Rasmda odam qo'l ishorasi (imo-ishora) ko'rsatmoqda. Foydalanuvchi "${prof.name}" muhitida (${prof.phrase}).
-Avval qo'l va barmoqlarning shakli hamda holatini ko'r, keyin shu muhitda bu ishora nimani anglatishini aniqla.
-Agar rasmda qo'l aniq ko'rinmasa, "soz" maydonini bo'sh qoldir.
+            const prompt = `Bu bitta kamera kadri. Faqat aniq ko'rinadigan qo'l shaklini bahola. O'zbek imo-ishora tilini bilishing tasdiqlanmagan; suhbat muhitiga qarab ma'no o'ylab topma. Harakat ketma-ketligini bitta rasmdan aniqlab bo'lmaydi. Agar ma'no noaniq bo'lsa, "soz" maydonini bo'sh qoldir.
 Javobni FAQAT JSON formatida qaytar:
 {"soz": "1-4 so'zli o'zbekcha ma'no", "izoh": "qo'l ishorasi shakli va ma'nosi, o'zbekcha 1-2 gap"}`;
 
@@ -1620,11 +1623,10 @@ Javobni FAQAT JSON formatida qaytar:
     const CAL_DEFAULT = { extStraight: 150, extRatio: 1.5, curlStraight: 120, curlRatio: 1.3, thumbAway: 0.62 };
     let CAL = { ...CAL_DEFAULT };
     let calibrated = false;
-    let motionHistory = [];
     let dynLast = { label: "", t: 0 };
     let CUSTOM_SIGNS = [];
     let guided = null;
-    const MOTION_WINDOW_MS = 1500;
+
 
     const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
@@ -1633,79 +1635,11 @@ Javobni FAQAT JSON formatida qaytar:
         return a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))];
     };
 
-    const fingerMetrics=SadoVision.fingerMetrics;
+    const fingerMetrics=(lm,...indices)=>SadoVision.fingerMetrics(lm,...indices,cameraAspect());
     const fingerState=(lm,mcp,pip,dip,tip)=>SadoVision.fingerState(lm,mcp,pip,dip,tip,CAL);
 
     // ---- Harakat trayektoriyasi ----
-    function pushMotion(h, now) {
-        const last = motionHistory[motionHistory.length - 1];
-        if (last && (now <= last.t || now - last.t > 420)) motionHistory = [];
-        motionHistory.push({ x: h.cx, y: h.cy, t: now });
-        while(motionHistory.length>1&&(now-motionHistory[0].t>MOTION_WINDOW_MS||motionHistory.length>64))motionHistory.shift();
-    }
-
-    // Yo'nalish almashinuvlari soni (zigzag), eps — kichik titrashni e'tiborsiz qoldirish
-    function countReversals(a, eps) {
-        let dir = 0, ext = a[0], cnt = 0;
-        for (let i = 1; i < a.length; i++) {
-            const v = a[i];
-            if (dir === 0) {
-                if (v - ext > eps) { dir = 1; ext = v; }
-                else if (ext - v > eps) { dir = -1; ext = v; }
-            } else if (dir === 1) {
-                if (v > ext) ext = v;
-                else if (ext - v > eps) { cnt++; dir = -1; ext = v; }
-            } else {
-                if (v < ext) ext = v;
-                else if (v - ext > eps) { cnt++; dir = 1; ext = v; }
-            }
-        }
-        return cnt;
-    }
-
-    // Kaft markazi trayektoriyasidan harakat turini aniqlaydi: wave (yonma-yon), nod (yuqori-past), circle (doira)
-    function analyzeMotion(hist, scale) {
-        const out = { kind: null, rx: 0, ry: 0, rxRev: 0, ryRev: 0, angle: 0 };
-        const pts = hist;
-        if (pts.length < 6 || !(scale > 0)) return out;
-        const dur = (pts[pts.length - 1].t - pts[0].t) / 1000;
-        if (dur > 1.7 || dur < .35) return out;           // juda sekin harakat — ishora emas
-
-        const xs = pts.map(p => p.x / scale), ys = pts.map(p => p.y / scale);
-        const range = (a) => Math.max(...a) - Math.min(...a);
-        out.rx = range(xs); out.ry = range(ys);
-        out.rxRev = countReversals(xs, 0.22);
-        out.ryRev = countReversals(ys, 0.22);
-
-        // doira: burchak ketma-ket bir yo'nalishda to'planishi kerak
-        const cx = mean(xs), cy = mean(ys);
-        const radii = xs.map((x, i) => Math.hypot(x - cx, ys[i] - cy));
-        const meanR = mean(radii);
-        const stdR = Math.sqrt(mean(radii.map(r => (r - meanR) ** 2)));
-        let total = 0, maxStep = 0, pos = 0, neg = 0;
-        for (let i = 1; i < xs.length; i++) {
-            const ax = xs[i - 1] - cx, ay = ys[i - 1] - cy, bx = xs[i] - cx, by = ys[i] - cy;
-            const d = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
-            total += d; maxStep = Math.max(maxStep, Math.abs(d));
-            if (d > 0) pos++; else if (d < 0) neg++;
-        }
-        out.angle = total;
-        const dominant = Math.max(pos, neg) / (xs.length - 1);
-        const aspect = Math.min(out.rx, out.ry) / Math.max(out.rx, out.ry, 1e-6);
-
-        if (Math.abs(total) >= 1.2 * Math.PI && maxStep < 1.4 && dominant >= 0.75 &&
-            meanR >= 0.2 && stdR / meanR < 0.45 && aspect >= 0.45) out.kind = "circle";
-        else if (out.rxRev >= 3 && out.rx >= 0.8 && out.ry < 0.75 * out.rx) out.kind = "wave";
-        else if (out.ryRev >= 2 && out.ry >= 0.5 && out.rx < 0.8 * out.ry) out.kind = "nod";
-        return out;
-    }
-
-    function motionEnergy(hist, scale) {
-        const end=hist.at(-1)?.t||0;const pts=hist.filter(p=>end-p.t<=500);
-        let len = 0;
-        for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) / scale;
-        return len;
-    }
+    function pushMotion(h,now){motionWindow.push({x:h.cx*cameraAspect(),y:h.cy},now);}
 
     function handPose(h) {
         const st = h.st;
@@ -1718,7 +1652,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     // Harakat + qo'l holati => ishora nomi
     function detectDynamic(h, now) {
-        const m = analyzeMotion(motionHistory, h.scale);
+        const m = SadoTemporal.analyzeMotion(motionWindow.points,h.scale);
         const p = handPose(h);
         let label = "";
         if (m.kind === "wave") label = p.open ? "Xayr" : p.indexOnly ? "Qayerda?" : p.fist ? "Yo'q" : "";
@@ -1732,19 +1666,20 @@ Javobni FAQAT JSON formatida qaytar:
     // Statik, dinamik va shaxsiy ishoralarni birlashtiradi
     function resolveInstantGesture(hands, now = performance.now()) {
         if (hands.length >= 2) {
-            motionHistory = [];
+            motionWindow.reset();dynLast={label:"",t:0};
             return classifyHandGesture(hands[0], hands.length, hands);
         }
         const lm = hands[0];
         const h = analyzeHand(lm);
         pushMotion(h, now);
-        const custom = matchCustomSign(lm);
-        if (custom) return custom;
+        const custom=matchCustomSign(lm);
+        if(custom.ambiguous)return "";
+        if(custom.word)return custom.word;
         const dyn = detectDynamic(h, now);
         if (dyn) return dyn;
         const p = handPose(h);
         // qo'l hali harakatda: dinamik ishora kutiladi, statik ishora darhol qo'shilmasin
-        if ((p.open || p.fist || p.indexOnly) && motionEnergy(motionHistory, h.scale) > 1.6) return "";
+        if ((p.open || p.fist || p.indexOnly) && SadoTemporal.motionEnergy(motionWindow.points,h.scale) > 1.6) return "";
         return classifyHandGesture(lm, 1, hands);
     }
 
@@ -1758,7 +1693,7 @@ Javobni FAQAT JSON formatida qaytar:
         resetGestureState();
         const total = phases.reduce((s, p) => s + p.prepMs + p.collectMs, 0);
         guided = {
-            kind, phases, idx: 0, phaseStart: performance.now(), samples: [], results: [], onFinish,
+            kind, phases, idx: 0, phaseStart: performance.now(), samples: [], sampleTimes:[], results: [], onFinish,
             watchdog: setTimeout(() => cancelGuided("Kamera kadr bermadi. Qayta urinib ko'ring."), total + 5000)
         };
         byId("calBtn")?.classList.add("busy");
@@ -1784,12 +1719,13 @@ Javobni FAQAT JSON formatida qaytar:
         }
         const col = el - ph.prepMs;
         if (col < ph.collectMs) {
-            if (hands.length === 1) { const s = ph.sample(hands[0]); if (s) g.samples.push(s); }
+            if(hands.length===1&&SadoTracking.usableHand(hands[0])&&g.samples.length<100){const s=ph.sample(hands[0]);if(s){g.samples.push(s);g.sampleTimes.push(now);}}
             setBadge("", `${ph.label} — ushlab turing (${Math.max(1, Math.ceil((ph.collectMs - col) / 1000))})`);
             return;
         }
-        g.results.push(g.samples);
-        g.samples = [];
+        const span=(g.sampleTimes.at(-1)||0)-(g.sampleTimes[0]||0);
+        g.results.push(span>=ph.collectMs*.55?g.samples:[]);
+        g.samples=[];g.sampleTimes=[];
         g.idx++;
         g.phaseStart = now;
         if (g.idx >= g.phases.length) {
@@ -1811,7 +1747,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function computeCalibration(res) {
         const [open, fist, up] = res;
-        if (!open || !fist || !up || open.length < 15 || fist.length < 15 || up.length < 15) {
+        if (!open || !fist || !up || open.length < 6 || fist.length < 6 || up.length < 6) {
             return { ok: false, error: "Qo'l aniq ko'rinmadi. Yaxshi yorug'likda, qo'lni to'liq kadrda ushlab qayta urinib ko'ring." };
         }
         const flat = (arr, key) => arr.flatMap(s => s.f.map(m => m[key]));
@@ -1846,7 +1782,7 @@ Javobni FAQAT JSON formatida qaytar:
             if (!r.ok) { setBadge("", r.error); return; }
             CAL = { ...CAL_DEFAULT, ...r.cal };
             calibrated = true;
-            try { localStorage.setItem("sado_cal", JSON.stringify(CAL)); } catch (_) {}
+            try { localStorage.setItem("sado_cal", JSON.stringify({...CAL,geometryVersion:2})); } catch (_) {}
             resetGestureState();
             updateCalLabel();
             setBadge("", "Qo'lingiz sozlandi. Ishoralar endi sizga moslab taniladi");
@@ -1872,7 +1808,7 @@ Javobni FAQAT JSON formatida qaytar:
     function loadCal() {
         try {
             const c = JSON.parse(localStorage.getItem("sado_cal") || "null");
-            const validated=SadoCore.validateCalibration(c,CAL_DEFAULT);
+            const validated=c?.geometryVersion===2?SadoCore.validateCalibration(c,CAL_DEFAULT):null;
             if (validated) {
                 CAL = validated;
                 calibrated = true;
@@ -1884,23 +1820,15 @@ Javobni FAQAT JSON formatida qaytar:
     const {handDescriptor,descDist}=SadoVision;
 
     function buildCustomSign(word, vecs) {
-        if (!vecs || vecs.length < 10) return null;
+        if (!vecs || vecs.length < 6) return null;
         const avg = new Array(vecs[0].length).fill(0);
         vecs.forEach(v => v.forEach((x, i) => { avg[i] += x / vecs.length; }));
         const spread = mean(vecs.map(v => descDist(v, avg)));
+        if(!Number.isFinite(spread)||spread>.18)return null;
         return { word, vec: avg.map(x => +x.toFixed(4)), thr: +clampNum(spread * 2.5 + 0.12, 0.25, 0.5).toFixed(3) };
     }
 
-    function matchCustomSign(lm) {
-        if (!CUSTOM_SIGNS.length) return "";
-        const v = handDescriptor(lm);
-        let best = "", bestRatio = Infinity;
-        for (const s of CUSTOM_SIGNS) {
-            const ratio = descDist(v, s.vec) / s.thr;
-            if (ratio < 1 && ratio < bestRatio) { best = s.word; bestRatio = ratio; }
-        }
-        return best;
-    }
+    function matchCustomSign(lm){return SadoTemporal.customMatch(handDescriptor(lm),CUSTOM_SIGNS,descDist);}
 
     const cleanCustomWord = (raw) => String(raw || "").replace(/[<>&"`]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
 
@@ -2384,7 +2312,9 @@ Javobni FAQAT JSON formatida qaytar:
     // ---- kamera: faqat "Qo'l ishoralari" bo'limida ishlaydi ----
     function pauseCamera(){camera.stop();}
     function resumeCamera(){
-        if(appStarted&&currentView==="main"&&!document.hidden&&byId("audienceModal").classList.contains("hidden"))return initCamera();
+        if(!appStarted||currentView!=="main"||document.hidden||!byId("audienceModal").classList.contains("hidden"))return;
+        if(camera.state==="active"&&camera.tracking==="failed"&&cameraStage.dataset.videoState!=="stalled"){camera.restartTracking();return;}
+        return initCamera();
     }
 
     // ---- almashish (perexod) animatsiyalari: View Transitions API, qo'llanmasa oddiy animatsiyaga o'tadi ----

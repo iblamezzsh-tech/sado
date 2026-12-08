@@ -114,19 +114,22 @@ class CameraEngine{
    s.model=model;s.ready=false;s.failures=0;
    try{model.onResults(results=>{
     const f=s.flight;
-    if(!this._active(s)||s.model!==model||s.modelVersion!==version||!f||f.delivered||f.invalid||s.stalled||this.tracking==="failed")return;
+    if(!this._active(s)||s.model!==model||s.modelVersion!==version||!f||f.delivered||this.tracking==="failed")return;
     f.delivered=true;
+    if(f.invalid||s.stalled){s.stale++;return;}
     const now=this.clock.now(),age=now-f.capturedAt;
-    if(age>(s.readyBeforeFlight?900:3000)){s.stale++;s.hands=[];s.tracker.reset();this._clear();this.onReset();if(++s.failures>=3){this._tracking("failed","MODEL_STALE");++s.modelVersion;this._retire(s)}return;}
+    // Warm-up can be slow; do not publish the old warm-up frame as current evidence.
+    if(!s.readyBeforeFlight&&age>900){s.ready=true;s.stale++;return;}
+    if(age>900){s.stale++;s.hands=[];s.tracker.reset();this._clear();this.onReset();if(++s.failures>=3){this._tracking("failed","MODEL_STALE");++s.modelVersion;this._retire(s)}return;}
     s.ready=true;s.failures=0;
     const tracked=s.tracker.update(results,f.capturedAt);
-    s.hands=tracked.hands;s.landmarkAt=now;s.results++;s.latencies.push(age);
+    s.hands=tracked.hands;s.landmarkAt=f.capturedAt;s.results++;s.latencies.push(age);
     if(this.tracking!=="ready")this._tracking("ready");
     this._paint(s,now,true);try{this.onResults(tracked.rawHands,{changed:tracked.changed,ids:tracked.ids,now:f.capturedAt,age})}catch(e){console.warn('Sado recognition callback failed',e)}
    });}catch(e){s.model=null;try{await model.close?.()}catch{}throw e}
   })();
   s.loading=task;
-  try{await wait(task,26000,this.clock)}catch{if(this._active(s)&&s.modelVersion===version){this._tracking("failed","MODEL_LOAD_OR_RETIREMENT");this._clear();++s.modelVersion;this._retire(s);}}
+  try{await wait(task,26000,this.clock)}catch{if(this._active(s)&&s.modelVersion===version){this._tracking("failed","MODEL_LOAD_OR_RETIREMENT");this._clear();this.onReset();++s.modelVersion;this._retire(s);}}
   finally{if(s.loading===task)s.loading=null;}
  }
  _infer(s,now){

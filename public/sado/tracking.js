@@ -5,6 +5,7 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const center=h=>({x:(h[0].x+h[5].x+h[9].x+h[13].x+h[17].x)/5,y:(h[0].y+h[5].y+h[9].y+h[13].y+h[17].y)/5});
 const valid=h=>Array.isArray(h)&&h.length===21&&h.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=-.5&&p.x<=1.5&&p.y>=-.5&&p.y<=1.5&&(p.z===undefined||Number.isFinite(p.z)&&Math.abs(p.z)<=4))&&dist(h[0],h[9])>.018;
+const usableHand=h=>valid(h)&&dist(h[0],h[9])>=.035&&h.every(p=>p.x>=-.025&&p.x<=1.025&&p.y>=-.025&&p.y<=1.025);
 const copy=h=>h.map(p=>({x:p.x,y:p.y,z:p.z||0}));
 function observations(results){
  const list=Array.isArray(results?.multiHandLandmarks)?results.multiHandLandmarks:[];
@@ -54,5 +55,5 @@ class HandTracker{
   return {hands:tracks.map(t=>t.points),rawHands:tracks.map(t=>t.raw),ids,changed};
  }
 }
-globalThis.SadoTracking=Object.freeze({HandTracker,observations});
+globalThis.SadoTracking=Object.freeze({HandTracker,observations,usableHand});
 })();

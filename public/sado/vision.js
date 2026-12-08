@@ -13,7 +13,9 @@ const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
         return Math.acos(Math.max(-1, Math.min(1, dot / m))) * 180 / Math.PI;
     }
 
-    function analyzeHand(lm,CAL) {
+    function analyzeHand(lm,CAL,aspect=1) {
+        const source=lm;
+        lm=metricPoints(lm,aspect);
         const scale = Math.max(D3(lm[0], lm[9]), 0.001);
         const st = {
             index: fingerState(lm, 5, 6, 7, 8,CAL),
@@ -26,7 +28,7 @@ const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
         const thumbExt = thumbAway > CAL.thumbAway && thumbAngle > 140;
         const tv = { x: lm[4].x - lm[2].x, y: lm[4].y - lm[2].y };
         const tlen = Math.hypot(tv.x, tv.y) || 1;
-        const cx = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
+        const cx = (source[0].x+source[5].x+source[9].x+source[13].x+source[17].x)/5;
         const cy = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5;
         const four = [st.index, st.middle, st.ring, st.pinky];
         return {
@@ -43,7 +45,9 @@ const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     }
 
     
-function fingerMetrics(lm, mcp, pip, dip, tip) {
+function metricPoints(lm,aspect){const a=Number.isFinite(aspect)&&aspect>.25&&aspect<4?aspect:1;return a===1?lm:lm.map(p=>({x:p.x*a,y:p.y,z:(p.z||0)*a}));}
+    function fingerMetrics(lm, mcp, pip, dip, tip,aspect=1) {
+        lm=metricPoints(lm,aspect);
         const ratio = D3(lm[tip], lm[0]) / (D3(lm[mcp], lm[0]) || 1);
         const straight = (jointAngle(lm[mcp], lm[pip], lm[dip]) + jointAngle(lm[pip], lm[dip], lm[tip])) / 2;
         return { straight, ratio };

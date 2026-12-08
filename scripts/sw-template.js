@@ -1,7 +1,7 @@
 /* Same-origin public application assets only. Never cache conversations, media input, cloud APIs, or arbitrary user URLs. */
 const VERSION="__SADO_BUILD__",CACHE="sado-shell-"+VERSION;
 const ROOT=new URL("/",self.location.origin).href;
-const SCRIPTS=["theme","locales","i18n","preferences","core","vision","tracking","camera","recognition-gate","audio","language","workspace","motion"].map(n=>"/sado/"+n+".js");
+const SCRIPTS=["theme","locales","i18n","preferences","core","vision","temporal","tracking","camera","recognition-gate","audio","language","workspace","motion"].map(n=>"/sado/"+n+".js");
 const PUBLIC=new Set([...SCRIPTS,"/sado-icon.svg","/manifest.webmanifest"]);
 const SAFE_STATIC=/^\/_next\/static\/[A-Za-z0-9_./%~+-]+$/;
 const SAFE_MODEL=/^\/sado\/vendor\/hands\/[A-Za-z0-9_.-]+\.(?:js|wasm|data|binarypb|tflite)$/;
