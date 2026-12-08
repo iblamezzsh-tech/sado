@@ -58,3 +58,18 @@ test("experimental motion segmentation emits once at a pause and does not repeat
  let found=0;for(let i=0;i<10;i++)if(stream.push(f(1500+i*100,true,.54)))found++;
  assert.equal(found,1);
 });
+
+test("identity tracker survives short occlusion and order reversal without inventing hidden hands",()=>{
+ const t=runtime().createIdentityTracker();const hand=x=>Array.from({length:21},(_,i)=>({x:x+i*.001,y:.4+i*.002,z:0}));
+ const first=t.update({multiHandLandmarks:[hand(.2),hand(.8)],handedness:["Left","Right"]},100);
+ const next=t.update({multiHandLandmarks:[hand(.79)],handedness:["Right"]},160);
+ assert.equal(next.handTrackIds[0],first.handTrackIds[1]);assert.equal(next.multiHandLandmarks.length,1);
+ const back=t.update({multiHandLandmarks:[hand(.78),hand(.21)],handedness:["Right",""]},230);
+ assert.equal(back.handTrackIds[0],first.handTrackIds[1]);assert.equal(back.handTrackIds[1],first.handTrackIds[0]);assert.equal(back.handedness[1],"Left");assert.equal(back.identityAmbiguous,false);
+ t.update({multiHandLandmarks:[],handedness:[]},600);
+ const unknown=t.update({multiHandLandmarks:[hand(.21)],handedness:[""]},650);assert.equal(unknown.identityAmbiguous,true);
+});
+test("identity tracker rejects duplicate handedness rather than making up a second label",()=>{
+ const t=runtime().createIdentityTracker();const hand=x=>Array.from({length:21},()=>({x,y:.4,z:0}));
+ assert.equal(t.update({multiHandLandmarks:[hand(.2),hand(.8)],handedness:["Left","Left"]},100).identityAmbiguous,true);
+});
