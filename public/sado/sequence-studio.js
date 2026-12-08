@@ -42,13 +42,13 @@ function feed(result,aspect){
   if(!autoActive())return false;
   if(analysis||suggestion)return true;
   if(result.updated!=="hands"||!window.sadoSequenceCameraReady?.())return true;
-  const clip=stream.push(engine.frame(result,performance.now(),aspect));
+  const clip=stream.push(engine.frame(result,result.captureTime??performance.now(),aspect));
   if(clip)evaluate("auto",{clip,classes:library});
   return true;
  }
  const now=performance.now();if(now<capture.startAt)return true;
  if(result.updated==="hands"&&capture.frames.length<engine.MAX_SAMPLES){
-  const frame=engine.frame(result,now,aspect);capture.frames.push(frame);
+  const frame=engine.frame(result,result.captureTime??now,aspect);capture.frames.push(frame);
   if(capture.frames.length%3===1)announce((capture.kind==="train"?"Namuna "+(draft.length+1)+"/3":"Ishora tahlili")+" · "+capture.frames.length+" kadr · Tugagach «Yakunlash»ni bosing.");
  }
  return true;
@@ -75,7 +75,7 @@ function finish(){
  if(item.kind==="train"){draft.push(item.frames);announce(draft.length===3?"3 ta namuna tayyor. «O‘rgatish»ni bosing.":"Namuna qabul qilindi. Keyingi takrorni yozing.");render()}
  else evaluate("recognize",{clip:item.frames,classes:library});
 }
-window.SadoSequenceStudio={feed,active:()=>!!capture||!!analysis||!!suggestion,stop:()=>halt("",true),resetAutomatic(){if(!capture){halt("",false)}},autoActive,accepted(){suggestion="";resetStream();render()},init(){
+window.SadoSequenceStudio={feed,active:()=>!!capture||!!analysis||!!suggestion,stop:()=>halt("",true),interrupt:()=>halt("Kuzatuv uzildi. Tugallangan namunalar saqlandi.",false),resetAutomatic(){if(!capture){halt("",false)}},autoActive,accepted(){suggestion="";resetStream();render()},init(){
  if(!$("sequenceRecord"))return;
  try{library=engine.sanitize(JSON.parse(localStorage.getItem(key)||"[]"));$("sequencePersist").checked=library.length>0}catch{library=[]}
  resetStream();$("sequenceAuto").addEventListener("change",()=>{window.sadoSequenceCandidate?.("");halt(automatic()?"Avtomatik yozish yoqildi. Qo‘llarni tushirib, ishorani ko‘rsating.":"Avtomatik yozish o‘chirildi.");window.sadoResetGesture?.()});
