@@ -11,13 +11,13 @@ self.onmessage=async({data:m})=>{
   if(initialized)return;initialized=true;
   try{
    const mp=await import(cdn+"/vision_bundle.mjs"),files=await mp.FilesetResolver.forVisionTasks(cdn+"/wasm");
-   const kinds=m.lite?["hands"]:["hands","face","pose"];
+   const kinds=["hands","face","pose"].includes(m.kind)?[m.kind]:m.lite?["hands"]:["hands","face","pose"];
    for(const kind of kinds){
      const common={canvas:new OffscreenCanvas(2,2),baseOptions:{modelAssetPath:base+paths[kind],delegate:m.delegate},runningMode:"VIDEO"};
      tasks[kind]=kind==="hands"?await mp.HandLandmarker.createFromOptions(files,{...common,numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5}):kind==="face"?await mp.FaceLandmarker.createFromOptions(files,{...common,numFaces:1,minFaceDetectionConfidence:.45,minFacePresenceConfidence:.45,minTrackingConfidence:.5,outputFaceBlendshapes:false,outputFacialTransformationMatrixes:false}):await mp.PoseLandmarker.createFromOptions(files,{...common,numPoses:1,minPoseDetectionConfidence:.45,minPosePresenceConfidence:.45,minTrackingConfidence:.5,outputSegmentationMasks:false});
    }
    schedule=kinds;
-   self.postMessage({type:"ready",name:(m.lite?"Hands":"Sado Multi")+" · "+m.delegate+" · Worker",models:Object.keys(tasks)});
+   self.postMessage({type:"ready",name:(m.kind|| (m.lite?"Hands":"Sado Multi"))+" · "+m.delegate+" · Worker",models:Object.keys(tasks)});
   }catch(e){for(const task of Object.values(tasks)){try{task.close()}catch{}}self.postMessage({type:"error",message:String(e?.message||e)})}
   return;
  }
@@ -26,13 +26,13 @@ self.onmessage=async({data:m})=>{
  if(!schedule.length||busy){image?.close();self.postMessage({type:"error",id:m.id,message:"Worker not ready"});return}
  busy=true;
  try{
-  const start=performance.now();
+  const start=performance.now(),modelMs={};
   if(!Number.isFinite(m.time))throw new Error("Invalid capture timestamp");
   last=Math.max(m.time,last+.01);
   // Every model receives the identical immutable image and capture timestamp.
   // Missing detections remain empty, never copied from an older source frame.
   for(const kind of schedule){
-    const task=tasks[kind],r=task.detectForVideo(image,last);
+    const begin=performance.now(),task=tasks[kind],r=task.detectForVideo(image,last);modelMs[kind]=performance.now()-begin;
     if(kind==="hands"){
       const sides=r.handedness||r.handednesses||[];
       const pairs=(r.landmarks||[]).map((a,i)=>({points:normalize(a,21),side:sides[i]?.[0]?.categoryName||"",score:sides[i]?.[0]?.score??0})).filter(a=>a.points.length);
@@ -40,7 +40,7 @@ self.onmessage=async({data:m})=>{
     }else cache[kind]=normalize(kind==="face"?r.faceLandmarks?.[0]:r.landmarks?.[0],kind==="face"?478:33);
   }
   const elapsed=performance.now()-start;
-  self.postMessage({type:"result",id:m.id,result:{multiHandLandmarks:cache.hands,faceLandmarks:cache.face,poseLandmarks:cache.pose,handedness,handAge:0,faceAge:tasks.face?0:Infinity,poseAge:tasks.pose?0:Infinity,updated:"hands",synchronized:true,captureTime:m.time},elapsed});
+  self.postMessage({type:"result",id:m.id,result:{multiHandLandmarks:cache.hands,faceLandmarks:cache.face,poseLandmarks:cache.pose,handedness,handAge:0,faceAge:tasks.face?0:Infinity,poseAge:tasks.pose?0:Infinity,updated:"hands",synchronized:true,captureTime:m.time,modelMs},elapsed});
  }catch(e){self.postMessage({type:"error",id:m.id,message:String(e?.message||e)})}
  finally{image?.close();busy=false}
 };
