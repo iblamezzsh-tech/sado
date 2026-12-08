@@ -884,3 +884,25 @@ test("Uzbek interface uses straight apostrophes and keeps other locales function
  await pickLocale(page,"#commandBar","uz");
  await expect(page.locator("#view-main .studio-heading h2")).toHaveText("Qo'l harakatini ko'rsating. Natijani tekshirib, gapga aylantiring.");
 });
+
+test("keyed microphone state and stale browser speech are isolated from conversation text",async({page})=>{
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.addInitScript(()=>{
+  if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}});
+  type Mock={onstart?:()=>void;onend?:()=>void;onresult?:(e:unknown)=>void;start:()=>void;stop:()=>void;abort:()=>void};
+  const w=window as unknown as {SpeechRecognition:unknown;mockRecognition?:Mock};
+  class Recognition implements Mock{onstart?:()=>void;onend?:()=>void;onresult?:(e:unknown)=>void;start(){w.mockRecognition=this;this.onstart?.()}stop(){this.onend?.()}abort(){this.onend?.()}}
+  w.SpeechRecognition=Recognition;
+ });
+ await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
+ await page.locator('.command-tab[data-view="stt"]').click();await page.locator("#micBtn").click();
+ await expect(page.locator("#studioMicState")).toHaveAttribute("data-i18n-key","mic.listening");
+ await page.locator('.command-tab[data-view="tts"]').click();
+ await page.evaluate(()=>{const w=window as unknown as {mockRecognition:{onresult:(e:unknown)=>void}};w.mockRecognition.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:"STALE SPEECH"}}]})});
+ await expect(page.locator("#speechOutput")).not.toContainText("STALE SPEECH");
+ await expect(page.locator("#studioMicState")).toHaveAttribute("data-i18n-key","mic.idle");
+ await page.locator("#ttsInput").fill("O'zbekcha");
+ await pickLocale(page,"#commandBar","en");
+ await expect(page.locator("#commandCurrent")).toHaveText("Text to speech");
+ await expect(page.locator("#ttsInput")).toHaveValue("O'zbekcha");
+});

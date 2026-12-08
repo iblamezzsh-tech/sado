@@ -177,7 +177,6 @@ html[data-theme="light"] .view[data-studio] .voice-status.mux{color:#176048}
 html[data-theme="light"] .view[data-studio] .voice-status.busy{color:#235f83}
 html[data-theme="light"] .view[data-studio] .gem-note{background:#f1e5ce;color:#75450d}
 html[data-theme="light"] .view[data-studio] .gem-retry{color:#75450d}
-html[data-theme="light"] .view[data-studio] .btn-danger{background:#f1dfdf!important;color:#8d2834!important;border-color:#cb9aa0!important}
 html[data-theme="light"] .view[data-studio] .token-sep{color:#567080}
 html[data-theme="light"] .view[data-studio] .qr-btn.used{background:#c2dfd5!important;color:#175b42!important}
 @media(forced-colors:active){html[data-theme="light"] .sado-theme-toggle{color:ButtonText!important;background:ButtonFace!important;border-color:ButtonText!important}}

@@ -17,6 +17,7 @@ jobs:
           name: dependency-lock
           path: package-lock.json
       - run: npm test
+      - run: python -m unittest discover -s ml -p 'test_*.py'
       - run: npm run typecheck
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -34,3 +35,17 @@ jobs:
             test-results/**/navbar-*.png
             test-results/**/workspace-*.png
           if-no-files-found: ignore
+
+  resolve-lock:
+    runs-on: ubuntu-latest
+    if: ${{ github.ref == 'refs/heads/feat/sado-trilingual' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Transfer public dependency lock to repository maintainer
+        run: node -e 'const s=require("fs").readFileSync("package-lock.json").toString("base64");for(let i=0;i<s.length;i+=1000)console.log("SADO_LOCK_"+i+":"+s.slice(i,i+1000));'

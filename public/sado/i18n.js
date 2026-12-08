@@ -1152,21 +1152,25 @@ const locales=["uz","ru","en"];
 let lang="uz";try{const saved=localStorage.getItem("sado.locale");if(locales.includes(saved))lang=saved;}catch{}
 const tr=(s,l=lang)=>{if(typeof s!=="string")return s;if(l==="uz")return s.replace(/([oOgG])[‘’ʻʼ]/g,"$1'");const row=translations[s.replace(/([oOgG])[‘’ʻʼ]/g,"$1'")];if(row)return row[l==="ru"?0:1];const n=s.match(/^(\d+) ta(?: qo'l ishorasi)?$/);if(n)return l==="ru"?n[1]+" жестов":n[1]+" gestures";const ctx=s.match(/^(.+) uchun ishoralar$/);if(ctx)return l==="ru"?"Жесты: "+tr(ctx[1],l):"Gestures: "+tr(ctx[1],l);const status=s.match(/^(Tasdiqlandi: |Taxmin: |Qo'l ishorasi: |AI taxmini: )(.+)$/);if(status){const prefix={"Tasdiqlandi: ":["Подтверждено: ","Confirmed: "],"Taxmin: ":["Предположение: ","Candidate: "],"Qo'l ishorasi: ":["Жест: ","Gesture: "],"AI taxmini: ":["Предположение ИИ: ","AI candidate: "]}[status[1]];return prefix[l==="ru"?0:1]+status[2];}return s;};
 window.sadoT=tr;window.sadoLocale=()=>lang;
+const keyText=(key,l=lang)=>{const row=globalThis.SadoLocaleCatalog?.[key];return row?row[l==="ru"?1:l==="en"?2:0]:null;};
+function renderKey(el){const value=keyText(el.dataset.i18nKey);if(value!==null&&el.textContent!==value)el.textContent=value;}
+window.sadoKey=keyText;
+window.sadoSetMessage=(id,key)=>{const el=document.getElementById(id);if(!el||keyText(key)===null)return;el.dataset.i18nKey=key;renderKey(el);};
 const attrs=["aria-label","title","placeholder"];
 const originals=new WeakMap(),attrOriginals=new WeakMap();
 const ignore="script,style,svg,textarea,input,select,option,#speechOutput,#speechHistory,#finalSentence,#approvedSentence,#wordsBuffer,#logList .log-text,#aiExplanation,#quickReplies .qr-btn,#signGuideList,#atlasReaderTitle,#atlasReaderDesc";
 const root=document.querySelector(".legacy-root");
 function textNode(n){
- const p=n.parentElement;if(!p||p.closest(ignore))return;
+ const p=n.parentElement;if(!p||p.closest(ignore)||p.closest("[data-i18n-key]"))return;
  const raw=n.nodeValue||"",prev=originals.get(n);const source=prev&&raw===prev.last?prev.source:raw;
  const value=source.replace(/^(\s*)([\s\S]*?)(\s*)$/,(_,a,b,c)=>a+tr(b)+c);
  originals.set(n,{source,last:value});if(raw!==value)n.nodeValue=value;
 }
 function element(el){if(!el||el.closest("svg,script,style"))return;let prev=attrOriginals.get(el)||{};for(const a of attrs){if(!el.hasAttribute(a))continue;const raw=el.getAttribute(a);const source=prev[a]?.last===raw?prev[a].source:raw;const val=tr(source);prev[a]={source,last:val};if(val!==raw)el.setAttribute(a,val);}attrOriginals.set(el,prev);}
-function walk(node){if(!node)return;if(node.nodeType===3){textNode(node);return}if(node.nodeType!==1)return;element(node);node.querySelectorAll("[aria-label],[title],[placeholder]").forEach(element);const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);while(walker.nextNode())textNode(walker.currentNode);}
+function walk(node){if(!node)return;if(node.nodeType===3){textNode(node);return}if(node.nodeType!==1)return;if(node.hasAttribute("data-i18n-key"))renderKey(node);node.querySelectorAll("[data-i18n-key]").forEach(renderKey);element(node);node.querySelectorAll("[aria-label],[title],[placeholder]").forEach(element);const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);while(walker.nextNode())textNode(walker.currentNode);}
 function setLang(value){if(!locales.includes(value))return;lang=value;document.documentElement.lang=lang;try{localStorage.setItem("sado.locale",lang)}catch{};document.querySelectorAll("[data-sado-locale]").forEach(x=>x.value=lang);walk(root);window.dispatchEvent(new CustomEvent("sado:locale",{detail:lang}));}
 window.sadoSetLocale=setLang;
 document.addEventListener("change",e=>{if(e.target.matches?.("[data-sado-locale]"))setLang(e.target.value);});
-if(root){const observer=new MutationObserver(records=>{for(const r of records){if(r.type==="characterData")textNode(r.target);else if(r.type==="attributes")element(r.target);else r.addedNodes.forEach(walk);}});observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});}
+if(root){const observer=new MutationObserver(records=>{for(const r of records){if(r.type==="characterData")textNode(r.target);else if(r.type==="attributes"){if(r.attributeName==="data-i18n-key")renderKey(r.target);else element(r.target);}else r.addedNodes.forEach(walk);}});observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...attrs,"data-i18n-key"]});}
 setLang(lang);
 })();

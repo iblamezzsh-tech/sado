@@ -532,8 +532,8 @@
         const request = ++cameraRequest;
         const stage=document.querySelector(".studio-camera");
         stage.dataset.cameraState="opening";
-        byId("studioCameraState").textContent="Kamera ochilmoqda";
-        byId("studioCameraHint").textContent="Kameraga ruxsat bering";
+        window.sadoSetMessage("studioCameraState","camera.opening");
+        window.sadoSetMessage("studioCameraHint","camera.hint.permission");
         byId("cameraFallback").hidden = true;
         if (currentStream) {
             currentStream.getTracks().forEach(t => t.stop());
@@ -563,14 +563,14 @@
         if (!stream) {
             byId("cameraFallback").hidden = false;
             stage.dataset.cameraState="blocked";
-            byId("studioCameraState").textContent="Kamera ochilmadi";
-            byId("studioCameraHint").textContent="Ruxsatni tekshiring yoki matn orqali davom eting";
+            window.sadoSetMessage("studioCameraState","camera.blocked");
+            window.sadoSetMessage("studioCameraHint","camera.hint.blocked");
             setBadge("⚠️", "Kamera ochilmadi — brauzer ruxsatini tekshiring");
             return;
         }
         currentStream = stream;
         stage.dataset.cameraState="active";
-        byId("studioCameraState").textContent="Kamera faol";
+        window.sadoSetMessage("studioCameraState","camera.active");
         videoElement.srcObject = stream;
         try { await videoElement.play(); } catch (_) {}
         if (request !== cameraRequest) return;
@@ -1539,7 +1539,7 @@ Javobni FAQAT JSON formatida qaytar:
         finalSentenceEl.innerText = "AI qo'l ishoralarini bog'lab gap tuzmoqda...";
         setSentenceLoading(true);
 
-        if (apiKey) {
+        if (apiKey && audience!=="hospital") {
             try {
                 const prompt = buildSentencePrompt(prof, words);
 
@@ -1589,17 +1589,17 @@ Javobni FAQAT JSON formatida qaytar:
     function setMicState(state) {
         micState = state;
         byId("view-stt").dataset.micState=state;
-        byId("studioMicState").textContent=({idle:"Mikrofon o'chiq",opening:"Mikrofon ochilmoqda",rec:"Nutq yozilmoqda",busy:"Nutq qayta ishlanmoqda"})[state] || "Mikrofon";
+        window.sadoSetMessage("studioMicState",({idle:"mic.idle",opening:"mic.opening",rec:"mic.recording",busy:"mic.processing"})[state]||"mic.generic");
         const btn = byId("micBtn");
         const meter = byId("micMeter");
         if (!btn || !meter) return;
         btn.classList.toggle("recording", state === "rec");
         btn.disabled = false;
         meter.classList.toggle("active", state === "rec");
-        if (state === "rec") btn.textContent = "To'xtatish va yuborish";
-        else if (state === "opening") btn.textContent = "Mikrofon ochilmoqda — bekor qilish";
-        else if (state === "busy") btn.textContent = "Nutq qayta ishlanmoqda — bekor qilish";
-        else btn.textContent = uiLocale()==="uz" && muxKey() ? "Gapirish (Muxlisa AI)" : "Mikrofonni yoqish";
+        if (state === "rec") window.sadoSetMessage("micBtn","mic.button.stop");
+        else if (state === "opening") window.sadoSetMessage("micBtn","mic.button.cancelOpen");
+        else if (state === "busy") window.sadoSetMessage("micBtn","mic.button.cancelProcess");
+        else window.sadoSetMessage("micBtn",uiLocale()==="uz"&&muxKey()?"mic.button.mux":"mic.button.start");
         if (state !== "rec") byId("micMeterFill").style.width = "0%";
     }
 
@@ -1763,11 +1763,12 @@ Javobni FAQAT JSON formatida qaytar:
         browserRec = recognition;
         const active=()=>browserRec===recognition&&request===micRequest&&currentView==='stt'&&!document.hidden;
         const btn = byId("micBtn");
-        btn.textContent = "Eshitilmoqda… (to'xtatish)";
+        setMicState("opening");
+        window.sadoSetMessage("micBtn","mic.button.browser");
         btn.classList.add("recording");
         byId("view-stt").dataset.micState="opening";
-        byId("studioMicState").textContent="Mikrofon ochilmoqda";
-        recognition.onstart=()=>{if(!active())return;byId("view-stt").dataset.micState="rec";byId("studioMicState").textContent="Tinglanmoqda";};
+        window.sadoSetMessage("studioMicState","mic.opening");
+        recognition.onstart=()=>{if(!active())return;setMicState("rec");window.sadoSetMessage("studioMicState","mic.listening");window.sadoSetMessage("micBtn","mic.button.browser");};
 
         recognition.onresult = (event) => {
             if(!active())return;
@@ -2604,8 +2605,8 @@ Javobni FAQAT JSON formatida qaytar:
         videoElement.srcObject = null;
         document.querySelector(".camera-stage")?.classList.remove("live", "has-hand");
         document.querySelector(".studio-camera").dataset.cameraState="paused";
-        byId("studioCameraState").textContent="Kamera o'chiq";
-        byId("studioCameraHint").textContent="Kamerani yoqib davom eting";
+        window.sadoSetMessage("studioCameraState","camera.off");
+        window.sadoSetMessage("studioCameraHint","camera.hint.paused");
         byId("cameraFallback").hidden=false;
         isSendingFrame = false;
         latestHands = [];
@@ -2772,7 +2773,7 @@ Javobni FAQAT JSON formatida qaytar:
         if (currentView === "main" && name !== "main") pauseCamera();
         currentView = name;
         VIEWS.forEach(v => { byId("view-" + v).hidden = (v !== name); });
-        byId("commandCurrent").textContent = ({main:"Qo'l ishoralari",tts:"Matndan ovozga",stt:"Ovozdan matnga",library:"Ishoralar kutubxonasi"})[name];
+        window.sadoSetMessage("commandCurrent","nav."+name);
         document.querySelectorAll(".command-tab[data-view]").forEach(b => {
             const on = b.dataset.view === name;
             b.classList.toggle("active", on);
@@ -3030,7 +3031,7 @@ Javobni FAQAT JSON formatida qaytar:
     let speakingOffTimer = 0;
     function setSpeaking(on, autoOffMs = 0) {
         document.body.classList.toggle("speaking", !!on);
-        byId("voicePlaybackLabel").textContent=on?"Ovoz chiqarilmoqda":"O'qish boshlanmagan";
+        window.sadoSetMessage("voicePlaybackLabel",on?"speech.playing":"speech.idle");
         clearTimeout(speakingOffTimer);
         if (on && autoOffMs) speakingOffTimer = setTimeout(() => setSpeaking(false), autoOffMs);
     }
@@ -3067,7 +3068,7 @@ Javobni FAQAT JSON formatida qaytar:
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
-    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){cloudAbort.abort();cloudAbort=new AbortController();micRequest++;quickToken++;ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();cancelListening();byId("cloudStatus").textContent="Bulut xizmatlari o'chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo'q.";}});
+    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){cloudAbort.abort();cloudAbort=new AbortController();micRequest++;quickToken++;ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();cancelListening();window.sadoSetMessage("cloudStatus","cloud.off");return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;window.sadoSetMessage("cloudStatus",x.gemini||x.mux?"cloud.ready":"cloud.unavailable");checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)window.sadoSetMessage("cloudStatus","cloud.network");}});
     window.addEventListener("pagehide",()=>{cloudAbort.abort();pauseCamera();cancelListening();stopSpeaking();});
     window.addEventListener("pageshow",e=>{if(e.persisted)cloudAbort=new AbortController()});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();cancelListening();stopSpeaking();}});

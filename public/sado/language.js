@@ -36,19 +36,19 @@ function stripEmoji(text) {
             notes.push("Topshiriq/buyruq qo'l ishorasi boshqaruv vazifasi gapiga bog'landi");
         }
         if (has("Hisobot") || has("Natija")) {
-            parts.push("Hisobot va erishilgan natijalar tayyor.");
+            parts.push("Hisobot / Natija.");
             notes.push("Hisobot/natija qo'l ishorasi yakuniy ma’lumot gapiga keltirildi");
         }
         if (has("Nazorat") || has("Tekshiruv")) {
-            parts.push("Jarayon nazorat ostida tekshirilmoqda.");
+            parts.push("Nazorat / Tekshiruv.");
             notes.push("Nazorat/tekshiruv qo'l ishorasi tekshiruv holati gapiga aylantirildi");
         }
         if (has("Qaror") || has("Tasdiq")) {
-            parts.push("Qaror tasdiqlandi.");
+            parts.push("Qaror / Tasdiq.");
             notes.push("Qaror/tasdiq qo'l ishorasi rasmiy qaror gapiga bog'landi");
         }
         if (has("Dars") || has("Mavzu")) {
-            parts.push("Bugungi yangi mavzuni ko'rib chiqamiz.");
+            parts.push("Dars / Mavzu.");
             notes.push("Dars/mavzu qo'l ishorasi o'quv mashg'uloti gapiga keltirildi");
         }
         if (has("Savol bor")) {
@@ -56,7 +56,7 @@ function stripEmoji(text) {
             notes.push("Savol bor qo'l ishorasi murojaat gapiga aylantirildi");
         }
         if (has("Uy vazifasi")) {
-            parts.push("Uy vazifasini tekshiramiz.");
+            parts.push("Uy vazifasi.");
             notes.push("Uy vazifasi qo'l ishorasi o'quv topshirig'i gapiga bog'landi");
         }
         if (has("Tushuntirib bering")) {
@@ -68,7 +68,7 @@ function stripEmoji(text) {
             notes.push("Barakalla/a’lo qo'l ishorasi rag'batlantiruvchi gapga keltirildi");
         }
         if (has("Daftarga yozing")) {
-            parts.push("Asosiy fikrlarni daftarga yozib oling.");
+            parts.push("Daftarga yozing.");
             notes.push("Daftarga yozing qo'l ishorasi ko'rsatma gapiga bog'landi");
         }
         if (has("Shifokor kerak") || has("Tez yordam")) {
@@ -171,6 +171,12 @@ function stripEmoji(text) {
     const lowerFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
     function composeOfflineSentence(words, audKey,prof={phrase:''}) {
+        // Hospital mode is a high-stakes context. Keep recognized source words;
+        // never infer symptoms, medication, diagnosis or urgency from ambiguous glosses.
+        if(audKey==="hospital"){
+            const source=words.filter(w=>typeof w==="string").map(w=>w.trim()).filter(Boolean).join(" · ");
+            return {sentence:source,explanation:"Ishoralar taxminiy. Ma'noni tekshiring va gapni o'zingiz tahrirlang."};
+        }
         const keys = [], rest = [];
         words.forEach(w => { const k = lexKey(w); if (k) keys.push(k); else rest.push(w); });
         const has = (k) => keys.includes(k);
