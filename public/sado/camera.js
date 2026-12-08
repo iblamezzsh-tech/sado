@@ -58,9 +58,10 @@ class CameraEngine{
   const k=Math.min(1,960/Math.max(w,h)),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
   if(this.canvas.width!==cw)this.canvas.width=cw;if(this.canvas.height!==ch)this.canvas.height=ch;
  }
+ _maxAge(s){return Math.max(350,Math.min(850,s.delay*3));}
  _paint(s,now,force=false){
   const oldW=this.canvas.width,oldH=this.canvas.height;this._resize();
-  const hands=now-s.landmarkAt<Math.max(350,Math.min(850,s.delay*3))?s.hands:[];
+  const hands=now-s.landmarkAt<this._maxAge(s)?s.hands:[];
   if(!hands.length&&s.hands.length){s.hands=[];s.tracker.reset();force=true;this.onResults([],{changed:true,ids:[],now});}
   if(!force&&oldW===this.canvas.width&&oldH===this.canvas.height)return;
   this.ctx?.clearRect(0,0,this.canvas.width,this.canvas.height);
@@ -119,8 +120,8 @@ class CameraEngine{
     if(f.invalid||s.stalled){s.stale++;return;}
     const now=this.clock.now(),age=now-f.capturedAt;
     // Warm-up can be slow; do not publish the old warm-up frame as current evidence.
-    if(!s.readyBeforeFlight&&age>900){s.ready=true;s.stale++;return;}
-    if(age>900){s.stale++;s.hands=[];s.tracker.reset();this._clear();this.onReset();if(++s.failures>=3){this._tracking("failed","MODEL_STALE");++s.modelVersion;this._retire(s)}return;}
+    if(!s.readyBeforeFlight&&age>=this._maxAge(s)){s.ready=true;s.stale++;return;}
+    if(age>=this._maxAge(s)){s.stale++;s.hands=[];s.tracker.reset();this._clear();this.onReset();if(++s.failures>=3){this._tracking("failed","MODEL_STALE");++s.modelVersion;this._retire(s)}return;}
     s.ready=true;s.failures=0;
     const tracked=s.tracker.update(results,f.capturedAt);
     s.hands=tracked.hands;s.landmarkAt=f.capturedAt;s.results++;s.latencies.push(age);
