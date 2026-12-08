@@ -27,15 +27,15 @@ function stream(facing="user"){
  return {track,getTracks:()=>[track],getVideoTracks:()=>[track]};
 }
 function harness(media,makeModel){
- let now=0,seq=0;const frames=new Map(),timers=new Map(),states=[],tracking=[],received=[],metrics=[];
+ let now=0,seq=0;const frames=new Map(),timers=new Map(),states=[],tracking=[],received=[],metrics=[],videoStates=[];
  const clock={now:()=>now,setTimeout:(f,ms)=>{const id=++seq;timers.set(id,{f,at:now+ms});return id},clearTimeout:id=>timers.delete(id),raf:f=>{const id=++seq;frames.set(id,f);return id},caf:id=>frames.delete(id)};
  const video={srcObject:null,videoWidth:1280,videoHeight:720,currentTime:0,readyState:3,play:async()=>{},pause(){},requestVideoFrameCallback:f=>clock.raf(f),cancelVideoFrameCallback:id=>clock.caf(id)};
  const ctx={clearRect(){},beginPath(){},moveTo(){},arc(){},fill(){}};
  const canvas={width:640,height:480,getContext:()=>ctx};
  const stage={dataset:{},classList:{remove(){},toggle(){}}};
- const engine=new CameraEngine({video,canvas,stage,media,makeModel,clock,lowPower:false,onState:s=>states.push(s),onTracking:s=>tracking.push(s),onResults:(h,i)=>received.push({h,i}),onMetrics:m=>metrics.push(m)});
+ const engine=new CameraEngine({video,canvas,stage,media,makeModel,clock,lowPower:false,onState:s=>states.push(s),onTracking:s=>tracking.push(s),onVideoState:s=>videoStates.push(s),onResults:(h,i)=>received.push({h,i}),onMetrics:m=>metrics.push(m)});
  function advance(ms,frame=true){now+=ms;for(const [id,t] of [...timers])if(t.at<=now){timers.delete(id);t.f()}if(frame){video.currentTime+=.1;const callbacks=[...frames.values()];frames.clear();for(const f of callbacks)f(now,{mediaTime:video.currentTime});}}
- return {engine,video,canvas,stage,frames,states,tracking,received,metrics,advance};
+ return {engine,video,canvas,stage,frames,states,tracking,received,metrics,videoStates,advance};
 }
 test("pending permission is deduplicated and late streams are stopped",async()=>{
  const request=deferred(),cam=stream();let calls=0;const h=harness({getUserMedia:()=>{calls++;return request.promise}},async()=>{throw Error()});
@@ -56,4 +56,12 @@ test("hung detector degrades to native video and does not spawn unlimited models
 test("camera track ending releases the session and reports a blocked camera",async()=>{
  const cam=stream();const h=harness({getUserMedia:async()=>cam},async()=>({onResults(){},close(){}}));
  await h.engine.start();await tick();cam.track.end();assert.equal(h.engine.state,"blocked");assert.equal(h.video.srcObject,null);assert.equal(h.frames.size,0);
+});
+
+test("stalled frame delivery clears old overlays without forcing a camera restart",async()=>{
+ const cam=stream();let calls=0;
+ const h=harness({getUserMedia:async()=>{calls++;return cam}},async()=>({onResults(f){this.cb=f},async send(){this.cb(obs([.3],["Left"]))},close(){}}));
+ await h.engine.start();await tick();h.advance(100);await tick();assert.equal(h.received.length,1);
+ h.advance(2200,false);await tick();assert.equal(h.videoStates.at(-1),"stalled");assert.equal(h.engine.state,"active");
+ h.advance(100);await tick();assert.equal(h.videoStates.at(-1),"flowing");assert.equal(calls,1);h.engine.stop();assert.equal(h.frames.size,0);
 });

@@ -207,7 +207,7 @@
     const videoElement = document.getElementById('input_video');
     const canvasElement = document.getElementById('output_canvas');
     const cameraStage=document.querySelector('.studio-camera');
-    const camera=new SadoCamera.CameraEngine({video:videoElement,canvas:canvasElement,stage:cameraStage,canInfer:()=>!isVisionBusy&&!document.hidden,onState:cameraStateChanged,onTracking:trackingStateChanged,onResults:handleCameraLandmarks,onReset:resetCameraRecognition,onMetrics:metrics=>{for(const [key,value] of Object.entries(metrics))cameraStage.dataset[key]=String(value);}});
+    const camera=new SadoCamera.CameraEngine({video:videoElement,canvas:canvasElement,stage:cameraStage,canInfer:()=>!isVisionBusy&&!document.hidden,onState:cameraStateChanged,onTracking:trackingStateChanged,onVideoState:cameraVideoChanged,onResults:handleCameraLandmarks,onReset:resetCameraRecognition,onMetrics:metrics=>{for(const [key,value] of Object.entries(metrics))cameraStage.dataset[key]=String(value);}});
     const badgeStickerEl = document.getElementById('badgeSticker');
     const badgeTextEl = document.getElementById('badgeText');
     const wordsBufferEl = document.getElementById('wordsBuffer');
@@ -426,11 +426,17 @@
             setBadge("","Kamera o'chiq");
         }
     }
+    function cameraVideoChanged(state){
+        cameraStage.dataset.videoState=state;
+        if(state==="stalled")setBadge("","Kamera kadri kelmayapti. Kamerani tekshiring yoki qayta yoqing.");
+        else if(state==="flowing"&&camera.state==="active")setBadge("","Kamera tayyor — qo\'l ishorasi ko\'rsating");
+    }
     function trackingStateChanged(state,detail){
         cameraStage.dataset.trackingState=state;
         cameraStage.dataset.trackingError=detail||"";
         if(camera.state!=="active")return;
         byId("cameraFallback").hidden=state!=="failed";
+        if(cameraStage.dataset.videoState==="stalled")return;
         if(state==="loading")setBadge("","Ishorani tanish moduli yuklanmoqda...");
         else if(state==="failed")setBadge("","Ishorani tanish moduli yuklanmadi. Sahifani yangilang yoki yozib davom eting.");
     }

@@ -26,7 +26,7 @@ async function makeHands(lowPower){
 class CameraEngine{
  constructor(o){
   this.video=o.video;this.canvas=o.canvas;this.ctx=o.canvas.getContext("2d");this.stage=o.stage;
-  this.onState=o.onState||(()=>{});this.onTracking=o.onTracking||(()=>{});this.onResults=o.onResults||(()=>{});this.onReset=o.onReset||(()=>{});this.onMetrics=o.onMetrics||(()=>{});
+  this.onState=o.onState||(()=>{});this.onTracking=o.onTracking||(()=>{});this.onVideoState=o.onVideoState||(()=>{});this.onResults=o.onResults||(()=>{});this.onReset=o.onReset||(()=>{});this.onMetrics=o.onMetrics||(()=>{});
   this.canInfer=o.canInfer||(()=>true);this.media=o.media||navigator.mediaDevices;
   this.clock=o.clock||{now:()=>performance.now(),setTimeout:(f,n)=>setTimeout(f,n),clearTimeout:id=>clearTimeout(id),raf:f=>requestAnimationFrame(f),caf:id=>cancelAnimationFrame(id)};
   this.lowPower=o.lowPower??((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4);
@@ -65,7 +65,7 @@ class CameraEngine{
    s.frame=null;if(!this._active(s))return;
    const time=Number.isFinite(meta?.mediaTime)?meta.mediaTime:this.video.currentTime;
    if(this.video.readyState>=2&&time!==s.lastTime){
-    s.lastTime=time;s.frames++;this._paint(s,now);
+    s.lastTime=time;s.lastVideoAt=now;s.frames++;if(s.stalled){s.stalled=false;this.onVideoState("flowing");}this._paint(s,now);
     if(s.model&&this.tracking!=="failed"&&this.canInfer()){
      if(s.flight||now<s.nextAt)s.skipped++;else this._infer(s,now);
     }
@@ -74,6 +74,15 @@ class CameraEngine{
   };
   s.native=typeof this.video.requestVideoFrameCallback==="function"&&typeof this.video.cancelVideoFrameCallback==="function";
   s.frame=s.native?this.video.requestVideoFrameCallback(fn):this.clock.raf(fn);
+ }
+ _watch(s){
+  if(!this._active(s))return;
+  s.watchTimer=this.clock.setTimeout(()=>{
+   if(!this._active(s))return;
+   const now=this.clock.now();
+   if(now-s.lastVideoAt>1800&&!s.stalled){s.stalled=true;s.hands=[];s.tracker.reset();this._clear();this.onReset();this.onVideoState("stalled");}
+   this._metrics(s,now);this._watch(s);
+  },1000);
  }
  _retire(s){
   const model=s.model,flight=s.flight,loading=s.loading;s.model=null;s.flight=null;s.loading=null;
@@ -94,7 +103,7 @@ class CameraEngine{
    s.model=model;s.ready=false;s.failures=0;
    model.onResults(results=>{
     const f=s.flight;
-    if(!this._active(s)||s.model!==model||s.modelVersion!==version||!f||f.delivered||this.tracking==="failed")return;
+    if(!this._active(s)||s.model!==model||s.modelVersion!==version||!f||f.delivered||s.stalled||this.tracking==="failed")return;
     f.delivered=true;s.ready=true;s.failures=0;
     const now=this.clock.now(),tracked=s.tracker.update(results,now);
     s.hands=tracked.hands;s.landmarkAt=now;s.results++;
@@ -132,7 +141,7 @@ class CameraEngine{
  async start(facing="user"){
   if(this.session&&this.session.facing===facing&&(this.state==="opening"||this.state==="active"))return this.session.opening;
   this.stop(false);
-  const s={facing,closed:false,frame:null,native:false,lastTime:-1,nextAt:0,delay:this.lowPower?100:70,latency:0,reportAt:this.clock.now(),frames:0,results:0,skipped:0,model:null,modelVersion:0,flight:null,loading:null,ready:false,failures:0,hands:[],landmarkAt:-Infinity,tracker:new SadoTracking.HandTracker(),listeners:[]};
+  const s={facing,closed:false,frame:null,native:false,lastTime:-1,lastVideoAt:this.clock.now(),watchTimer:null,stalled:false,nextAt:0,delay:this.lowPower?100:70,latency:0,reportAt:this.clock.now(),frames:0,results:0,skipped:0,model:null,modelVersion:0,flight:null,loading:null,ready:false,failures:0,hands:[],landmarkAt:-Infinity,tracker:new SadoTracking.HandTracker(),listeners:[]};
   this.session=s;this._state("opening");this._tracking("idle");
   s.opening=this._open(s);return s.opening;
  }
@@ -156,7 +165,7 @@ class CameraEngine{
    if(!this._active(s))return false;
    const actual=stream.getVideoTracks?.()[0]?.getSettings?.()?.facingMode||facing;
    this.stage.dataset.mirror=actual==="environment"?"false":"true";
-   this._resize();this._state("active");this._schedule(s);void this._prepare(s);return true;
+   this._resize();s.lastVideoAt=this.clock.now();this._state("active");this.onVideoState("flowing");this._schedule(s);this._watch(s);void this._prepare(s);return true;
   }catch(e){
    if(!this._active(s)){stopTracks(stream);return false;}
    this.stop(false);this._state("blocked",e?.name||"CAMERA_FAILED");return false;
@@ -164,8 +173,8 @@ class CameraEngine{
  }
  stop(notify=true){
   const s=this.session;this.generation++;this.session=null;
-  if(s){s.closed=true;s.modelVersion++;this._cancelFrame(s);for(const dispose of s.listeners)dispose();this._retire(s);}
-  stopTracks(this.stream);this.stream=null;try{this.video.pause?.()}catch{}this.video.srcObject=null;this._clear();this.onReset();this._tracking("idle");this.onMetrics({videoFps:0,inferenceFps:0,latencyMs:0,dropped:0,width:0,height:0});if(notify)this._state("paused");else this.state="idle";
+  if(s){s.closed=true;s.modelVersion++;this._cancelFrame(s);this.clock.clearTimeout(s.watchTimer);for(const dispose of s.listeners)dispose();this._retire(s);}
+  stopTracks(this.stream);this.stream=null;try{this.video.pause?.()}catch{}this.video.srcObject=null;this._clear();this.onReset();this._tracking("idle");this.onVideoState("idle");this.onMetrics({videoFps:0,inferenceFps:0,latencyMs:0,dropped:0,width:0,height:0});if(notify)this._state("paused");else this.state="idle";
  }
  restartTracking(){
   const s=this.session;if(!this._active(s)||this.state!=="active")return;
