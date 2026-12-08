@@ -212,5 +212,33 @@
       return edge;
     },get edge(){return edge}};
   }
-  global.SadoVision={create,normalizeResult,draw,createHandSmoother,createFrameScheduler,createMetrics,createPointSmoother,recognitionRoute,createQualityController};
+  // Keep one engine per isolated gesture; brief occlusions do not switch owners.
+  function createRecognitionArbiter(){
+    let owner="none",absentAt=null,modeBefore="",manualBefore=false,oneSince=null;
+    function reset(){owner="none";absentAt=null;modeBefore="";manualBefore=false;oneSince=null}
+    function select(input){
+      const {mode="auto",manual=false,guided=false,busy=false,cloud=false,cloudReady=false,local=false,hands=0,now=0,localPending=false}=input;
+      if(mode!==modeBefore||manual!==manualBefore){owner="none";absentAt=null;oneSince=null;}
+      modeBefore=mode;manualBefore=manual;
+      const base=recognitionRoute(input);
+      if(mode!=="auto"||manual||guided||busy){owner=base;return owner}
+      if(owner==="cloud"&&(!cloud||!cloudReady)){owner=local?"local":"static";oneSince=null;return owner}
+      if(owner==="none"||owner==="waiting"||owner==="guided"){
+        owner=hands>=2&&cloud&&cloudReady?"cloud":local?"local":"static";
+      }
+      if(hands===0){
+        if(absentAt===null)absentAt=now;
+        if(now-absentAt>=420&&!localPending){owner=cloud&&cloudReady?"cloud":local?"local":"static";oneSince=null}
+      }else{
+        const newGesture=absentAt!==null&&now-absentAt>=420;absentAt=null;
+        if(newGesture&&!localPending){owner=hands>=2&&cloud&&cloudReady?"cloud":local?"local":"static";oneSince=null}
+        // A cloud gesture cannot handle one hand; wait out a short occlusion before local fallback.
+        if(owner==="cloud"&&hands===1){if(oneSince===null)oneSince=now;if(now-oneSince>=250)owner=local?"local":"static";}
+        else oneSince=null;
+      }
+      return owner;
+    }
+    return {select,reset};
+  }
+  global.SadoVision={create,normalizeResult,draw,createHandSmoother,createFrameScheduler,createMetrics,createPointSmoother,recognitionRoute,createQualityController,createRecognitionArbiter};
 })(window);
