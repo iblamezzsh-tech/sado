@@ -2,10 +2,11 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id),engine=window.SadoSequence,key="sado_sequence_v1";
-let library=[],draft=[],capture=null,timer=null,analysis=null,epoch=0,trainLabel="",suggestion="",analysisTimer=null;
+let library=[],draft=[],capture=null,timer=null,analysis=null,epoch=0,trainLabel="",suggestion="",analysisTimer=null,analysisKind="";
 const stream=engine.createStream();
 const automatic=() => !!$("sequenceAuto")?.checked;
 function autoActive(){return automatic()&&library.length>0&&!draft.length}
+function manualActive(){return !!capture||!!suggestion||!!analysis&&analysisKind!=="auto"}
 function resetStream(){stream.reset(true)}
 function announce(message){const el=$("sequenceStatus");if(el.textContent!==message)el.textContent=message}
 function render(){
@@ -22,7 +23,7 @@ function render(){
  for(const item of library){const row=document.createElement("div"),name=document.createElement("span"),del=document.createElement("button");name.textContent=item.label;del.type="button";del.className="chip-action";del.textContent="O‘chirish";del.disabled=!!capture||!!analysis;del.addEventListener("click",()=>{library=library.filter(x=>x!==item);resetStream();persist();render();announce("Ishora o‘chirildi.")});row.append(name,del);list.append(row)}
 }
 function persist(){try{if($("sequencePersist").checked)localStorage.setItem(key,JSON.stringify(library));else localStorage.removeItem(key);return true}catch{return false}}
-function halt(message="",clearDraft=true){epoch++;clearTimeout(timer);clearTimeout(analysisTimer);analysisTimer=null;timer=null;capture=null;analysis?.terminate();analysis=null;suggestion="";resetStream();if(clearDraft){draft=[];trainLabel=""}if(message)announce(message);render()}
+function halt(message="",clearDraft=true){epoch++;clearTimeout(timer);clearTimeout(analysisTimer);analysisTimer=null;timer=null;capture=null;analysis?.terminate();analysis=null;analysisKind="";suggestion="";resetStream();if(clearDraft){draft=[];trainLabel=""}if(message)announce(message);render()}
 function start(kind){
  if(capture||analysis)return;
  if(!window.sadoSequenceCameraReady?.()){announce("Avval kamerani va kuzatuv modelini yoqing.");return}
@@ -46,7 +47,7 @@ function feed(result,aspect){
   if(clip)evaluate("auto",{clip,classes:library});
   return true;
  }
- const now=performance.now();if(now<capture.startAt)return true;
+ const now=performance.now();if((result.captureTime??now)<capture.startAt)return true;
  if(result.updated==="hands"&&capture.frames.length<engine.MAX_SAMPLES){
   const frame=engine.frame(result,result.captureTime??now,aspect);capture.frames.push(frame);
   if(capture.frames.length%3===1)announce((capture.kind==="train"?"Namuna "+(draft.length+1)+"/3":"Ishora tahlili")+" · "+capture.frames.length+" kadr · Tugagach «Yakunlash»ni bosing.");
@@ -54,19 +55,19 @@ function feed(result,aspect){
  return true;
 }
 function evaluate(type,payload){
- const token=++epoch;
+ const token=++epoch;analysisKind=type;
  try{const worker=new Worker("/sado/sequence-worker.js");analysis=worker;render();announce("Harakat ketma-ketligi tekshirilmoqda…");
  analysisTimer=setTimeout(()=>{if(token===epoch){halt("Tahlil vaqti tugadi. Ishorani qayta ko‘rsating.",false)}},5000);
- worker.onmessage=({data:result})=>{if(token!==epoch)return;clearTimeout(analysisTimer);analysisTimer=null;worker.terminate();analysis=null;
+ worker.onmessage=({data:result})=>{if(token!==epoch)return;clearTimeout(analysisTimer);analysisTimer=null;worker.terminate();analysis=null;analysisKind="";
   if(type==="train"){if(result.error){draft=[];trainLabel="";announce("Namunalar yetarlicha o‘xshash emas. Uchalasini qaytadan, bir xil ishora bilan yozing.")}else{library=library.filter(c=>c.label.toLowerCase()!==result.label.toLowerCase());library.push(result);draft=[];trainLabel="";resetStream();announce(persist()?"Ishora o‘rgatildi. Endi yangi namuna bilan sinang.":"Ishora sessiyada o‘rgatildi; saqlash muvaffaqiyatsiz.")}}
-  else if(type==="auto"){if(result.label&&automatic()&&window.sadoSequenceCameraReady?.()){window.sadoSequenceWrite?.(result.label);announce("Avtomatik yozildi: "+result.label+". Keyingi ishorani ko‘rsating.")}else announce("Ishora aniq tanilmadi. Qayta ko‘rsating.");}
+  else if(type==="auto"){if(result.label&&automatic()&&window.sadoSequenceCameraReady?.()&&window.sadoRecognitionOwner?.()==="local"){window.sadoSequenceWrite?.(result.label);announce("Avtomatik yozildi: "+result.label+". Keyingi ishorani ko‘rsating.")}else announce("Ishora aniq tanilmadi. Qayta ko‘rsating.");}
   else if(result.label){suggestion=result.label;window.sadoSequenceCandidate?.(result.label);announce("Mos namuna: "+result.label+". Natijani tekshirib tasdiqlang.")}
   else announce(result.reason==="ambiguous"?"Ishoralar bir-biriga juda o‘xshash. Qayta ko‘rsating.":result.reason==="quality"?"Kadrlar yetarli emas. Qayta urinib ko‘ring.":"Noma’lum ishora. Taxminiy tarjima berilmadi.");
   render();
  };
- worker.onerror=()=>{if(token===epoch){clearTimeout(analysisTimer);analysisTimer=null;worker.terminate();analysis=null;announce("Tahlil xatosi. Qayta urinib ko‘ring.");render()}};
+ worker.onerror=()=>{if(token===epoch){clearTimeout(analysisTimer);analysisTimer=null;worker.terminate();analysis=null;analysisKind="";announce("Tahlil xatosi. Qayta urinib ko‘ring.");render()}};
  worker.postMessage({type,...payload});
- }catch{analysis=null;announce("Tahlil worker’i mavjud emas.");render()}
+ }catch{clearTimeout(analysisTimer);analysisTimer=null;analysis?.terminate();analysis=null;analysisKind="";announce("Tahlil worker’i mavjud emas.");render()}
 }
 function finish(){
  if(!capture)return;
@@ -75,7 +76,7 @@ function finish(){
  if(item.kind==="train"){draft.push(item.frames);announce(draft.length===3?"3 ta namuna tayyor. «O‘rgatish»ni bosing.":"Namuna qabul qilindi. Keyingi takrorni yozing.");render()}
  else evaluate("recognize",{clip:item.frames,classes:library});
 }
-window.SadoSequenceStudio={feed,active:()=>!!capture||!!analysis||!!suggestion,stop:()=>halt("",true),interrupt:()=>halt("Kuzatuv uzildi. Tugallangan namunalar saqlandi.",false),resetAutomatic(){if(!capture){halt("",false)}},autoActive,accepted(){suggestion="";resetStream();render()},init(){
+window.SadoSequenceStudio={feed,active:()=>!!capture||!!analysis||!!suggestion,stop:()=>halt("",true),interrupt:()=>halt("Kuzatuv uzildi. Tugallangan namunalar saqlandi.",false),resetAutomatic(){if(!capture){halt("",false)}},autoActive,manualActive,accepted(){suggestion="";resetStream();render()},init(){
  if(!$("sequenceRecord"))return;
  try{library=engine.sanitize(JSON.parse(localStorage.getItem(key)||"[]"));$("sequencePersist").checked=library.length>0}catch{library=[]}
  resetStream();$("sequenceAuto").addEventListener("change",()=>{window.sadoSequenceCandidate?.("");halt(automatic()?"Avtomatik yozish yoqildi. Qo‘llarni tushirib, ishorani ko‘rsating.":"Avtomatik yozish o‘chirildi.");window.sadoResetGesture?.()});
