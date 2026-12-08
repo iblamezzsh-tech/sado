@@ -403,7 +403,7 @@ test("environment portraits preserve readable content and respect motion prefere
   const modal=page.locator("#audienceModal");await expect(modal.locator(".environment-visual")).toHaveCount(4);
   for(const art of await modal.locator(".environment-visual").all()){
    await expect(art).toHaveAttribute("aria-hidden","true");await expect(art).toHaveCSS("pointer-events","none");
-   await expect(art.locator(".environment-signal")).toHaveCSS("animation-name","none");
+   for(const signal of await art.locator(".environment-signal").all())await expect(signal).toHaveCSS("animation-name","none");
   }
   await expect(modal.locator(".context-number,.context-eyebrow")).toHaveCount(0);
   await expect(modal.locator("#audienceTitle")).toHaveText("Qayerda va kim bilan muloqot qilasiz?");
@@ -473,6 +473,7 @@ test("Muxlisa TTS is reachable from voice studio without granting camera or micr
  await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
+ await page.addInitScript(()=>{const root=window as unknown as {fallbackSpeech:string[]};root.fallbackSpeech=[];Object.defineProperty(window.speechSynthesis,"speak",{configurable:true,value:(u:SpeechSynthesisUtterance)=>{root.fallbackSpeech.push(u.text);queueMicrotask(()=>u.dispatchEvent(new Event("end")));}});});
  await page.route("**/api/cloud/status",route=>route.fulfill({json:{gemini:false,mux:true}}));
  let calls=0;
  await page.route("**/api/cloud/mux/tts",async route=>{calls++;expect(route.request().postDataJSON().text).toContain("Salom");await route.fulfill({status:402,contentType:"application/json",body:"{}"});});
@@ -486,4 +487,5 @@ test("Muxlisa TTS is reachable from voice studio without granting camera or micr
  await expect.poll(()=>calls).toBe(1);
  await expect(page.locator("#cloudConsent")).not.toBeChecked();
  await expect(page.locator("#view-tts .voice-status")).toContainText("Brauzer ovozi");
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {fallbackSpeech:string[]}).fallbackSpeech.join(" "))).toContain("Salom");
 });
