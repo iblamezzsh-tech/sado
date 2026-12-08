@@ -110,6 +110,44 @@ function createStream(){
  }
  return {push,reset};
 }
+// Optional local pause-based segmentation, not a general language model.
+function createMotionStream(){
+ const normal=createStream();let prev=null,frames=[],moving=false,quietAt=null,blocked=false,anchor=null;
+ function reset(requireNeutral=true){normal.reset(requireNeutral);prev=null;frames=[];moving=false;quietAt=null;blocked=requireNeutral;anchor=null}
+ function motion(a,b){
+  let sum=0,n=0;
+  for(const start of [0,66]){
+   if(a.x[start]!==b.x[start])return Infinity;
+   if(!a.x[start])continue;
+   for(let k=start+1;k<start+66;k++){sum+=(a.x[k]-b.x[k])**2;n++}
+  }
+  return n?Math.sqrt(sum/n):0;
+ }
+ function push(f){
+  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D||!f.x.every(Number.isFinite)){reset(true);return null}
+  const has=!!(f.x[0]||f.x[66]);
+  if(prev&&(f.t<=prev.t||f.t-prev.t>500)){reset(true)}
+  if(!has){
+   const clip=normal.push(f);prev=null;frames=[];moving=false;quietAt=null;anchor=null;
+   if(clip){blocked=false;return clip}
+   // neutral intervals also re-arm the optional detector
+   if(!has&&f.t!==undefined){if(quietAt===null)quietAt=f.t}
+   blocked=false;return null
+  }
+  const d=prev?motion(prev,f):0;prev=f;
+  if(blocked){if(!anchor)anchor=f;if(motion(anchor,f)<.065)return null;blocked=false;frames=[];moving=true;quietAt=null}
+  const normalClip=normal.push(f);if(normalClip)return normalClip;
+  frames.push(f);
+  if(d>.035&&Number.isFinite(d)){moving=true;quietAt=null}
+  else if(moving&&quietAt===null)quietAt=f.t;
+  if(moving&&quietAt!==null&&f.t-quietAt>=400&&quality(frames)){
+   const clip=frames;normal.reset(false);frames=[];moving=false;quietAt=null;blocked=true;anchor=f;return clip;
+  }
+  if(frames.length>=MAX_SAMPLES||f.t-frames[0].t>8000){frames=[];moving=false;quietAt=null;normal.reset(true);blocked=true;anchor=f}
+  return null
+ }
+ return {push,reset};
+}
 function recognizeAutomatic(clip,classes){
  const result=recognize(clip,classes);
  if(!result.label)return result;
@@ -117,5 +155,5 @@ function recognizeAutomatic(clip,classes){
  if(!chosen||result.distance>chosen.threshold*.82)return {reason:"uncertain"};
  return result;
 }
-root.SadoSequence={frame,quality,resample,distance,train,recognize,recognizeAutomatic,createStream,sanitize,MAX_CLASSES,MAX_SAMPLES};
+root.SadoSequence={frame,quality,resample,distance,train,recognize,recognizeAutomatic,createStream,createMotionStream,sanitize,MAX_CLASSES,MAX_SAMPLES};
 })(typeof self!=="undefined"?self:window);
