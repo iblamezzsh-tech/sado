@@ -458,7 +458,8 @@
                 if(!actualLite&&!guided&&!isVisionBusy&&!manual&&mode!=="local"&&consent)window.SadoUzSLR?.ensure();
                 const owner=recognitionArbiter.select({mode,cloud:consent&&!actualLite,cloudReady:!!window.SadoUzSLR?.ready?.(),local:!!window.SadoSequenceStudio?.autoActive(),manual,guided:!!guided,busy:isVisionBusy,hands:raw.length,now:results.captureTime,localPending:!!window.SadoSequenceStudio?.autoPending?.()});
                 if(owner!==recognitionOwner){
-                    const old=recognitionOwner;recognitionOwner=owner;clearVisionCandidate();autoStaticLatched=true;autoNeutralSince=0;
+                    const old=recognitionOwner;recognitionOwner=owner;clearVisionCandidate();autoStaticLatched=!recognitionArbiter.safeStart;autoNeutralSince=0;
+                    if(owner==="local"&&recognitionArbiter.safeStart&&!manual)window.SadoSequenceStudio?.armAfterNeutral?.();
                     if(old==="local"&&!manual)window.SadoSequenceStudio?.interrupt?.();
                     if(old==="cloud"&&owner!=="cloud")window.SadoUzSLR?.requireNeutral?.();
                     const state=byId("recognitionRouteStatus");if(state)state.textContent=({cloud:"UzSLR · tashqi model",local:"Mahalliy tanish",static:"Shaxsiy statik ishoralar",guided:"Kalibrlash",waiting:"UzSLR ulanishi kutilmoqda",none:"Tanish vaqtincha to‘xtadi"})[owner];
@@ -3480,7 +3481,8 @@ Javobni FAQAT JSON formatida qaytar:
     let consentEpoch=0;
     byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){cameraCloudAbort?.abort();ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
     window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
-    document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
+    let resumeAfterVisibility=false;
+    document.addEventListener("visibilitychange",()=>{if(document.hidden){resumeAfterVisibility=!!currentStream||cameraOpening;pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}else if(resumeAfterVisibility){resumeAfterVisibility=false;resumeCamera();}});
 
 
     checkMuxAvailability().then(()=>{if(!document.body.classList.contains("speaking"))updateIdleVoiceStatus();});
