@@ -42,3 +42,16 @@ test("UzSLR rejects duplicate, missing and stale hand identities",()=>{
 test("camera lifecycle includes bounded recovery and capture-age filtering",()=>{
  const w=source("workspace.js");assert.match(w,/visionRecoveryCount<1/);assert.match(w,/arrived-results\.captureTime>1500/);assert.match(w,/track\.addEventListener\("ended"/);assert.match(w,/document\.hidden/);
 });
+
+test("scheduler skips duplicate frames, respects backpressure and cancels callbacks",async()=>{
+ const window={};vm.runInNewContext(source("vision.js"),{window});
+ let pending,handle=0,cancelled=0,release,count=0;
+ const video={readyState:2,currentTime:0,requestVideoFrameCallback(fn){pending=fn;return ++handle},cancelVideoFrameCallback(){cancelled++;pending=null}};
+ const scheduler=window.SadoVision.createFrameScheduler(video,()=>{count++;return new Promise(r=>release=r)});
+ const flush=()=>new Promise(r=>setImmediate(r));
+ const fire=t=>pending(t,{mediaTime:t});
+ scheduler.start();fire(1);await flush();assert.equal(count,1);fire(2);await flush();assert.equal(count,1);
+ release();await flush();fire(3);await flush();assert.equal(count,2);release();await flush();fire(3);await flush();assert.equal(count,2);scheduler.stop();assert.equal(cancelled,1);
+});
+test("metrics window is bounded and P95 uses nearest rank",()=>{const window={};vm.runInNewContext(source("vision.js"),{window});const m=window.SadoVision.createMetrics(4);for(const n of [1,2,3,4,100])m.push(n);assert.equal(m.summary().count,4);assert.equal(m.summary().p95,100);assert.equal(m.summary().p50,3);m.reset();assert.equal(m.summary().count,0)});
+test("point smoothing resets immediately on missing or stale detections",()=>{const window={};vm.runInNewContext(source("vision.js"),{window});const m=window.SadoVision.createPointSmoother();m.push(hand(.2),100);const p=m.push(hand(.21),140);assert.ok(p[0].x>.2&&p[0].x<.21);assert.equal(m.push([],150).length,0);assert.equal(m.push(hand(.7),160)[0].x,.7);assert.equal(m.push(hand(.1),1000)[0].x,.1)});
