@@ -18,8 +18,8 @@ function pack(result){
  const freshPose=(result.poseAge??Infinity)<2400&&pose.length===33;
  if(freshFace)put(face,0,468,3);if(freshPose)put(pose,1404,33,4);
  let right=hands[sides.indexOf("Right")],left=hands[sides.indexOf("Left")];
- if((!right||!left)&&hands.length===2&&hands.every(h=>h.length===21&&h.every(point))){const ordered=[...hands].sort((a,b)=>a[0].x-b[0].x);right=right||ordered.find(h=>h!==left)||ordered[0];left=left||ordered.find(h=>h!==right)||ordered[1]}
- const both=!!(right?.length===21&&left?.length===21&&right.every(point)&&left.every(point));
+ // Reject ambiguous identity instead of guessing from screen position.
+ const both=!!((result.handAge??0)<=550&&right!==left&&right?.length===21&&left?.length===21&&right.every(point)&&left.every(point));
  if(both){put(right,1536,21,3);put(left,1599,21,3)}
  return {landmarks:Array.from(out),hasBothHands:both,usable:both};
 }
@@ -29,11 +29,11 @@ function createGate(){let prev="",count=0;return {reset(){prev="";count=0},push(
 root.SadoUzSLRProtocol={labels,display,address,pack,prediction,validResponse,HOSTED,createGate};
 if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
-let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=false,lastSend=0;
+let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=false,lastSend=0,latestBoth=false,latestHandsAt=0;
 const gate=createGate();let retryAt=0,manualStop=false;
 function status(s){root.sadoLiveStatus?.(s);const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s;const summary=$("uzslrSummaryState");if(summary)summary.textContent=socket?.readyState===1?"Model ulangan":socket?"Ulanmoqda":"Model ulanmagan"}
 function stop(message="Model ulanmagan. Shaxsiy ishoralar mavjud bo‘lsa, mahalliy tanish ishlaydi."){
- epoch++;retryAt=performance.now()+2500;clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;gate.reset();
+ epoch++;retryAt=performance.now()+2500;clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;latestBoth=false;latestHandsAt=0;gate.reset();
  const old=socket;socket=null;if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
  if($("uzslrConnect")){$("uzslrConnect").disabled=false;$("uzslrDisconnect").disabled=true;status(message)}
 }
@@ -57,7 +57,7 @@ function connect(){
    let msg;try{if(typeof event.data!=="string"||event.data.length>8192)throw Error();msg=JSON.parse(event.data)}catch{stop("Server javobi noto‘g‘ri.");return}
    if(!validResponse(msg)){stop("UzSLR protokoliga mos kelmadi.");return}
    if(!sent.both){if(++neutral>=6){root.sadoLivePrediction?.("",null);latched=false;needsNeutral=false;gate.reset();status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
-   neutral=0;if(needsNeutral||latched||!sent.usable)return;
+   neutral=0;if(needsNeutral||latched||!sent.usable||!latestBoth||performance.now()-latestHandsAt>1500){gate.reset();return;}
    if(msg.prediction!==null)root.sadoLivePrediction?.(display(msg.prediction),msg.confidence);const word=gate.push(msg);if(word){
     latched=true;
     if($("sequenceAuto")?.checked)root.sadoSequenceWrite?.(word);else root.sadoSequenceCandidate?.(word);
@@ -71,8 +71,10 @@ function feed(result){
  if(!socket||socket.readyState!==1)return false;
  if(!$("uzslrConsent").checked){stop("Ulanish to‘xtatildi.");return false}
  if(!root.sadoSequenceCameraReady?.())return true;
- if(result.updated!=="hands"||pending||performance.now()-lastSend<45)return true;
- const data=pack(result);
+ if(result.updated!=="hands")return true;
+ const data=pack(result);latestBoth=data.hasBothHands;latestHandsAt=performance.now();
+ if(!latestBoth){gate.reset();root.sadoLivePrediction?.("",null);}
+ if(pending||performance.now()-lastSend<45)return true;
  // Upstream supports zero-filled missing face/pose groups. Never fabricate landmarks.
  if(!data.hasBothHands){data.landmarks.fill(0);status("UzSLR: ikkala qo‘lni kameraga ko‘rsating.")}
  if(needsNeutral&&data.hasBothHands)return true;
