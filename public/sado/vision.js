@@ -10,7 +10,7 @@
     const left=normalize(result.leftHandLandmarks,21),right=normalize(result.rightHandLandmarks,21);
     return {multiHandLandmarks:[left,right].filter(h=>h.length),leftHandLandmarks:left,rightHandLandmarks:right,faceLandmarks:normalize(result.faceLandmarks,478),poseLandmarks:normalize(result.poseLandmarks,33)};
   }
-  function workerSession({lite,delegate,signal}){
+  function workerSession({lite,delegate,signal,timeout=12000}){
     if(!global.Worker||!global.OffscreenCanvas||!global.createImageBitmap)return Promise.reject(new Error("Worker vision unsupported"));
     return new Promise((resolve,reject)=>{
       if(signal?.aborted){reject(new Error("Cancelled"));return;}
@@ -23,13 +23,13 @@
         if(!ready)reject(error);
       }
       signal?.addEventListener("abort",abort,{once:true});
-      initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),20000);
+      initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),timeout);
       worker.onerror=e=>shutdown(new Error(e.message||"Vision worker error"));
       worker.onmessageerror=()=>shutdown(new Error("Vision worker message error"));
       worker.onmessage=({data:m})=>{
         if(closed)return;
         if(m.type==="ready"&&!ready){ready=true;name=m.name;clearTimeout(initTimer);resolve({
-          name,worker:true,lite,models:m.models||[],
+          name,worker:true,lite,delegate,models:m.models||[],
           onResults(fn){callback=fn},
           async send({image,maxEdge=480}){
             if(closed||pending||capturing)throw new Error("Vision unavailable or busy");
@@ -63,14 +63,18 @@
       try{worker.postMessage({type:"init",lite,delegate})}catch(e){shutdown(e)}
     });
   }
-  async function create({lite=false,signal}={}){
-    const options=lite?[[true,"GPU"],[true,"CPU"]]:[[false,"GPU"],[false,"CPU"],[true,"GPU"],[true,"CPU"]];
+  async function create({lite=false,signal,prefer="GPU"}={}){
+    const delegates=prefer==="CPU"?["CPU","GPU"]:["GPU","CPU"];
+    const options=(lite?[true]:[false,true]).flatMap(light=>delegates.map(delegate=>[light,delegate]));
+    const deadline=performance.now()+36000,errors=[];
     for(const [light,delegate] of options){
       if(signal?.aborted)throw new Error("Cancelled");
-      try{return await workerSession({lite:light,delegate,signal})}catch(e){if(signal?.aborted)throw e;}
+      const remaining=deadline-performance.now();if(remaining<1000)break;
+      try{return await workerSession({lite:light,delegate,signal,timeout:Math.min(12000,remaining)})}
+      catch(e){if(signal?.aborted)throw e;errors.push(delegate+": "+String(e?.message||e));}
     }
     if(signal?.aborted)throw new Error("Cancelled");
-    throw new Error("Local worker unavailable. Continue by text.");
+    throw new Error("Local worker unavailable: "+errors.join("; "));
   }
   function dots(ctx,points,w,h,color,radius,filter=()=>true){
     ctx.fillStyle=color;ctx.beginPath();
@@ -110,7 +114,7 @@
     }};
   }
   // Video-driven scheduling: at most one inference per presented frame and no backlog.
-  function createFrameScheduler(video,run,allowed=()=>true){
+  function createFrameScheduler(video,run,allowed=()=>true,onError=()=>{}){
     let active=false,handle=null,kind="",running=false,epoch=0,last=-1;
     function schedule(){
       if(!active||handle!==null)return;
@@ -122,7 +126,7 @@
       const time=meta?.mediaTime??video.currentTime;
       if(running||!allowed(now)||video.readyState<2||!Number.isFinite(time)||time===last)return;
       last=time;running=true;const token=epoch;
-      Promise.resolve().then(()=>{if(active&&epoch===token)return run(now,meta)}).catch(()=>{}).finally(()=>{if(epoch===token)running=false});
+      Promise.resolve().then(()=>{if(active&&epoch===token)return run(now,meta)}).catch(error=>{if(epoch===token)onError(error)}).finally(()=>{if(epoch===token)running=false});
     }
     return {start(){if(active)return;active=true;last=-1;schedule()},stop(){active=false;epoch++;running=false;last=-1;if(handle!==null){if(kind==="video")video.cancelVideoFrameCallback?.(handle);else global.cancelAnimationFrame(handle);handle=null}}};
   }
@@ -139,5 +143,24 @@
       last=now;return prev;
     }};
   }
-  global.SadoVision={create,normalizeResult,draw,createHandSmoother,createFrameScheduler,createMetrics,createPointSmoother};
+  // Recognition ownership is explicit: only the selected source may publish a result.
+  function recognitionRoute({mode="auto",cloud=false,cloudReady=false,local=false,manual=false,guided=false,busy=false}={}){
+    if(busy)return "none";if(guided)return "guided";if(manual)return "local";
+    if(mode==="local")return "local";
+    if(mode==="cloud")return cloud&&cloudReady?"cloud":"waiting";
+    if(cloud&&cloudReady)return "cloud";
+    return local?"local":"static";
+  }
+  // Bound frame quality independently from the browser's display frame rate.
+  function createQualityController(){
+    let edge=480,slow=0,fast=0;
+    return {reset(){edge=480;slow=0;fast=0},push(ms){
+      if(!Number.isFinite(ms)||ms<0)return edge;
+      if(ms>145){slow++;fast=0;if(slow>=6){edge=Math.max(384,edge-48);slow=0}}
+      else if(ms<65){fast++;slow=0;if(fast>=30){edge=Math.min(640,edge+48);fast=0}}
+      else{slow=0;fast=0}
+      return edge;
+    },get edge(){return edge}};
+  }
+  global.SadoVision={create,normalizeResult,draw,createHandSmoother,createFrameScheduler,createMetrics,createPointSmoother,recognitionRoute,createQualityController};
 })(window);
