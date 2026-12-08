@@ -30,13 +30,14 @@ root.SadoUzSLRProtocol={labels,display,address,pack,prediction,validResponse,HOS
 if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
 let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=false,lastSend=0,latestBoth=false,latestHandsAt=0,gestureEpoch=0;
-const gate=createGate();let retryAt=0,manualStop=false;
+const gate=createGate();let retryAt=0,manualStop=false,failures=0;
 function status(s){root.sadoLiveStatus?.(s);const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s;const summary=$("uzslrSummaryState");if(summary)summary.textContent=socket?.readyState===1?"Model ulangan":socket?"Ulanmoqda":"Model ulanmagan"}
 function stop(message="Model ulanmagan. Shaxsiy ishoralar mavjud bo‘lsa, mahalliy tanish ishlaydi."){
- epoch++;retryAt=performance.now()+2500;clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;latestBoth=false;latestHandsAt=0;gestureEpoch++;gate.reset();
+ epoch++;retryAt=performance.now()+Math.min(30000,2500*2**Math.min(failures,4));clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;latestBoth=false;latestHandsAt=0;gestureEpoch++;gate.reset();root.sadoLivePrediction?.("",null);
  const old=socket;socket=null;if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
  if($("uzslrConnect")){$("uzslrConnect").disabled=false;$("uzslrDisconnect").disabled=true;status(message)}
 }
+function failed(message){failures++;stop(message)}
 function connect(){
  if(socket)return;
  manualStop=false;
@@ -47,15 +48,16 @@ function connect(){
  const generation=epoch;
  try{
   const s=new WebSocket(url);socket=s;$("uzslrConnect").disabled=true;$("uzslrDisconnect").disabled=false;
-  timer=setTimeout(()=>{if(generation===epoch)stop("Server javob bermadi. Qayta ulanishni sinang.")},20000);
+  timer=setTimeout(()=>{if(generation===epoch)failed("Server javob bermadi. Qayta ulanishni sinang.")},20000);
   s.onopen=()=>{if(generation!==epoch)return;clearTimeout(timer);timer=null;status("Ulandi. Ikkala qo‘l bilan ishorani bajaring.")};
-  s.onerror=()=>{if(generation===epoch)stop("Ulanish xatosi. Server manzili va ruxsatini tekshiring.")};
-  s.onclose=()=>{if(generation===epoch)stop("Server bilan aloqa uzildi.")};
+  s.onerror=()=>{if(generation===epoch)failed("Ulanish xatosi. Server manzili va ruxsatini tekshiring.")};
+  s.onclose=()=>{if(generation===epoch)failed("Server bilan aloqa uzildi.")};
   s.onmessage=event=>{
    if(generation!==epoch||!pending||!request)return;
    clearTimeout(timer);timer=null;pending=false;const sent=request;request=null;
    let msg;try{if(typeof event.data!=="string"||event.data.length>8192)throw Error();msg=JSON.parse(event.data)}catch{stop("Server javobi noto‘g‘ri.");return}
-   if(!validResponse(msg)){stop("UzSLR protokoliga mos kelmadi.");return}
+   if(!validResponse(msg)){failed("UzSLR protokoliga mos kelmadi.");return}
+   failures=0;if(!root.sadoUzSLRCameraReady?.()||sent.gestureEpoch!==gestureEpoch||performance.now()-sent.at>1500){gate.reset();return;}
    if(!sent.both){if(++neutral>=6){root.sadoLivePrediction?.("",null);latched=false;needsNeutral=false;gate.reset();status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
    neutral=0;if(needsNeutral||latched||!sent.usable||!latestBoth||sent.gestureEpoch!==gestureEpoch||performance.now()-sent.at>1500||performance.now()-latestHandsAt>1500){gate.reset();return;}
    if(msg.prediction!==null)root.sadoLivePrediction?.(display(msg.prediction),msg.confidence);const word=gate.push(msg);if(word){
@@ -72,7 +74,7 @@ function feed(result){
  if(!$("uzslrConsent").checked){stop("Ulanish to‘xtatildi.");return false}
  if(!root.sadoUzSLRCameraReady?.())return true;
  if(result.updated!=="hands")return true;
- const data=pack(result);if(latestBoth!==data.hasBothHands){gestureEpoch++;gate.reset();}latestBoth=data.hasBothHands;latestHandsAt=performance.now();
+ const data=pack(result);if(latestBoth!==data.hasBothHands){gestureEpoch++;neutral=0;gate.reset();}latestBoth=data.hasBothHands;latestHandsAt=performance.now();
  if(!latestBoth){gate.reset();root.sadoLivePrediction?.("",null);}
  if(pending||performance.now()-lastSend<45)return true;
  // Upstream supports zero-filled missing face/pose groups. Never fabricate landmarks.
@@ -81,7 +83,7 @@ function feed(result){
  if(latched&&data.hasBothHands)return true;
  if(socket.bufferedAmount>32768)return true;
  const both=data.hasBothHands;pending=true;request={both,usable:data.usable,gestureEpoch,at:performance.now()};lastSend=performance.now();const generation=epoch;
- try{socket.send(JSON.stringify({landmarks:data.landmarks,hasBothHands:both}));timer=setTimeout(()=>{if(generation===epoch)stop("Model javobi kechikdi. Qayta ulaning.")},5000)}catch{stop("Ma’lumot yuborilmadi.")}
+ try{socket.send(JSON.stringify({landmarks:data.landmarks,hasBothHands:both}));timer=setTimeout(()=>{if(generation===epoch)failed("Model javobi kechikdi. Qayta ulaning.")},5000)}catch{stop("Ma’lumot yuborilmadi.")}
  return true;
 }
 root.SadoUzSLR={feed,stop,active:()=>!!socket,ensure(){if(!manualStop&&performance.now()>=retryAt&&$("uzslrConsent")?.checked&&!socket&&root.sadoUzSLRCameraReady?.())connect()},init(){
