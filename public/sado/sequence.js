@@ -15,8 +15,8 @@ function frame(result,t,aspect=1){
  const body=pOk&&pScale>.035,center=body?mean(pose[11],pose[12]):{x:.5,y:.45,z:0},scale=body?pScale:.28;
  const fOk=valid(face,478)&&(result.faceAge??Infinity)<1500&&dist(face[33],face[263],aspect)>.02;
  const slots=[null,null];
- const hands=(result.multiHandLandmarks||[]).filter(h=>valid(h,21)).slice(0,2);
- const labels=result.handedness||[];
+ const pairs=(result.multiHandLandmarks||[]).map((h,i)=>({h,label:result.handedness?.[i]||""})).filter(p=>valid(p.h,21)).slice(0,2);
+ const hands=pairs.map(p=>p.h),labels=pairs.map(p=>p.label);
  if(hands.length===1){slots[labels[0]==="Left"?0:labels[0]==="Right"?1:hands[0][0].x<center.x?0:1]=hands[0]}
  else if(hands.length===2){
   if(labels[0]!==labels[1]&&labels.every(x=>x==="Left"||x==="Right")){hands.forEach((h,i)=>slots[labels[i]==="Left"?0:1]=h)}
@@ -93,7 +93,7 @@ function createStream(){
  let frames=[],neutralAt=null,armed=true,lastTime=null,missingAt=null;
  function reset(requireNeutral=true){frames=[];neutralAt=null;missingAt=null;lastTime=null;armed=!requireNeutral}
  function push(f){
-  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D)return null;
+  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D||!f.x.every(Number.isFinite)){reset(true);return null;}
   if(lastTime!==null&&(f.t<=lastTime||f.t-lastTime>1500))reset(true);
   lastTime=f.t;const present=!!(f.x[0]||f.x[66]);
   if(!present){
@@ -103,7 +103,7 @@ function createStream(){
    armed=true;return null;
   }
   if(!armed){neutralAt=null;return null}
-  if(neutralAt!==null&&f.t-neutralAt>=1500)frames=[];
+  if(neutralAt!==null&&f.t-neutralAt>=420)frames=[];
   neutralAt=null;missingAt=null;
   if(frames.length&&(f.t-frames[0].t>8000||frames.length>=MAX_SAMPLES)){reset(true);return null}
   frames.push(f);return null;
