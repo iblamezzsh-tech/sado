@@ -92,7 +92,7 @@ test("stale results are discarded rather than shown as fresh evidence",async()=>
  const cam=stream(),h=harness({getUserMedia:async()=>cam},async()=>({onResults(f){this.cb=f},send(){const d=deferred();this.finish=()=>{this.cb(obs([.3],["Left"]));d.resolve()};return d.promise},close(){}}));
  await h.engine.start();await tick();h.advance(100);await tick();
  const model=h.engine.session.model;model.finish();await tick();assert.equal(h.received.length,1);
- h.advance(200);await tick();h.advance(1000);model.finish();await tick();assert.equal(h.received.length,1);h.engine.stop();
+ h.advance(200);await tick();h.advance(1000);model.finish();await tick();assert.equal(h.received.filter(r=>r.h.length>0).length,1);assert.equal(h.received.at(-1).h.length,0);assert.equal(h.engine.session.hands.length,0);h.engine.stop();
 });
 test("camera overlay is not redrawn for identical presentation frames",async()=>{
  const cam=stream(),h=harness({getUserMedia:async()=>cam},async()=>({onResults(f){this.cb=f},async send(){this.cb(obs([.3],["Left"]))},close(){}}));

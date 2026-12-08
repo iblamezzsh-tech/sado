@@ -930,6 +930,14 @@ test("camera uses native video, aspect-correct dots, and stops tracks when navig
  await expect(video).toBeVisible();await expect(canvas).toHaveAttribute("width","960");await expect(canvas).toHaveAttribute("height","540");
  expect(await canvas.evaluate(el=>{const c=el as HTMLCanvasElement;return c.getContext("2d")!.getImageData(0,0,1,1).data[3]})).toBe(0);
  await expect.poll(()=>page.evaluate(()=>Number((window as unknown as {sadoMock:{sent:number}}).sadoMock.sent))).toBeGreaterThan(1);
+ await expect.poll(async()=>Number(await stage.getAttribute("data-inference-fps"))).toBeGreaterThan(0);
+ await page.locator(".studio-tools > summary").click();
+ await page.locator(".camera-diagnostics > summary").click();
+ await expect(page.locator("#cameraMetricResolution")).toHaveText("960 × 540");
+ await expect(page.locator("#cameraMetricVideo")).toContainText("FPS");
+ await expect(page.locator("#cameraMetricP95")).toContainText("ms");
+ await page.locator(".studio-tools > summary").click();
+
  await page.locator('.command-tab[data-view="tts"]').click();await expect(stage).toHaveAttribute("data-camera-state","paused");
  expect(await page.evaluate(()=>{const streams=(window as unknown as {sadoTestStreams:MediaStream[]}).sadoTestStreams;return streams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))})).toBeTruthy();
  await expect.poll(()=>page.evaluate(()=>Number((window as unknown as {sadoMock:{closed:number}}).sadoMock.closed))).toBeGreaterThan(0);
