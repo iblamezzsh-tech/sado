@@ -105,7 +105,7 @@
     let latestHands = [], latestFace = [], latestPose = [];
     let visionAbort=null, overlayDirty=true, videoRaf=0, slowFrames=0, inferenceEdge=480, visionEpoch = 0, visionLoading = false, visionLite = false, visionFailure = false, visionErrors = 0, frameDelay = 90, nextFrameAt = 0, lastVisionFrame = 0, frameSequence = 0, lastVideoTime = -1, lastVisionPaint = 0;
     let isVisionBusy = false;
-    let visionRecoveryCount=0, visionLatency=0, visionFps=0, previousHandFrame=0, actualLite=false, faceSmoother=null, poseSmoother=null, cameraCloudAbort=null, visionMetrics=null, cameraOpening=false;
+    let visionRecoveryCount=0, visionLatency=0, visionFps=0, previousHandFrame=0, actualLite=false, faceSmoother=null, poseSmoother=null, cameraCloudAbort=null, visionMetrics=null, cameraOpening=false, recognitionOwner="none", qualityController=null, preferredDelegate="GPU", streamMuted=false;
     let freeSince = 0, freeBlocked = false;
 
     function getAllAvailableSigns() {
@@ -410,7 +410,7 @@
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
-        window.SadoSequenceStudio?.stop();window.SadoUzSLR?.stop();autoStaticLatched=false;autoNeutralSince=0;
+        window.SadoSequenceStudio?.interrupt?.();window.SadoUzSLR?.stop();recognitionOwner="none";autoStaticLatched=true;autoNeutralSince=0;
         visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
         latestHands=[];latestFace=[];latestPose=[];frameSequence=0;visionLatency=0;visionFps=0;previousHandFrame=0;actualLite=visionLite;visionMetrics?.reset();faceSmoother?.reset();poseSmoother?.reset();
@@ -435,10 +435,10 @@
         updateVisionStatus("Yuklanmoqda",true);
         setBadge("📷","Kuzatuv modeli yuklanmoqda…");
         try {
-            const model=await window.SadoVision.create({lite,signal:controller.signal});
+            const model=await window.SadoVision.create({lite,signal:controller.signal,prefer:preferredDelegate});
             if(generation!==visionEpoch||cameraGeneration!==cameraRequest||!currentStream){model.close();return;}
             handsModel=model;actualLite=model.lite;visionLoading=false;visionErrors=0;frameDelay=90;nextFrameAt=0;
-            visionMetrics=window.SadoVision.createMetrics();faceSmoother=window.SadoVision.createPointSmoother();poseSmoother=window.SadoVision.createPointSmoother();
+            qualityController=window.SadoVision.createQualityController();visionMetrics=window.SadoVision.createMetrics();faceSmoother=window.SadoVision.createPointSmoother();poseSmoother=window.SadoVision.createPointSmoother();
             // Full tracking remains enabled under load.
             updateVisionStatus(model.name,true);
             setBadge("📷","Model tayyor. Birinchi kadr tahlil qilinmoqda…");
@@ -453,12 +453,22 @@
                 if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length){smoothedHands=[];handSmoother?.reset();}}
                 latestFace=faceSmoother.push(results.faceLandmarks||[],arrived);latestPose=poseSmoother.push(results.poseLandmarks||[],arrived);overlayDirty=true;
                 updateVisionStatus(model.name);
-                if(window.SadoUzSLR?.active()&&(window.SadoSequenceStudio?.active()||window.SadoSequenceStudio?.autoActive()||actualLite||guided||isVisionBusy))window.SadoUzSLR.stop("Mahalliy tahlil boshlandi; UzSLR uzildi.");
-                if(!actualLite&&!guided&&!isVisionBusy&&!window.SadoSequenceStudio?.active()&&!window.SadoSequenceStudio?.autoActive())window.SadoUzSLR?.ensure();
-                if (isVisionBusy||results.updated!=="hands") return;
-                if (guided) { guidedTick(latestHands); return; }
-                if(window.SadoSequenceStudio?.feed(results,(videoElement.videoWidth||640)/(videoElement.videoHeight||480))||window.SadoSequenceStudio?.active())return;
-                if(!actualLite&&window.SadoUzSLR?.feed(results))return;
+                const mode=byId("recognitionSource")?.value||"auto",consent=!!byId("uzslrConsent")?.checked;
+                const manual=!!window.SadoSequenceStudio?.manualActive?.();
+                if(!actualLite&&!guided&&!isVisionBusy&&!manual&&mode!=="local"&&consent)window.SadoUzSLR?.ensure();
+                const owner=window.SadoVision.recognitionRoute({mode,cloud:consent&&!actualLite,cloudReady:!!window.SadoUzSLR?.ready?.(),local:!!window.SadoSequenceStudio?.autoActive(),manual,guided:!!guided,busy:isVisionBusy});
+                if(owner!==recognitionOwner){
+                    const old=recognitionOwner;recognitionOwner=owner;clearVisionCandidate();autoStaticLatched=true;autoNeutralSince=0;
+                    if(old==="local"&&!manual)window.SadoSequenceStudio?.interrupt?.();
+                    if(owner==="cloud")window.SadoUzSLR?.requireNeutral?.();
+                    else if(old==="cloud")window.SadoUzSLR?.stop("Tanish manbasi o‘zgardi.");
+                    const state=byId("recognitionRouteStatus");if(state)state.textContent=({cloud:"UzSLR · tashqi model",local:"Mahalliy tanish",static:"Shaxsiy statik ishoralar",guided:"Kalibrlash",waiting:"UzSLR ulanishi kutilmoqda",none:"Tanish vaqtincha to‘xtadi"})[owner];
+                }
+                if((mode==="local"||manual||guided||isVisionBusy||actualLite)&&window.SadoUzSLR?.active())window.SadoUzSLR.stop("Mahalliy rejim.");
+                if (owner==="none"||owner==="waiting"||results.updated!=="hands") return;
+                if (owner==="guided") { guidedTick(latestHands); return; }
+                if (owner==="local"&&(window.SadoSequenceStudio?.feed(results,(videoElement.videoWidth||640)/(videoElement.videoHeight||480))||window.SadoSequenceStudio?.active()))return;
+                if(owner==="cloud"){window.SadoUzSLR?.feed(results);return;}
 
                 if (latestHands.length > 0) {
                     autoNeutralSince=0;
@@ -582,7 +592,7 @@
                 const elapsed=performance.now()-started;
                 visionLatency=visionLatency?visionLatency*.8+elapsed*.2:elapsed;visionMetrics?.push(elapsed);
                 frameDelay=Math.max(45,Math.min(450,frameDelay*.65+elapsed*1.10*.35));
-                if(elapsed>180){slowFrames=Math.min(12,slowFrames+1);if(slowFrames>=6)inferenceEdge=320;else if(slowFrames>=3)inferenceEdge=360;}else if(elapsed<95){slowFrames=Math.max(0,slowFrames-1);if(slowFrames===0)inferenceEdge=480;}
+                inferenceEdge=qualityController?.push(elapsed)||480;
                 nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
             }catch(error){
                 if(generation!==visionEpoch)return;
@@ -592,13 +602,13 @@
                     recoverVision("Kuzatuv xatosi");
                 }
             }finally{if(generation===visionEpoch&&seq===frameSequence)isSendingFrame=false;}
-        },now=>!!currentStream&&!document.hidden&&!visionLoading&&!visionFailure&&!isVisionBusy&&now>=nextFrameAt);
+        },now=>!!currentStream&&!streamMuted&&!document.hidden&&!visionLoading&&!visionFailure&&!isVisionBusy&&now>=nextFrameAt,error=>{console.warn("Vision scheduler",error);recoverVision("Kadr boshqaruvi xatosi");});
         aiLoopInterval.start();
     }
 
     function recoverVision(reason){
         if(!currentStream||document.hidden)return;
-        if(visionRecoveryCount<1){visionRecoveryCount++;setBadge("📷","Kuzatuv qayta ishga tushirilmoqda…");void resetHands();return;}
+        if(visionRecoveryCount<1){preferredDelegate=handsModel?.delegate==="GPU"?"CPU":"GPU";visionRecoveryCount++;setBadge("📷","Kuzatuv qayta ishga tushirilmoqda…");void resetHands();return;}
         clearVision();visionFailure=true;updateVisionStatus(reason,true);byId("cameraFallback").hidden=false;
         setBadge("⚠️","Kuzatuv to‘xtadi. Kamerani qayta yoqing yoki yengil rejimni tanlang.");
     }
@@ -606,7 +616,7 @@
     async function initCamera() {
         const request = ++cameraRequest;
         cameraOpening=true;cameraCloudAbort?.abort();
-        visionRecoveryCount=0;
+        visionRecoveryCount=0;preferredDelegate="GPU";streamMuted=false;
         clearVision();
         const stage=document.querySelector(".studio-camera");
         stage.dataset.cameraState="opening";
@@ -653,7 +663,12 @@
         videoElement.srcObject = stream;
         const facing=stream.getVideoTracks()[0]?.getSettings?.().facingMode||preferredFacing;
         stage.dataset.mirror=facing==="environment"?"false":"true";
-        for(const track of stream.getVideoTracks())track.addEventListener("ended",()=>{if(request!==cameraRequest||currentStream!==stream)return;pauseCamera();byId("studioCameraState").textContent="Kamera uzildi";byId("studioCameraHint").textContent="Kamerani qayta yoqing";},{once:true});
+        for(const track of stream.getVideoTracks()){
+          const current=()=>request===cameraRequest&&currentStream===stream;
+          track.addEventListener("ended",()=>{if(!current())return;pauseCamera();byId("studioCameraState").textContent="Kamera uzildi";byId("studioCameraHint").textContent="Kamerani qayta yoqing";},{once:true});
+          track.addEventListener("mute",()=>{if(!current())return;streamMuted=true;expireTracking();byId("studioCameraState").textContent="Kamera signali uzildi";});
+          track.addEventListener("unmute",()=>{if(!current())return;streamMuted=false;byId("studioCameraState").textContent="Kamera faol";});
+        }
         try { await videoElement.play(); } catch (_) {if(request===cameraRequest){pauseCamera();byId("studioCameraHint").textContent="Video ijrosini boshlash uchun kamerani qayta yoqing";}return;}
         if (request !== cameraRequest) return;
         stage.dataset.cameraState="active";
@@ -2405,10 +2420,12 @@ Javobni FAQAT JSON formatida qaytar:
 
     const cleanCustomWord = (raw) => String(raw || "").replace(/[<>&"`]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
 
-    function saveCustomSigns() { try { localStorage.setItem("sado_custom_signs", JSON.stringify(CUSTOM_SIGNS)); } catch (_) {} }
+    function saveCustomSigns() { try { if(byId("customSignPersist")?.checked){localStorage.setItem("sado_custom_signs",JSON.stringify(CUSTOM_SIGNS));localStorage.setItem("sado_custom_signs_consent","yes");}else{localStorage.removeItem("sado_custom_signs");localStorage.removeItem("sado_custom_signs_consent");} } catch (_) {} }
 
     function loadCustomSigns() {
         try {
+            const consent=localStorage.getItem("sado_custom_signs_consent")==="yes";if(byId("customSignPersist"))byId("customSignPersist").checked=consent;
+            if(!consent){localStorage.removeItem("sado_custom_signs");return;}
             const arr = JSON.parse(localStorage.getItem("sado_custom_signs") || "[]");
             if (Array.isArray(arr)) CUSTOM_SIGNS = arr.filter(s => s && typeof s.word === "string" && s.word.trim().length>0&&s.word.length<=40&&Array.isArray(s.vec) && s.vec.length === 63 && s.vec.every(v=>Number.isFinite(v)&&Math.abs(v)<=100)&&Number.isFinite(s.thr)&&s.thr>=.25&&s.thr<=.5).slice(0,20);
         } catch (_) {}
@@ -2965,6 +2982,8 @@ Javobni FAQAT JSON formatida qaytar:
     // ---- ishga tushirish ----
     loadCal();
     loadCustomSigns();
+    byId("customSignPersist")?.addEventListener("change",saveCustomSigns);
+    byId("recognitionSource")?.addEventListener("change",()=>{window.SadoSequenceStudio?.interrupt?.();window.SadoUzSLR?.stop("Tanish manbasi o‘zgardi.");recognitionOwner="none";clearVisionCandidate();autoStaticLatched=true;autoNeutralSince=0;});
     try { signalOn = localStorage.getItem("sado_signal") !== "0"; } catch (_) {}
     byId("signGuideList").addEventListener("click", (e) => {
         const b = e.target.closest("[data-del]");
@@ -2998,7 +3017,7 @@ Javobni FAQAT JSON formatida qaytar:
     }, {passive:true});
     // ---- kamera: faqat "Qo‘l ishoralari" bo‘limida ishlaydi ----
     function pauseCamera() {
-        setCandidate(""); cameraRequest++;cameraOpening=false;cameraCloudAbort?.abort();
+        setCandidate(""); cameraRequest++;cameraOpening=false;streamMuted=false;cameraCloudAbort?.abort();
         if (typeof cancelGuided === "function") cancelGuided("");
         if (aiLoopInterval) { aiLoopInterval.stop(); aiLoopInterval = null; }
         if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
@@ -3479,8 +3498,10 @@ Javobni FAQAT JSON formatida qaytar:
 
 
     checkMuxAvailability().then(()=>{if(!document.body.classList.contains("speaking"))updateIdleVoiceStatus();});
-    window.sadoSequenceCameraReady=()=>!!currentStream&&handsReady&&!!lastVisionFrame&&performance.now()-lastVisionFrame<=1500&&!document.hidden&&!visionLoading&&!visionFailure&&!guided&&!isVisionBusy;
-    window.sadoUzSLRCameraReady=()=>window.sadoSequenceCameraReady()&&!actualLite;
+    window.sadoSequenceCameraReady=()=>!!currentStream&&!streamMuted&&handsReady&&!!lastVisionFrame&&performance.now()-lastVisionFrame<=1500&&!document.hidden&&!visionLoading&&!visionFailure&&!guided&&!isVisionBusy;
+    window.sadoUzSLRCameraReady=()=>window.sadoSequenceCameraReady()&&!actualLite&&byId("recognitionSource")?.value!=="local";
+    window.sadoRecognitionOwner=()=>recognitionOwner;
+    window.sadoCloudCandidate=word=>{if(recognitionOwner==="cloud")setCandidate(word);};
     window.sadoLiveStatus=message=>{const el=byId("liveSignStatus");if(el&&el.textContent!==message)el.textContent=message};
     window.sadoLivePrediction=(word,confidence)=>{const el=byId("liveSignPreview");if(!el)return;el.hidden=!word;el.textContent=word?"AI taxmini: "+word+" · "+Math.round(confidence*100)+"% (tekshirilmagan)":""};
     window.sadoSequenceWrite=writeAutomaticSign;
