@@ -214,13 +214,13 @@
   }
   // Keep one engine per isolated gesture; brief occlusions do not switch owners.
   function createRecognitionArbiter(){
-    let owner="none",absentAt=null,modeBefore="",manualBefore=false,oneSince=null;
-    function reset(){owner="none";absentAt=null;modeBefore="";manualBefore=false;oneSince=null}
+    let owner="none",absentAt=null,modeBefore="",manualBefore=false,oneSince=null,safeStart=false;
+    function reset(){owner="none";absentAt=null;modeBefore="";manualBefore=false;oneSince=null;safeStart=false}
     function select(input){
       const {mode="auto",manual=false,guided=false,busy=false,cloud=false,cloudReady=false,local=false,hands=0,now=0,localPending=false}=input;
       if(mode!==modeBefore||manual!==manualBefore){owner="none";absentAt=null;oneSince=null;}
       modeBefore=mode;manualBefore=manual;
-      const base=recognitionRoute(input);
+      safeStart=false;const base=recognitionRoute(input);
       if(mode!=="auto"||manual||guided||busy){owner=base;return owner}
       if(owner==="cloud"&&(!cloud||!cloudReady)){owner=local?"local":"static";oneSince=null;return owner}
       if(owner==="none"||owner==="waiting"||owner==="guided"){
@@ -230,7 +230,7 @@
         if(absentAt===null)absentAt=now;
         if(now-absentAt>=420)oneSince=null;
       }else{
-        const newGesture=absentAt!==null&&now-absentAt>=420;absentAt=null;
+        const newGesture=absentAt!==null&&now-absentAt>=420;safeStart=newGesture;absentAt=null;
         if(newGesture&&!localPending){owner=hands>=2&&cloud&&cloudReady?"cloud":local?"local":"static";oneSince=null}
         // A cloud gesture cannot handle one hand; wait out a short occlusion before local fallback.
         if(owner==="cloud"&&hands===1){if(oneSince===null)oneSince=now;if(now-oneSince>=250)owner=local?"local":"static";}
@@ -238,7 +238,7 @@
       }
       return owner;
     }
-    return {select,reset};
+    return {select,reset,get safeStart(){return safeStart}};
   }
   global.SadoVision={create,normalizeResult,draw,createHandSmoother,createFrameScheduler,createMetrics,createPointSmoother,recognitionRoute,createQualityController,createRecognitionArbiter};
 })(window);
