@@ -453,7 +453,7 @@
                 if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length){smoothedHands=[];handSmoother?.reset();}}
                 latestFace=faceSmoother.push(results.faceLandmarks||[],arrived);latestPose=poseSmoother.push(results.poseLandmarks||[],arrived);overlayDirty=true;
                 updateVisionStatus(model.name);
-                if(window.SadoUzSLR?.active()&&(window.SadoSequenceStudio?.active()||guided||isVisionBusy))window.SadoUzSLR.stop("Mahalliy tahlil boshlandi; UzSLR uzildi.");
+                if(window.SadoUzSLR?.active()&&(window.SadoSequenceStudio?.active()||window.SadoSequenceStudio?.autoActive()||actualLite||guided||isVisionBusy))window.SadoUzSLR.stop("Mahalliy tahlil boshlandi; UzSLR uzildi.");
                 if(!actualLite&&!guided&&!isVisionBusy&&!window.SadoSequenceStudio?.active()&&!window.SadoSequenceStudio?.autoActive())window.SadoUzSLR?.ensure();
                 if (isVisionBusy||results.updated!=="hands") return;
                 if (guided) { guidedTick(latestHands); return; }
@@ -791,7 +791,7 @@
         }
     }
 
-    async function geminiGenerateCore(parts, { json = true, timeoutMs = 30000 } = {}) {
+    async function geminiGenerateCore(parts, { json = true, timeoutMs = 30000, signal } = {}) {
         if (navigator.onLine === false) throw gError("NETWORK", 0, "internet yo‘q");
         const key = (document.getElementById("apiKey")?.value || "").trim();
         if (!key) throw new Error("NO_KEY");
@@ -810,6 +810,8 @@
                 else if (withThinking && /^gemini-2\.5/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 };
 
                 const ctrl = new AbortController();
+                if(signal?.aborted)throw new Error("Cancelled");
+                const abort=()=>ctrl.abort();signal?.addEventListener("abort",abort,{once:true});
                 const timer = setTimeout(() => ctrl.abort(), timeoutMs);
                 let resp;
                 try {
@@ -822,9 +824,9 @@
                 } catch (e) {
                     throw gError("NETWORK", 0, ctrl.signal.aborted ? "javob vaqti tugadi" : "brauzer so‘rovni yubora olmadi");
                 } finally {
-                    clearTimeout(timer);
+                    clearTimeout(timer);signal?.removeEventListener("abort",abort);
                 }
-
+                if(signal?.aborted)throw new Error("Cancelled");
                 if (resp.ok) {
                     const data = await resp.json();
                     const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
@@ -846,8 +848,8 @@
         throw lastErr;
     }
 
-    async function geminiJSON(parts) {
-        const text = await geminiGenerate(parts, { json: true });
+    async function geminiJSON(parts,signal) {
+        const text = await geminiGenerate(parts, { json: true, signal });
         const cleaned = text.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
         try {
             return JSON.parse(cleaned);
@@ -872,6 +874,8 @@
         }
 
         isVisionBusy = true;
+        cameraCloudAbort?.abort();const cloudController=new AbortController();cameraCloudAbort=cloudController;
+        window.SadoUzSLR?.stop("Bulut tahlili boshlandi.");window.SadoSequenceStudio?.interrupt?.();
         setBadge("🤖", "AI qo‘l ishorasini o‘qimoqda...");
         const prof = AUDIENCE_PROFILES[currentAudienceKey];
         const cameraAtCapture = cameraRequest;
@@ -894,9 +898,9 @@ Javobni FAQAT JSON formatida qaytar:
             const parsed = await geminiJSON([
                 { text: prompt },
                 { inline_data: { mime_type: "image/jpeg", data: base64Image } }
-            ]);
+            ],cloudController.signal);
 
-            if (cameraAtCapture !== cameraRequest || prof !== AUDIENCE_PROFILES[currentAudienceKey] || !byId("cloudConsent").checked) return;
+            if (cloudController.signal.aborted || cameraAtCapture !== cameraRequest || prof !== AUDIENCE_PROFILES[currentAudienceKey] || !byId("cloudConsent").checked) return;
             const soz = stripEmoji(String(parsed.soz || "")).trim();
             if (!soz) {
                 setBadge("🖐️", "Qo‘l ishorasi aniq ko‘rinmadi. Qo‘lni kameraga yaqinroq va yorug‘roq joyda tuting");
@@ -905,10 +909,11 @@ Javobni FAQAT JSON formatida qaytar:
 
             setCandidate(soz); setBadge("", `AI taxmini: ${soz} — tekshiring va tasdiqlang`);
         } catch (err) {
+            if(cloudController.signal.aborted||cameraAtCapture!==cameraRequest)return;
             console.error("Erkin ishora xatosi:", err);
             setBadge("⚠️", geminiErrorText(err));
         } finally {
-            isVisionBusy = false;
+            if(cameraCloudAbort===cloudController){cameraCloudAbort=null;isVisionBusy=false;}
         }
     }
 
@@ -3468,7 +3473,7 @@ Javobni FAQAT JSON formatida qaytar:
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
-    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
+    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){cameraCloudAbort?.abort();ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o‘chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo‘q.";}});
     window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
 
