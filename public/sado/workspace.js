@@ -249,7 +249,7 @@
     function invalidateDraft() { sentenceRequest++; approvedDraft = false; draftWords = []; const field = byId("approvedSentence"); if(field) field.value = ""; finalSentenceEl.innerText = uiT("Natija shu yerda chiqadi..."); setSentenceLoading(false); }
     function showDraft(text, words) { draftWords = [...words]; approvedDraft = false; finalSentenceEl.innerText = text; byId("approvedSentence").value = text; animateSentence(); }
     function addWordFromCamera(word) {
-        const cleanWord = (word || "").trim();
+        const cleanWord = SadoCore.cleanText(word, 120);
         if (!cleanWord) return;
         invalidateDraft(); collectedWords.push(cleanWord); renderWordsBuffer(); onWordAdded();
     }
@@ -420,7 +420,7 @@
     function voteGesture(label) {
         gestureHistory.push(label);
         if (gestureHistory.length > GESTURE_WINDOW) gestureHistory.shift();
-        const counts = {};
+        const counts = Object.create(null);
         for (const l of gestureHistory) counts[l] = (counts[l] || 0) + 1;
         let best = "", bestN = 0;
         for (const k in counts) if (counts[k] > bestN) { best = k; bestN = counts[k]; }
@@ -435,12 +435,13 @@
 
         if (typeof Hands === "undefined") return;
         try {
-            if (handsModel && typeof handsModel.close === "function") handsModel.close();
+            if (handsModel && typeof handsModel.close === "function") Promise.resolve(handsModel.close()).catch(()=>{});
         } catch (_) {}
 
+        handsModel = null;
         try {
             handsModel = new Hands({
-                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+                locateFile: (file) => `/sado/vendor/hands/${file}`
             });
             handsModel.setOptions({
                 maxNumHands: 2,
@@ -455,7 +456,7 @@
                 handsReady = true;
                 const raw = results.multiHandLandmarks || [];
                 // juda kichik (uzoqdagi) qo'llarni e’tiborsiz qoldiramiz
-                const valid = raw.filter(h => D3(h[0], h[9]) > 0.05);
+                const valid = raw.filter(h => SadoCore.validHand(h) && D3(h[0], h[9]) > 0.05);
                 latestHands = valid.length ? smoothLandmarks(valid) : [];
                 if (!valid.length) smoothedHands = [];
                 if (isVisionBusy) return;
@@ -526,9 +527,11 @@
     function startVideoLoop() {
         if (videoLoopRunning) return;
         videoLoopRunning = true;
+        let lastFrame=-1;
         function render() {
             if (!currentStream) { videoLoopRunning = false; return; }
-            if (videoElement.readyState >= 2) {
+            if (videoElement.readyState >= 2 && videoElement.currentTime!==lastFrame) {
+                lastFrame=videoElement.currentTime;
                 canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
                 canvasCtx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
                 for (const lm of latestHands) {
@@ -541,25 +544,25 @@
         requestAnimationFrame(render);
     }
 
-    let aiLoopInterval = null;
+    let aiLoopInterval = null, aiNextAt=0, aiDelay=80;
     function startAILoop() {
         if (aiLoopInterval) clearInterval(aiLoopInterval);
+        aiNextAt=0;aiDelay=80;
         aiLoopInterval = setInterval(async () => {
             if (isSendingFrame && Date.now() - sendStartedAt > (handsReady ? 2500 : 20000)) {
                 resetHands();
                 return;
             }
-            if (!handsModel || isSendingFrame || isVisionBusy) return;
+            if (document.hidden || !handsModel || isSendingFrame || isVisionBusy || performance.now()<aiNextAt) return;
             if (!videoElement.srcObject || videoElement.readyState < 2) return;
 
             isSendingFrame = true;
             sendStartedAt = Date.now();
-            try {
-                await handsModel.send({ image: videoElement });
-            } catch (_) {
-                isSendingFrame = false;
-            }
-        }, 80);
+            const started=performance.now(),model=handsModel;
+            try { await model.send({ image: videoElement }); }
+            catch (_) { if(model===handsModel)isSendingFrame=false; }
+            finally {if(model===handsModel){aiDelay=SadoCore.adaptiveDelay(aiDelay,performance.now()-started);aiNextAt=started+aiDelay}}
+        }, 40);
     }
 
     async function initCamera() {
@@ -573,8 +576,9 @@
             currentStream.getTracks().forEach(t => t.stop());
             currentStream = null;
         }
+        const lowPower=(navigator.hardwareConcurrency||8)<=4 || (navigator.deviceMemory||8)<=4;
         const attempts = [
-            { video: { facingMode: preferredFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+            { video: { facingMode: preferredFacing, width: { ideal: lowPower?640:1280 }, height: { ideal: lowPower?480:720 }, frameRate:{ideal:lowPower?24:30} }, audio: false },
             { video: { facingMode: preferredFacing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
             { video: { facingMode: preferredFacing }, audio: false },
             { video: true, audio: false }
@@ -622,6 +626,7 @@
     // Model nomlari kalitning o'zidan so'rab olinadi (ListModels); bo'lmasa quyidagi ro'yxat ishlatiladi.
     const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
     const GEMINI_BASE = "/api/cloud/gemini";
+    let cloudAbort=new AbortController();
     let geminiModelList = null;
     let geminiChecked = false;
     let geminiWorkingModel = null;
@@ -673,7 +678,7 @@
     }
 
     // Avval sarlavha bilan, ulanish xatosi bo'lsa ?key= usuli bilan yuboradi
-    async function gFetch(url, key, init) { if (!byId("cloudConsent").checked) throw new Error("CLOUD_DISABLED"); return fetch(url, init); }
+    async function gFetch(url, key, init={}) { if (!byId("cloudConsent").checked) throw new Error("CLOUD_DISABLED"); const headers=new Headers(init.headers);headers.set("x-sado-consent","1");return fetch(url,{...init,headers,signal:AbortSignal.any([cloudAbort.signal,...(init.signal?[init.signal]:[])])}); }
 
     function pickGeminiModels(names) {
         const verOf = (s) => s.split(".").map(Number);
@@ -795,17 +800,7 @@
         throw lastErr;
     }
 
-    async function geminiJSON(parts) {
-        const text = await geminiGenerate(parts, { json: true });
-        const cleaned = text.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
-        try {
-            return JSON.parse(cleaned);
-        } catch (_) {
-            const m = cleaned.match(/\{[\s\S]*\}/);
-            if (m) { try { return JSON.parse(m[0]); } catch (_) {} }
-            throw new Error("G_PARSE");
-        }
-    }
+    async function geminiJSON(parts) { return SadoCore.parseAI(await geminiGenerate(parts, {json:true})); }
 
     async function detectFreeSignWithAI() {
         if (isVisionBusy) return;
@@ -846,7 +841,7 @@ Javobni FAQAT JSON formatida qaytar:
             ]);
 
             if (cameraAtCapture !== cameraRequest || prof !== AUDIENCE_PROFILES[currentAudienceKey] || !byId("cloudConsent").checked) return;
-            const soz = stripEmoji(String(parsed.soz || "")).trim();
+            const soz = SadoCore.cleanText(stripEmoji(typeof parsed.soz==="string"?parsed.soz:""),120);
             if (!soz) {
                 setBadge("🖐️", "Qo'l ishorasi aniq ko'rinmadi. Qo'lni kameraga yaqinroq va yorug'roq joyda tuting");
                 return;
@@ -1177,7 +1172,7 @@ Javobni FAQAT JSON formatida qaytar:
                 resp = await fetch(muxBase() + "/tts", {
                     method: "POST",
                     headers: { "Content-Type": "application/json", "x-sado-consent": "1" },
-                    body: JSON.stringify(body)
+                    body: JSON.stringify(body), signal:AbortSignal.any([cloudAbort.signal,AbortSignal.timeout(30000)])
                 });
             } catch (_) {
                 throw new Error("NETWORK");
@@ -1193,8 +1188,7 @@ Javobni FAQAT JSON formatida qaytar:
             const buf = await muxReadAudio(resp, key);
             muxSpeakerMode = mode;
             try { localStorage.setItem(STORE.speaker, mode); } catch (_) {}
-            if (muxAudioCache.size > 60) muxAudioCache.delete(muxAudioCache.keys().next().value);
-            muxAudioCache.set(cacheKey, buf);
+            if(buf.byteLength<=2*1024*1024&&ttsCanUseMux()){if (muxAudioCache.size >= 12) muxAudioCache.delete(muxAudioCache.keys().next().value);muxAudioCache.set(cacheKey, buf);}
             return buf.slice(0);
         }
         throw lastErr;
@@ -1621,7 +1615,7 @@ Javobni FAQAT JSON formatida qaytar:
                 const parsed = await geminiJSON([{ text: prompt }]);
 
                 if (request !== sentenceRequest) return;
-                parsed.gap = polishSentence(parsed.gap);
+                parsed.gap = polishSentence(SadoCore.cleanText(parsed.gap,600));
                 if (parsed.gap.length < 2) throw new Error("G_PARSE");
                 showDraft(parsed.gap, words);
                 return;
@@ -1855,16 +1849,20 @@ Javobni FAQAT JSON formatida qaytar:
         return encodeWav(rendered.getChannelData(0), rate);
     }
 
-    async function transcribeWithMuxlisa(blob) {
+    async function transcribeWithMuxlisa(blob,request=micRequest) {
+        const consent=cloudAbort.signal;
+        const active=()=>request===micRequest&&!consent.aborted&&byId("cloudConsent").checked;
+        if(!active())return;
         setMicState("busy");
         setSpeechMessage("Muxlisa AI nutqni matnga aylantirmoqda...");
         try {
             const wav = await blobToWav16k(blob);
+            if(!active())return;
             const form = new FormData();
             form.append("audio", wav, "audio.wav");
             let resp;
             try {
-                resp = await fetch(muxBase() + "/stt", { method: "POST", headers: { "x-sado-consent": "1" }, body: form });
+                resp = await fetch(muxBase() + "/stt", { method: "POST", headers: { "x-sado-consent": "1" }, body: form, signal:AbortSignal.any([consent,AbortSignal.timeout(30000)]) });
             } catch (_) {
                 throw new Error("NETWORK");
             }
@@ -1876,16 +1874,18 @@ Javobni FAQAT JSON formatida qaytar:
                 throw new Error("HTTP " + resp.status + (t ? ": " + t.slice(0, 120) : ""));
             }
             const data = await resp.json();
-            const text = (deepFindString(data, ["text", "transcript", "transcription", "result"]) || "").trim();
+            if(!active())return;
+            const text = SadoCore.cleanText(deepFindString(data, ["text", "transcript", "transcription", "result"]),12000);
             setSvc("mux", "ok");
             if (text) showTranscript(text);
             else setSpeechMessage("Nutq aniqlanmadi. Balandroq va aniqroq gapirib, qayta urinib ko'ring.");
         } catch (e) {
+            if(!active())return;
             console.warn("Muxlisa STT xatosi:", e);
             if (e.message !== "NO_KEY") setSvc("mux", "fail");
             setSpeechMessage(muxErrorText(e));
         } finally {
-            setMicState("idle");
+            if(active())setMicState("idle");
         }
     }
 
@@ -1926,7 +1926,7 @@ Javobni FAQAT JSON formatida qaytar:
                     setSpeechMessage("Ovoz eshitilmadi. Mikrofonga yaqinroq va aniqroq gapirib, qayta urinib ko'ring.");
                     return;
                 }
-                await transcribeWithMuxlisa(new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" }));
+                await transcribeWithMuxlisa(new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" }),request);
             };
 
             recorder.start(250);
@@ -2308,8 +2308,9 @@ Javobni FAQAT JSON formatida qaytar:
     function loadCal() {
         try {
             const c = JSON.parse(localStorage.getItem("sado_cal") || "null");
-            if (c && typeof c.extStraight === "number" && typeof c.thumbAway === "number") {
-                CAL = { ...CAL_DEFAULT, ...c };
+            const validated=SadoCore.validateCalibration(c,CAL_DEFAULT);
+            if (validated) {
+                CAL = validated;
                 calibrated = true;
             }
         } catch (_) {}
@@ -2356,7 +2357,7 @@ Javobni FAQAT JSON formatida qaytar:
     function loadCustomSigns() {
         try {
             const arr = JSON.parse(localStorage.getItem("sado_custom_signs") || "[]");
-            if (Array.isArray(arr)) CUSTOM_SIGNS = arr.filter(s => s && typeof s.word === "string" && Array.isArray(s.vec) && s.vec.length === 63 && s.thr > 0);
+            CUSTOM_SIGNS = SadoCore.validateSigns(arr);
         } catch (_) {}
     }
 
@@ -2705,7 +2706,7 @@ Foydalanuvchi nomidan aytiladigan 3 ta qisqa, tabiiy javob gapini ${uiLocale()==
 Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
                 const parsed = await geminiJSON([{ text: prompt }]);
                 replies = (Array.isArray(parsed.javoblar) ? parsed.javoblar : [])
-                    .map(r => stripEmoji(String(r)).trim()).filter(Boolean).slice(0, 3);
+                    .filter(r=>typeof r==="string").map(r => SadoCore.cleanText(stripEmoji(r),240)).filter(Boolean).slice(0, 3);
             } catch (e) {
                 console.warn("Tezkor javob (AI):", e);
                 note = geminiErrorText(e);
@@ -2959,6 +2960,7 @@ Javobni FAQAT JSON formatida qaytar:
         isSendingFrame = false;
         latestHands = [];
         resetGestureState();
+        setBadge("","Kamera o'chiq");
     }
 
     function resumeCamera() {
@@ -3115,7 +3117,7 @@ Javobni FAQAT JSON formatida qaytar:
         const apply = () => {
 
         if (currentView === "stt" && name !== "stt") {
-            if (micState === "opening" || micState === "rec") {
+            if (micState === "opening" || micState === "rec" || micState === "busy") {
                 micRequest++;
                 stopRecording();
                 setMicState("idle");
@@ -3420,9 +3422,9 @@ Javobni FAQAT JSON formatida qaytar:
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
-    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();byId("cloudStatus").textContent="Bulut xizmatlari o'chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo'q.";}});
-    window.addEventListener("pagehide",()=>{pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
-    document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();stopRecording();try{browserRec?.stop()}catch{}}});
+    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){cloudAbort.abort();cloudAbort=new AbortController();micRequest++;quickToken++;ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();stopRecording();setMicState("idle");byId("cloudStatus").textContent="Bulut xizmatlari o'chiq.";return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;byId("cloudStatus").textContent=x.gemini||x.mux?"Rozilik berildi. Bulut xizmatlari mavjud.":"Serverda bulut xizmatlari sozlanmagan.";checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)byId("cloudStatus").textContent="Server bilan aloqa yo'q.";}});
+    window.addEventListener("pagehide",()=>{micRequest++;cloudAbort.abort();pauseCamera();stopRecording();stopSpeaking();try{browserRec?.stop()}catch{}});
+    document.addEventListener("visibilitychange",()=>{if(document.hidden){micRequest++;pauseCamera();stopRecording();setMicState("idle");try{browserRec?.stop()}catch{}}});
 
 
     checkMuxAvailability().then(()=>{if(!document.body.classList.contains("speaking"))updateIdleVoiceStatus();});

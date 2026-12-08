@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import ts from "typescript";
+import vm from "node:vm";
+const src=ts.transpileModule(fs.readFileSync("lib/cloud-validation.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const sandbox={exports:{},Response,Buffer,TextDecoder};
+vm.runInNewContext(src,sandbox);
+const {validateJSON,validateBody}=sandbox.exports;
+test("TTS accepts bounded text only",()=>{assert.equal(validateJSON(["mux","tts"],{text:"Salom",speaker:"asomiddin"}),true);assert.equal(validateJSON(["mux","tts"],{text:"x".repeat(6001)}),false);assert.equal(validateJSON(["mux","tts"],{text:"x",url:"https://example.org"}),false);});
+test("Gemini only accepts bounded generation schema",()=>{const input={contents:[{parts:[{text:"Salom"}]}],generationConfig:{maxOutputTokens:800}};assert.equal(validateJSON(["gemini"],input),true);assert.equal(validateJSON(["gemini"],{...input,generationConfig:{maxOutputTokens:10000}}),false);assert.equal(validateJSON(["gemini"],{...input,tools:[]}),false);});
+test("malformed or unexpected content types rejected",async()=>{assert.equal(await validateBody(["mux","tts"],"application/json",Buffer.from("not json")),false);assert.equal(await validateBody(["mux","tts"],"text/plain",Buffer.from('{"text":"x"}')),false);});

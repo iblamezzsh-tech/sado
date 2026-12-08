@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const context=vm.createContext({});
+vm.runInContext(fs.readFileSync("public/sado/core.js","utf8"),context);
+const c=context.SadoCore;
+test("Uzbek normalization and text bounds",()=>{assert.equal(c.normalizeUz("O‘zbek gʻ"),"O'zbek g'");assert.equal(c.cleanText("abcd",2),"ab");assert.equal(c.cleanText(123),"");});
+test("AI output rejects malformed and non-object payloads",()=>{assert.equal(c.parseAI('{"gap":"Salom"}').gap,"Salom");for(const x of ["[]","null","garbage","{\"x\":1} trailing"])assert.throws(()=>c.parseAI(x),/G_PARSE/);});
+test("personal signs reject malformed stored vectors and cap entries",()=>{const sign={word:"Salom",vec:Array(63).fill(.2),thr:.3};assert.equal(c.validateSigns(Array(30).fill(sign)).length,20);assert.equal(c.validateSigns([{...sign,vec:Array(63).fill(NaN)},{...sign,thr:999}]).length,0);});
+test("adaptive inference bounds and landmark shape",()=>{assert.equal(c.adaptiveDelay(80,0),80);assert.equal(c.adaptiveDelay(300,10000),300);assert.equal(c.validHand(Array(21).fill({x:.2,y:.3,z:0})),true);assert.equal(c.validHand([]),false);});

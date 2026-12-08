@@ -164,6 +164,7 @@ export default function ParticleWordmark(){
     if(drift>2)displaced++;peak=Math.max(peak,drift);
    }
    if(tick>0){pointer.px=px;pointer.py=py;pointer.speedX*=.7;pointer.speedY*=.7}
+   if(!active&&!assembly&&peak<=.35){for(const p of dots){p.x=p.hx;p.y=p.hy;p.vx=p.vy=0}peak=0;displaced=0}
    energy=peak;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
    // Both themes use the same moving particle geometry and spring simulation.

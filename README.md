@@ -11,3 +11,6 @@ Node 22+, npm install, npm run dev. npm test, npm run typecheck, npm run build, 
 - Gemini image suggestions are unverified and never added to the dictionary automatically. No general sign-language translation claim.
 - Cloud integration requires credentials, provider response verification, privacy review and device tests. External audio URLs are rejected pending a safe provider-specific flow.
 - No trained Uzbek model: collect consented labeled sequences, evaluate signer-disjoint holdouts, publish error rates and abstention thresholds.
+
+## Core hardening
+Vision assets are copied from the pinned MediaPipe dependency at dev/build time; no runtime third-party CDN is needed for hand tracking. A full offline navigation/PWA is not provided. Cloud POST requests require explicit consent signaling, validated request bodies and rate budgets. Production cloud requires a configured Redis-compatible REST quota service; without it, cloud availability is false and local modes remain available. Preview/development use bounded process-local quotas unless configured. Origin/consent checks are not authentication; use operator-controlled access and provider budget caps for public pilots. No trained Uzbek sign model or measured recognition accuracy is claimed.

@@ -1,7 +1,7 @@
 import {test,expect,type Page} from "@playwright/test";
 async function pickLocale(page:Page,scope:string,locale:string){const root=page.locator(scope);await root.locator("[data-locale-trigger]").click();await root.locator(`[data-locale-option="${locale}"]`).click();}
 test("welcome remains centered and cannot scroll at desktop and mobile dimensions",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  for(const [width,height] of [[1363,586],[1280,720],[1920,1080],[390,844],[360,640],[320,568],[844,390]]){
   await page.setViewportSize({width,height});await page.goto("/");
   await expect(page.locator("#startBtn")).toBeEnabled();
@@ -22,21 +22,21 @@ test("welcome remains centered and cannot scroll at desktop and mobile dimension
   await expect(page.locator("#cloudConsent")).not.toBeChecked();await expect(page.locator("#acceptGesture")).toBeDisabled();
  }
 });
-test("start opens audience selection",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();await expect(page.locator("#intro")).toBeHidden();});
+test("start opens audience selection",async({page})=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();await expect(page.locator("#intro")).toBeHidden();});
 test("cloud disabled without operator opt-in",async({request})=>{const r=await request.get("/api/cloud/status");expect(await r.json()).toEqual({gemini:false,mux:false});});
 
-test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".resonance-field").evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
+test("reduced motion preserves layout and stops background motion",async({page})=>{await page.emulateMedia({reducedMotion:"reduce"});await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await expect(page.locator("#welcome-title")).toBeInViewport();expect(await page.locator(".resonance-field").evaluate(el=>getComputedStyle(el).animationName)).toBe("none");});
 
-test("motion switch pauses and resumes the unified signal",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();const toggle=page.getByRole("button",{name:"Animatsiyani to'xtatish"});await toggle.click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.locator(".resonance-field")).toHaveCSS("animation-name","none");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","none");await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","playing");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","resonance-wave");});
-test("paused motion starts without animated transition and moves focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal button").first()).toBeFocused();});
+test("motion switch pauses and resumes the unified signal",async({page})=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();const toggle=page.getByRole("button",{name:"Animatsiyani to'xtatish"});await toggle.click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.locator(".resonance-field")).toHaveCSS("animation-name","none");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","none");await page.getByRole("button",{name:"Animatsiyani yoqish"}).click();await expect(page.locator("#intro")).toHaveAttribute("data-motion","playing");await expect(page.locator(".eq i").first()).toHaveCSS("animation-name","resonance-wave");});
+test("paused motion starts without animated transition and moves focus",async({page})=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();await expect(page.locator("#audienceModal button").first()).toBeFocused();});
 
-test("motion preference survives a reload",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();await page.reload();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.getByRole("button",{name:"Animatsiyani yoqish"})).toBeVisible();});
-test("capture welcome desktop and mobile",async({page},testInfo)=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());for(const [width,height] of [[1440,900],[390,844]]){await page.setViewportSize({width,height});await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.waitForTimeout(1400);await page.screenshot({path:testInfo.outputPath("welcome-"+width+".png"),animations:"allow"});}});
+test("motion preference survives a reload",async({page})=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await page.getByRole("button",{name:"Animatsiyani to'xtatish"}).click();await page.reload();await expect(page.locator("#intro")).toHaveAttribute("data-motion","paused");await expect(page.getByRole("button",{name:"Animatsiyani yoqish"})).toBeVisible();});
+test("capture welcome desktop and mobile",async({page},testInfo)=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());for(const [width,height] of [[1440,900],[390,844]]){await page.setViewportSize({width,height});await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.waitForTimeout(1400);await page.screenshot({path:testInfo.outputPath("welcome-"+width+".png"),animations:"allow"});}});
 
-test("welcome loads its bundled typography instead of system fallback",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await page.evaluate(async()=>{await document.fonts.ready});expect(await page.evaluate(()=>document.fonts.check('800 64px "Manrope Variable"',"SadoAI"))).toBeTruthy();await expect(page.locator(".wordmark-sado")).toHaveCSS("font-family",/Manrope Variable/);await expect(page.locator(".sado-description")).toHaveCSS("font-family",/Manrope Variable/);});
+test("welcome loads its bundled typography instead of system fallback",async({page})=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await page.evaluate(async()=>{await document.fonts.ready});expect(await page.evaluate(()=>document.fonts.check('800 64px "Manrope Variable"',"SadoAI"))).toBeTruthy();await expect(page.locator(".wordmark-sado")).toHaveCSS("font-family",/Manrope Variable/);await expect(page.locator(".sado-description")).toHaveCSS("font-family",/Manrope Variable/);});
 
 test("start stages the real destination before the welcome exits, then unlocks it",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();
  await page.locator("#startBtn").click();
  const modal=page.locator("#audienceModal");
@@ -54,7 +54,7 @@ test("start stages the real destination before the welcome exits, then unlocks i
  await expect(modal.locator("button").first()).toBeFocused();
 });
 test("capture transition destination desktop and mobile",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  for(const [width,height] of [[1440,900],[390,844]]){
   await page.setViewportSize({width,height});await page.goto("/");
   await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();
@@ -68,10 +68,10 @@ test("capture transition destination desktop and mobile",async({page},testInfo)=
  }
 });
 
-test("entry signal cleans up on viewport resize and preserves keyboard focus",async({page})=>{await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();await expect(page.locator(".sado-entry-signal")).toHaveCount(1);await page.setViewportSize({width:390,height:844});await expect(page.locator("#intro")).toBeHidden();await expect(page.locator(".sado-entry-signal")).toHaveCount(0);await expect(page.locator("#audienceModal button").first()).toBeFocused();});
+test("entry signal cleans up on viewport resize and preserves keyboard focus",async({page})=>{await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();await page.locator("#startBtn").click();await expect(page.locator(".sado-entry-signal")).toHaveCount(1);await page.setViewportSize({width:390,height:844});await expect(page.locator("#intro")).toBeHidden();await expect(page.locator(".sado-entry-signal")).toHaveCount(0);await expect(page.locator("#audienceModal button").first()).toBeFocused();});
 
 test("context onboarding presents four real options and remains responsive",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  for(const [width,height] of [[1365,600],[390,844],[320,568]]){
   await page.setViewportSize({width,height});await page.goto("/");
@@ -88,7 +88,7 @@ test("context onboarding presents four real options and remains responsive",asyn
 });
 
 test("command bar tracks real context and direct navigation",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  for(const [width,height] of [[1365,768],[390,844],[320,568]]){
@@ -107,7 +107,7 @@ test("command bar tracks real context and direct navigation",async({page},testIn
 });
 
 test("context match cut commits exactly once and leaves the real workspace usable",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  for(const [width,height,key,label] of [[1365,768,"director","Rahbariyat"],[390,844,"hospital","Tibbiyot"]] as const){
   await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
@@ -122,7 +122,7 @@ test("context match cut commits exactly once and leaves the real workspace usabl
  }
 });
 test("context selection completes safely when viewport changes mid-animation",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.goto("/");await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
  await page.locator('[data-audience="meeting"]').click();await expect(page.locator(".sado-context-handoff")).toHaveCount(1);
@@ -131,7 +131,7 @@ test("context selection completes safely when viewport changes mid-animation",as
 });
 
 test("context atmosphere reacts to pointer and has persistent motion control",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.setViewportSize({width:1365,height:768});await page.goto("/");
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.setViewportSize({width:1365,height:768});await page.goto("/");
  await page.locator("#startBtn").click();await expect(page.locator("#intro")).toBeHidden();
  const modal=page.locator("#audienceModal");await expect(modal).toHaveAttribute("data-context-motion","playing");
  await expect(modal.locator(".context-ribbon path")).toHaveCount(42);
@@ -148,7 +148,7 @@ test("context atmosphere reacts to pointer and has persistent motion control",as
 });
 
 test("entry signal is not mirrored and routes land at the four actual card illustrations",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  for(const [width,height] of [[1365,600],[1440,900],[390,844]]){
   await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
   const canvas=page.locator(".sado-entry-signal");await expect(canvas).toHaveCount(1);
@@ -172,7 +172,7 @@ test("entry signal is not mirrored and routes land at the four actual card illus
 });
 
 test("Human Resonance workspace preserves controls, state and search across all views",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  for(const [width,height] of [[1365,768],[390,844]]){
   await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
@@ -187,7 +187,7 @@ test("Human Resonance workspace preserves controls, state and search across all 
 });
 
 test("studio edition exposes real camera fallback and does not replace drafted text when adding phrases",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="teaching"]').click();
  await expect(page.locator("#studioCameraState")).toHaveText("Kamera ochilmadi");await expect(page.locator("#cameraFallback")).toBeVisible();
@@ -196,11 +196,11 @@ test("studio edition exposes real camera fallback and does not replace drafted t
  await page.locator("#tabAll").click();const first=page.locator(".atlas-open").first();const word=await first.locator("strong").textContent();await first.click();await expect(page.locator("#atlasReaderTitle")).toHaveText(word!);
 });
 
-test("workspace boot completes without uncaught runtime errors",async({page})=>{const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();expect(await page.evaluate(()=>Boolean((window as Window & {sadoWorkspaceReady?:boolean}).sadoWorkspaceReady))).toBeTruthy();await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();expect(errors).toEqual([]);});
+test("workspace boot completes without uncaught runtime errors",async({page})=>{const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");await expect(page.locator("#startBtn")).toBeEnabled();expect(await page.evaluate(()=>Boolean((window as Window & {sadoWorkspaceReady?:boolean}).sadoWorkspaceReady))).toBeTruthy();await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();expect(errors).toEqual([]);});
 
  test("cinematic welcome layers are decorative and preserve the primary action",async({page})=>{
  await page.emulateMedia({reducedMotion:"reduce"});
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   await page.setViewportSize(viewport);await page.goto("/");
   await expect(page.locator("#startBtn")).toBeEnabled();
@@ -217,7 +217,7 @@ test("workspace boot completes without uncaught runtime errors",async({page})=>{
 });
 
 test("welcome typography choreography settles without changing layout or replaying on pause",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.setViewportSize({width:1440,height:900});await page.goto("/");
  const intro=page.locator("#intro"),logo=page.locator("#welcome-title"),copy=page.locator(".sado-description");
  await expect(logo).toHaveAccessibleName("Sado AI");
@@ -237,7 +237,7 @@ test("welcome typography choreography settles without changing layout or replayi
 });
 
 test("luminous convergence canvas renders and keeps the welcome accessible",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  for(const [width,height] of [[1440,900],[390,844]]){
   await page.setViewportSize({width,height});await page.goto("/");
   const canvas=page.locator(".signal-sculpture");await expect(canvas).toHaveAttribute("data-ready","true");
@@ -256,7 +256,7 @@ test("luminous convergence canvas renders and keeps the welcome accessible",asyn
 });
 
  test("particle wordmark samples the real text, repels and reassembles",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.setViewportSize({width:1440,height:900});await page.goto("/");
  const title=page.locator("#welcome-title"),canvas=title.locator(".particle-wordmark");
  await expect(title).toHaveAccessibleName("Sado AI");await expect(canvas).toHaveAttribute("data-ready","true");
@@ -281,7 +281,7 @@ test("luminous convergence canvas renders and keeps the welcome accessible",asyn
  await page.locator("#startBtn").click();await expect(page.locator("#audienceModal")).toBeVisible();
 });
 test("particle logo has a stable reduced-motion rendering and native text fallback",async({page})=>{
- await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");
+ await page.emulateMedia({reducedMotion:"reduce"});await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");
  const logo=page.locator("#welcome-title"),canvas=logo.locator(".particle-wordmark");
  await expect(canvas).toHaveAttribute("data-ready","true");await expect(canvas).toHaveAttribute("data-displaced","0");
  await expect(logo).toHaveAccessibleName("Sado AI");
@@ -291,7 +291,7 @@ test("particle logo has a stable reduced-motion rendering and native text fallba
 });
 
 test("particle brush opens a visible field and recovers after a fast pass",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.setViewportSize({width:1440,height:900});await page.goto("/");
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.setViewportSize({width:1440,height:900});await page.goto("/");
  const logo=page.locator("#welcome-title"),canvas=logo.locator(".particle-wordmark");
  await expect(canvas).toHaveAttribute("data-ready","true");
  await expect(canvas).toHaveAttribute("data-displaced","0",{timeout:8000});
@@ -306,7 +306,7 @@ test("particle brush opens a visible field and recovers after a fast pass",async
 });
 
  test("Light to Language reveals the entire original paragraph, then rests",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");
  const intro=page.locator("#intro"),copy=page.locator(".sado-description"),glyphs=copy.locator(".copy-glyph");
  await expect(copy).toHaveText("Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
  await expect(glyphs).toHaveCount(120);
@@ -322,14 +322,14 @@ test("particle brush opens a visible field and recovers after a fast pass",async
  await expect(copy).toHaveText("Gapirish va eshitish imkoniyatlari cheklangan insonlar uchun imo-ishora, matn va ovoz orqali muloqot qilishga yordam beruvchi platforma.");
 });
 test("Light to Language respects reduced motion",async({page})=>{
- await page.emulateMedia({reducedMotion:"reduce"});await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.goto("/");
+ await page.emulateMedia({reducedMotion:"reduce"});await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.goto("/");
  const glyph=page.locator(".copy-glyph").last();
  await expect(glyph).toHaveCSS("animation-name","none");await expect(glyph).toHaveCSS("opacity","1");
  await expect(page.locator("#intro")).toHaveAttribute("data-copy-reveal","settled");
 });
 
 test("resonant command rail stays accessible and tracks selection at every width",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,568]]){
   await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
@@ -349,7 +349,7 @@ test("resonant command rail stays accessible and tracks selection at every width
 });
 
 test("context selection uses clear editorial copy and readable cards",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,568]]){
   await page.setViewportSize({width,height});await page.goto("/");await page.locator("#startBtn").click();
@@ -368,7 +368,7 @@ test("context selection uses clear editorial copy and readable cards",async({pag
 });
 
 test("context scene has one hidden scrollbar and keeps short-screen content reachable",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.setViewportSize({width:390,height:568});await page.goto("/");await page.locator("#startBtn").click();
  const modal=page.locator("#audienceModal");
  await expect(modal).toBeVisible();
@@ -382,7 +382,7 @@ test("context scene has one hidden scrollbar and keeps short-screen content reac
 });
 
 test("all four studio headings use the original instructions without duplicate titles",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.setViewportSize({width:390,height:844});await page.goto("/");
@@ -398,7 +398,7 @@ test("all four studio headings use the original instructions without duplicate t
 });
 
 test("environment portraits preserve readable content and respect motion preference",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  for(const width of [1440,390,320]){
   await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();
   const modal=page.locator("#audienceModal");await expect(modal.locator(".environment-visual")).toHaveCount(4);
@@ -413,7 +413,7 @@ test("environment portraits preserve readable content and respect motion prefere
 });
 
 test("environment portraits keep art and copy separate and restore current context on re-entry",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  for(const width of [1440,1024,768,600,390,320]){
   await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();
@@ -438,7 +438,7 @@ test("environment portraits keep art and copy separate and restore current conte
 });
 
 test("editorial context intro remains readable, decorative signal respects pause",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  for(const width of [1440,1024,390,320]){
   await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();
@@ -452,7 +452,7 @@ test("editorial context intro remains readable, decorative signal respects pause
 });
 
 test("signal studio preserves editable state and real text capacity across all four views",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  for(const width of [1440,1024,390,320]){
   await page.setViewportSize({width,height:844});await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="hospital"]').click();
@@ -471,7 +471,7 @@ test("signal studio preserves editable state and real text capacity across all f
 });
 
 test("Muxlisa TTS is reachable from voice studio without granting camera or microphone upload",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",route=>route.abort());
+ await page.route("**/sado/vendor/hands/**",route=>route.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.route("**/api/cloud/status",route=>route.fulfill({json:{gemini:false,mux:true}}));
@@ -490,7 +490,7 @@ test("Muxlisa TTS is reachable from voice studio without granting camera or micr
 });
 
 test("language switches persist and localized quick phrases preserve drafts",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
  await pickLocale(page,"#intro","ru");
@@ -510,7 +510,7 @@ test("language switches persist and localized quick phrases preserve drafts",asy
 });
 
 test("language selector sits left of conversation setting without overlapping navigation",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.goto("/");await pickLocale(page,"#intro","ru");
@@ -529,7 +529,7 @@ test("language selector sits left of conversation setting without overlapping na
 });
 
 test("light and dark themes preserve drafts and language and survive reload",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.goto("/");
@@ -551,7 +551,7 @@ test("light and dark themes preserve drafts and language and survive reload",asy
 });
 
 test("daylight particle ink redraws even with motion paused and studio status is readable",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.setViewportSize({width:1366,height:768});
@@ -590,7 +590,7 @@ test("daylight particle ink redraws even with motion paused and studio status is
 });
 
 test("porcelain daylight has distinct context art, active tab and camera viewing plane",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{localStorage.setItem("sado.theme","light");if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
@@ -617,7 +617,7 @@ test("porcelain daylight has distinct context art, active tab and camera viewing
 });
 
 test("daylight wordmark uses shared particle physics without a static plate or pigment fading",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.addInitScript(()=>localStorage.setItem("sado.theme","light"));
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
  const logo=page.locator("#welcome-title"),canvas=logo.locator(".particle-wordmark"),field=page.locator(".signal-sculpture");
@@ -689,7 +689,7 @@ test("daylight wordmark uses shared particle physics without a static plate or p
 
 
 test("signal lens controls: aligned labels, accessible menu and responsive viewport geometry",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
  const dock=page.locator("#intro .welcome-actions"),theme=dock.locator("[data-sado-theme-toggle]"),trigger=dock.locator("[data-locale-trigger]");
@@ -743,7 +743,7 @@ test("signal lens controls: aligned labels, accessible menu and responsive viewp
 });
 
 test("living signal optional guide is usable in both themes and all languages without blocking start",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());await page.emulateMedia({reducedMotion:"reduce"});
  await page.setViewportSize({width:1366,height:768});await page.goto("/");
  const guide=page.locator(".living-guide"),trigger=page.locator(".living-guide-trigger");
  for(const lang of ["uz","ru","en"]){
@@ -762,7 +762,7 @@ test("living signal optional guide is usable in both themes and all languages wi
 });
 
 test("locale control has no decorative progress line and turns only on a real language change",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"no-preference"});
  await page.addInitScript(()=>{
   const original=Element.prototype.animate;
@@ -799,7 +799,7 @@ test("locale control has no decorative progress line and turns only on a real la
 });
 
 test("theme accent is a centered 180-degree SVG arc in both themes and viewports",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.addInitScript(()=>{if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{throw new DOMException("Test camera blocked","NotAllowedError")}})});
  await page.goto("/");
@@ -824,7 +824,7 @@ test("theme accent is a centered 180-degree SVG arc in both themes and viewports
 });
 
 test("resonance atlas keeps editorial scale, full card reachability and preserved text in both themes",async({page},testInfo)=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  for(const theme of ["dark","light"]){
   // Explicitly set the preference before each fresh visit, without replacing application state.
@@ -862,7 +862,7 @@ test("resonance atlas keeps editorial scale, full card reachability and preserve
 });
 
 test("Uzbek interface uses straight apostrophes and keeps other locales functional",async({page})=>{
- await page.route("https://cdn.jsdelivr.net/**",r=>r.abort());
+ await page.route("**/sado/vendor/hands/**",r=>r.abort());
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
  const trigger=page.locator("#intro [data-locale-trigger]");
