@@ -22,5 +22,7 @@
  }
  const validHand=h=>Array.isArray(h)&&h.length===21&&h.every(p=>object(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.z===undefined||Number.isFinite(p.z)));
  const adaptiveDelay=(previous,elapsed)=>Math.max(70,Math.min(300,Math.round(previous*.8+Math.max(80,elapsed*1.2)*.2)));
- globalThis.SadoCore=Object.freeze({normalizeUz,cleanText,parseAI,validateSigns,validateCalibration,validHand,adaptiveDelay});
+ function combineSignals(signals){if(typeof AbortSignal.any==="function")return AbortSignal.any(signals);const c=new AbortController();const abort=()=>{for(const s of signals)s.removeEventListener("abort",abort);c.abort()};for(const s of signals){if(s.aborted){abort();break} s.addEventListener("abort",abort,{once:true})}return c.signal;}
+ const timeoutSignal=ms=>{if(typeof AbortSignal.timeout==="function")return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
+ globalThis.SadoCore=Object.freeze({combineSignals,timeoutSignal,normalizeUz,cleanText,parseAI,validateSigns,validateCalibration,validHand,adaptiveDelay});
 })();

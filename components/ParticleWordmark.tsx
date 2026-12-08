@@ -22,6 +22,7 @@ export default function ParticleWordmark(){
   const rendering=element?.getContext("2d");
   const mask=document.createElement("canvas"),sampling=mask.getContext("2d",{willReadFrequently:true});
   const plate=document.createElement("canvas"),pigment=plate.getContext("2d");
+  const rest=document.createElement("canvas"),restCtx=rest.getContext("2d");let restValid=false;
   if(!element||!heading||!intro||!rendering||!sampling||!pigment)return;
   const canvas=element,logo=heading,root=intro,ctx=rendering,mctx=sampling,pctx=pigment;
   const media=matchMedia("(prefers-reduced-motion: reduce)");
@@ -50,6 +51,7 @@ export default function ParticleWordmark(){
    dpr=Math.min(window.devicePixelRatio||1,coarse?1.6:2);
    radius=clamp(title.height*.29,coarse?19:25,coarse?32:46);
    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+   rest.width=canvas.width;rest.height=canvas.height;restValid=false;
    mask.width=width;mask.height=height;mctx.clearRect(0,0,width,height);
    plate.width=canvas.width;plate.height=canvas.height;pctx.setTransform(dpr,0,0,dpr,0,0);
    const spans=Array.from(logo.querySelectorAll<HTMLElement>(".wordmark-sado,.ai .ltr"));
@@ -167,6 +169,13 @@ export default function ParticleWordmark(){
    if(!active&&!assembly&&peak<=.35){for(const p of dots){p.x=p.hx;p.y=p.hy;p.vx=p.vy=0}peak=0;displaced=0}
    energy=peak;
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+   // Reuse stable pixels only outside the moving area. The local region is cleared and repainted with actual moving particles.
+   let clipped=false;
+   if(daylight&&restValid&&restCtx&&!assembly&&peak>0){
+    let x0=width,y0=height,x1=0,y1=0;
+    for(const p of dots){if(p.x===p.hx&&p.y===p.hy&&p.vx===0&&p.vy===0)continue;const pad=p.r*4+Math.hypot(p.vx,p.vy)*5+4;x0=Math.min(x0,p.x-pad,p.hx-pad);y0=Math.min(y0,p.y-pad,p.hy-pad);x1=Math.max(x1,p.x+pad,p.hx+pad);y1=Math.max(y1,p.y+pad,p.hy+pad)}
+    if(x1>x0&&y1>y0){x0=Math.max(0,Math.floor(x0*dpr)/dpr);y0=Math.max(0,Math.floor(y0*dpr)/dpr);x1=Math.min(width,Math.ceil(x1*dpr)/dpr);y1=Math.min(height,Math.ceil(y1*dpr)/dpr);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(rest,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();ctx.clearRect(x0,y0,x1-x0,y1-y0);clipped=true;}
+   }
    // Both themes use the same moving particle geometry and spring simulation.
    // The pigment canvas is a sampling source only: never composite an intact
    // glyph underneath the moving particles. Light ink is fully opaque and
@@ -207,7 +216,9 @@ export default function ParticleWordmark(){
     }
     ctx.fillStyle="#efffff";ctx.globalAlpha=.66;ctx.fill();
    }
-   ctx.globalAlpha=1;canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme=daylight?"light":"dark";canvas.dataset.renderMode=assembly?"assembling":peak>.35?"local-particles":"crisp";canvas.dataset.particleEngine="shared";
+   ctx.globalAlpha=1;if(clipped)ctx.restore();
+   if(daylight&&!assembly&&peak===0&&!restValid&&restCtx){restCtx.clearRect(0,0,rest.width,rest.height);restCtx.drawImage(canvas,0,0);restValid=true;}
+   canvas.dataset.displaced=String(displaced);canvas.dataset.inkTheme=daylight?"light":"dark";canvas.dataset.renderMode=assembly?"assembling":peak>.35?"local-particles":"crisp";canvas.dataset.particleEngine="shared";
   }
   function tick(now:number){
    raf=0;if(!visible()||isPaused())return;
@@ -250,7 +261,7 @@ export default function ParticleWordmark(){
   function onVisibility(){if(document.hidden)leave();sync()}
   const ro=new ResizeObserver(queueResize);ro.observe(logo);
   const state=new MutationObserver(sync);state.observe(root,{attributes:true,attributeFilter:["hidden","class","data-motion"]});
-  const themeObserver=new MutationObserver(()=>{if(!disposed&&dots.length){home();draw(0)}});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  const themeObserver=new MutationObserver(()=>{restValid=false;if(!disposed&&dots.length){home();draw(0)}});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   root.addEventListener("pointermove",move,{passive:true});root.addEventListener("pointerdown",down,{passive:true});
   root.addEventListener("pointerup",release);root.addEventListener("pointercancel",release);root.addEventListener("pointerleave",leave);
   document.addEventListener("visibilitychange",onVisibility);window.addEventListener("blur",leave);media.addEventListener("change",sync);
