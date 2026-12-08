@@ -2031,3 +2031,18 @@ body.speaking .studio-playback-state{color:#b7fff0}
 html[lang="ru"] .sado-command .command-tab,html[lang="en"] .sado-command .command-tab{white-space:normal}
 @media(max-width:560px){.sado-command .command-actions{gap:6px}.sado-command .command-actions .sado-language{font-size:11px;min-width:46px;padding:4px}.sado-command .command-actions .command-context{max-width:142px}}
 @media(max-width:350px){.sado-command .command-actions .command-context{max-width:110px}.sado-command .command-actions{gap:5px}.sado-command .command-context-copy{min-width:0}.sado-command .command-context-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* Vision Engine 2.0: native video and transparent landmark layer share one geometry.
+   No video pixels are copied through the main-thread canvas. */
+.view[data-studio] .studio-camera #input_video,
+.view[data-studio] .studio-camera #output_canvas{
+ display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;
+ transform:none;visibility:hidden;
+}
+.view[data-studio] .studio-camera #input_video{z-index:0}
+.view[data-studio] .studio-camera #output_canvas{z-index:1}
+.view[data-studio] .studio-camera[data-camera-state="active"] :is(#input_video,#output_canvas){visibility:visible}
+.view[data-studio] .studio-camera[data-mirror="true"] :is(#input_video,#output_canvas){transform:scaleX(-1)}
+/* Stop decorative scanning during live inference; keep camera reticle and all other page motion. */
+.view[data-studio] .studio-camera.live::after,
+.view[data-studio] .studio-camera[data-camera-state="active"] .camera-scan{animation:none;opacity:0}

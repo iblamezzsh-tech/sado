@@ -906,3 +906,31 @@ test("keyed microphone state and stale browser speech are isolated from conversa
  await expect(page.locator("#commandCurrent")).toHaveText("Text to speech");
  await expect(page.locator("#ttsInput")).toHaveValue("O'zbekcha");
 });
+
+test("camera uses native video, aspect-correct dots, and stops tracks when navigating",async({page})=>{
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.route("**/sado/vendor/hands/hands.js",route=>route.fulfill({contentType:"application/javascript",body:`
+ window.sadoMock={sent:0,closed:0};
+ window.Hands=class{
+ setOptions(){} onResults(cb){this.cb=cb}
+ async send(){window.sadoMock.sent++;this.cb({multiHandLandmarks:[Array.from({length:21},(_,i)=>({x:.3+(i%4)*.02,y:.25+i*.014,z:0}))],multiHandedness:[{label:"Right",score:.99}]});}
+ async close(){window.sadoMock.closed++}
+ };
+ `}));
+ await page.addInitScript(()=>{
+  const canvas=document.createElement("canvas");canvas.width=960;canvas.height=540;
+  const ctx=canvas.getContext("2d")!;
+  let n=0;setInterval(()=>{ctx.fillStyle="#29435a";ctx.fillRect(0,0,960,540);ctx.fillStyle="#ffffff";ctx.fillRect(n++%900,20,40,40)},33);
+  const streams:MediaStream[]=[];Object.assign(window,{sadoTestStreams:streams});
+  Object.defineProperty(navigator.mediaDevices,"getUserMedia",{value:async()=>{const stream=canvas.captureStream(30);streams.push(stream);return stream;}});
+ });
+ await page.goto("/");await page.locator("#startBtn").click();await page.locator('[data-audience="director"]').click();
+ const stage=page.locator(".studio-camera"),video=page.locator("#input_video"),canvas=page.locator("#output_canvas");
+ await expect(stage).toHaveAttribute("data-camera-state","active");await expect(stage).toHaveAttribute("data-tracking-state","ready",{timeout:12000});
+ await expect(video).toBeVisible();await expect(canvas).toHaveAttribute("width","960");await expect(canvas).toHaveAttribute("height","540");
+ expect(await canvas.evaluate(el=>{const c=el as HTMLCanvasElement;return c.getContext("2d")!.getImageData(0,0,1,1).data[3]})).toBe(0);
+ await expect.poll(()=>page.evaluate(()=>Number((window as unknown as {sadoMock:{sent:number}}).sadoMock.sent))).toBeGreaterThan(1);
+ await page.locator('.command-tab[data-view="tts"]').click();await expect(stage).toHaveAttribute("data-camera-state","paused");
+ expect(await page.evaluate(()=>{const streams=(window as unknown as {sadoTestStreams:MediaStream[]}).sadoTestStreams;return streams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))})).toBeTruthy();
+ await expect.poll(()=>page.evaluate(()=>Number((window as unknown as {sadoMock:{closed:number}}).sadoMock.closed))).toBeGreaterThan(0);
+});
