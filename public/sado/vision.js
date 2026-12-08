@@ -23,7 +23,7 @@
         if(!ready)reject(error);
       }
       signal?.addEventListener("abort",abort,{once:true});
-      initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),35000);
+      initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),20000);
       worker.onerror=e=>shutdown(new Error(e.message||"Vision worker error"));
       worker.onmessageerror=()=>shutdown(new Error("Vision worker message error"));
       worker.onmessage=({data:m})=>{
@@ -49,7 +49,7 @@
               if(closed){bitmap.close();throw new Error("Cancelled")}
             }finally{capturing=false}
             return new Promise((ok,fail)=>{
-              const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),id<=4?25000:6500);
+              const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),id<=2?12000:4000);
               pending={id,timer,resolve:ok,reject:fail};
               try{worker.postMessage({type:"frame",id,image:bitmap,time},[bitmap])}catch(e){bitmap.close();clearTimeout(timer);pending=null;fail(e)}
             })
@@ -64,7 +64,7 @@
     });
   }
   async function create({lite=false,signal}={}){
-    const options=lite?[[true,"CPU"],[true,"GPU"]]:[[false,"CPU"],[false,"GPU"]];
+    const options=lite?[[true,"GPU"],[true,"CPU"]]:[[false,"GPU"],[false,"CPU"],[true,"GPU"],[true,"CPU"]];
     for(const [light,delegate] of options){
       if(signal?.aborted)throw new Error("Cancelled");
       try{return await workerSession({lite:light,delegate,signal})}catch(e){if(signal?.aborted)throw e;}
@@ -109,5 +109,35 @@
       previous=next;last=now;return next;
     }};
   }
-  global.SadoVision={create,normalizeResult,draw,createHandSmoother};
+  // Video-driven scheduling: at most one inference per presented frame and no backlog.
+  function createFrameScheduler(video,run,allowed=()=>true){
+    let active=false,handle=null,kind="",running=false,epoch=0,last=-1;
+    function schedule(){
+      if(!active||handle!==null)return;
+      if(typeof video.requestVideoFrameCallback==="function"){kind="video";handle=video.requestVideoFrameCallback(tick)}
+      else{kind="raf";handle=global.requestAnimationFrame(tick)}
+    }
+    function tick(now,meta){
+      handle=null;if(!active)return;schedule();
+      const time=meta?.mediaTime??video.currentTime;
+      if(running||!allowed(now)||video.readyState<2||!Number.isFinite(time)||time===last)return;
+      last=time;running=true;const token=epoch;
+      Promise.resolve().then(()=>{if(active&&epoch===token)return run(now,meta)}).catch(()=>{}).finally(()=>{if(epoch===token)running=false});
+    }
+    return {start(){if(active)return;active=true;last=-1;schedule()},stop(){active=false;epoch++;running=false;last=-1;if(handle!==null){if(kind==="video")video.cancelVideoFrameCallback?.(handle);else global.cancelAnimationFrame(handle);handle=null}}};
+  }
+  function createMetrics(limit=120){
+    let values=[];
+    return {reset(){values=[]},push(ms){if(Number.isFinite(ms)&&ms>=0){values.push(ms);if(values.length>limit)values.shift()}},summary(){if(!values.length)return {count:0,p50:0,p95:0};const sorted=[...values].sort((a,b)=>a-b);const p=q=>sorted[Math.max(0,Math.ceil(sorted.length*q)-1)];return {count:values.length,p50:p(.5),p95:p(.95)}}};
+  }
+  function createPointSmoother(){
+    let prev=[],last=0;
+    return {reset(){prev=[];last=0},push(points,now){const dt=now-last;
+      if(!points.length||prev.length!==points.length||dt<=0||dt>500){prev=points.map(p=>({...p}));last=now;return prev}
+      const base=Math.max(.25,1-Math.exp(-dt/70));
+      prev=points.map((p,i)=>{const o=prev[i],a=Math.min(1,Math.max(base,Math.hypot(p.x-o.x,p.y-o.y)*12));return {...p,x:o.x+(p.x-o.x)*a,y:o.y+(p.y-o.y)*a,z:o.z+(p.z-o.z)*a}});
+      last=now;return prev;
+    }};
+  }
+  global.SadoVision={create,normalizeResult,draw,createHandSmoother,createFrameScheduler,createMetrics,createPointSmoother};
 })(window);
