@@ -444,7 +444,7 @@
             setBadge("📷","Model tayyor. Birinchi kadr tahlil qilinmoqda…");
             byId("cameraFallback").hidden=true;
             model.onResults((results) => {
-                if (generation!==visionEpoch||cameraGeneration!==cameraRequest||model!==handsModel||!currentStream||!videoElement.srcObject) return;
+                if (generation!==visionEpoch||cameraGeneration!==cameraRequest||model!==handsModel||!currentStream||streamMuted||!videoElement.srcObject) return;
                 const arrived=performance.now();
                 if(!Number.isFinite(results.captureTime)||arrived-results.captureTime>1500){expireTracking();return;}
                 handsReady=true;visionErrors=0;lastVisionFrame=arrived;
@@ -577,7 +577,7 @@
     function startAILoop() {
         aiLoopInterval?.stop();
         aiLoopInterval=window.SadoVision.createFrameScheduler(videoElement,async()=>{
-            if(!currentStream||visionLoading||visionFailure||!handsModel||isVisionBusy||document.hidden)return;
+            if(!currentStream||streamMuted||visionLoading||visionFailure||!handsModel||isVisionBusy||document.hidden)return;
             if(isSendingFrame){
                 if(Date.now()-sendStartedAt>28000)recoverVision("Kuzatuv javob bermadi");
                 return;
@@ -3501,8 +3501,8 @@ Javobni FAQAT JSON formatida qaytar:
     checkMuxAvailability().then(()=>{if(!document.body.classList.contains("speaking"))updateIdleVoiceStatus();});
     window.sadoSequenceCameraReady=()=>!!currentStream&&!streamMuted&&handsReady&&!!lastVisionFrame&&performance.now()-lastVisionFrame<=1500&&!document.hidden&&!visionLoading&&!visionFailure&&!guided&&!isVisionBusy;
     window.sadoUzSLRCameraReady=()=>window.sadoSequenceCameraReady()&&!actualLite&&byId("recognitionSource")?.value!=="local";
-    window.sadoRecognitionOwner=()=>recognitionOwner;
-    window.sadoCloudCandidate=word=>{if(recognitionOwner==="cloud")setCandidate(word);};
+    window.sadoRecognitionOwner=()=>guided||isVisionBusy||window.SadoSequenceStudio?.manualActive?.()?"local":recognitionOwner;
+    window.sadoCloudCandidate=word=>{if(window.sadoRecognitionOwner()==="cloud")setCandidate(word);};
     window.sadoLiveStatus=message=>{const el=byId("liveSignStatus");if(el&&el.textContent!==message)el.textContent=message};
     window.sadoLivePrediction=(word,confidence)=>{const el=byId("liveSignPreview");if(!el)return;el.hidden=!word;el.textContent=word?"AI taxmini: "+word+" · "+Math.round(confidence*100)+"% (tekshirilmagan)":""};
     window.sadoSequenceWrite=writeAutomaticSign;
