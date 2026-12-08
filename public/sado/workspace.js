@@ -105,7 +105,7 @@
     let latestHands = [], latestFace = [], latestPose = [];
     let visionAbort=null, overlayDirty=true, videoRaf=0, slowFrames=0, inferenceEdge=480, visionEpoch = 0, visionLoading = false, visionLite = false, visionFailure = false, visionErrors = 0, frameDelay = 90, nextFrameAt = 0, lastVisionFrame = 0, frameSequence = 0, lastVideoTime = -1, lastVisionPaint = 0;
     let isVisionBusy = false;
-    let visionRecoveryCount=0, visionLatency=0, visionFps=0, previousHandFrame=0, actualLite=false, faceSmoother=null, poseSmoother=null, cameraCloudAbort=null, visionMetrics=null, cameraOpening=false, recognitionOwner="none", qualityController=null, preferredDelegate="GPU", streamMuted=false, cameraOpenController=null, frameStats=null, recognitionArbiter=null, preferParallel=true, slowAccepted=0;
+    let visionRecoveryCount=0, visionLatency=0, visionFps=0, previousHandFrame=0, actualLite=false, faceSmoother=null, poseSmoother=null, cameraCloudAbort=null, visionMetrics=null, cameraOpening=false, recognitionOwner="none", qualityController=null, preferredDelegate="GPU", streamMuted=false, cameraOpenController=null, frameStats=null, recognitionArbiter=null, preferParallel=true, slowAccepted=0, identityTracker=null, profileTrial=null, profiled=false;
     let freeSince = 0, freeBlocked = false;
 
     function getAllAvailableSigns() {
@@ -410,7 +410,7 @@
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
-        window.SadoSequenceStudio?.interrupt?.();window.SadoUzSLR?.stop();recognitionOwner="none";recognitionArbiter?.reset();autoStaticLatched=true;autoNeutralSince=0;
+        window.SadoSequenceStudio?.interrupt?.();window.SadoUzSLR?.stop();recognitionOwner="none";recognitionArbiter?.reset();identityTracker?.reset();autoStaticLatched=true;autoNeutralSince=0;
         visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
         latestHands=[];latestFace=[];latestPose=[];frameSequence=0;visionLatency=0;visionFps=0;previousHandFrame=0;actualLite=visionLite;visionMetrics?.reset();faceSmoother?.reset();poseSmoother?.reset();
@@ -438,7 +438,7 @@
             const model=await window.SadoVision.create({lite,signal:controller.signal,prefer:preferredDelegate,parallel:preferParallel});
             if(generation!==visionEpoch||cameraGeneration!==cameraRequest||!currentStream){model.close();return;}
             handsModel=model;actualLite=model.lite;visionLoading=false;visionErrors=0;frameDelay=90;nextFrameAt=0;
-            recognitionArbiter=window.SadoVision.createRecognitionArbiter();frameStats=window.SadoCameraRuntime.createFrameStats();slowAccepted=0;qualityController=window.SadoVision.createQualityController();visionMetrics=window.SadoVision.createMetrics();faceSmoother=window.SadoVision.createPointSmoother();poseSmoother=window.SadoVision.createPointSmoother();
+            identityTracker=window.SadoCameraRuntime.createIdentityTracker();recognitionArbiter=window.SadoVision.createRecognitionArbiter();frameStats=window.SadoCameraRuntime.createFrameStats();slowAccepted=0;qualityController=window.SadoVision.createQualityController();visionMetrics=window.SadoVision.createMetrics();faceSmoother=window.SadoVision.createPointSmoother();poseSmoother=window.SadoVision.createPointSmoother();
             // Full tracking remains enabled under load.
             updateVisionStatus(model.name,true);
             setBadge("📷","Model tayyor. Birinchi kadr tahlil qilinmoqda…");
@@ -447,6 +447,7 @@
                 if (generation!==visionEpoch||cameraGeneration!==cameraRequest||model!==handsModel||!currentStream||streamMuted||!videoElement.srcObject) return;
                 const arrived=performance.now();
                 if(!Number.isFinite(results.captureTime)||arrived-results.captureTime>1500){frameStats?.stale();expireTracking();return;}
+                results=identityTracker.update(results,results.captureTime);
                 handsReady=true;visionErrors=0;lastVisionFrame=arrived;
                 if(results.updated==="hands"){if(previousHandFrame){const fps=1000/Math.max(1,arrived-previousHandFrame);visionFps=visionFps?visionFps*.75+fps*.25:fps;}previousHandFrame=arrived;}
                 const raw=results.multiHandLandmarks||[];
@@ -468,6 +469,7 @@
                 if (owner==="none"||owner==="waiting"||results.updated!=="hands") return;
                 if(mode==="auto"&&owner!=="cloud"&&!manual&&!guided&&!actualLite)window.SadoUzSLR?.feedNeutral?.(results);
                 if (owner==="guided") { guidedTick(latestHands); return; }
+                if(results.identityAmbiguous&&(owner==="cloud"||owner==="local")){window.sadoLiveStatus?.("Qo‘l identifikatsiyasi noaniq. Qo‘llarni to‘liq ko‘rsating.");return;}
                 if (owner==="local"&&(window.SadoSequenceStudio?.feed(results,(videoElement.videoWidth||640)/(videoElement.videoHeight||480))||window.SadoSequenceStudio?.active()))return;
                 if(owner==="cloud"){window.SadoUzSLR?.feed(results);return;}
 
@@ -551,7 +553,7 @@
     }
 
     function expireTracking(){
-        const wasReady=handsReady;handsReady=false;latestHands=[];latestFace=[];latestPose=[];lastVisionFrame=0;overlayDirty=true;faceSmoother?.reset();poseSmoother?.reset();clearVisionCandidate();autoStaticLatched=true;autoNeutralSince=0;
+        const wasReady=handsReady;identityTracker?.reset();handsReady=false;latestHands=[];latestFace=[];latestPose=[];lastVisionFrame=0;overlayDirty=true;faceSmoother?.reset();poseSmoother?.reset();clearVisionCandidate();autoStaticLatched=true;autoNeutralSince=0;
         if(wasReady){window.SadoSequenceStudio?.interrupt?.();window.SadoUzSLR?.stop("Kadr eskirdi. Kuzatuv tiklanishini kuting.");updateVisionStatus("Kadr eskirdi",true);}
     }
     function startVideoLoop(){
@@ -592,11 +594,16 @@
                 if(generation!==visionEpoch||seq!==frameSequence)return;
                 const elapsed=performance.now()-started;
                 visionLatency=visionLatency?visionLatency*.8+elapsed*.2:elapsed;if(handsReady){visionMetrics?.push(elapsed);frameStats?.complete(elapsed);}
-                if(model.parallel&&elapsed>250)slowAccepted++;else slowAccepted=Math.max(0,slowAccepted-1);
-                if(model.parallel&&slowAccepted>=10){preferParallel=false;preferredDelegate="CPU";void resetHands();return;}
-                frameDelay=Math.max(45,Math.min(450,frameDelay*.65+elapsed*1.10*.35));
+                if(elapsed>250)slowAccepted++;else slowAccepted=Math.max(0,slowAccepted-1);
+                const summary=visionMetrics?.summary();const neutral=!latestHands.length&&!window.SadoSequenceStudio?.active()&&!guided;
+                if(neutral&&summary?.count>=12){
+                    if(profileTrial){const baseline=profileTrial;profileTrial=null;profiled=true;if(summary.p95>baseline.p95*1.10){preferredDelegate=baseline.delegate;preferParallel=baseline.parallel;void resetHands();return;}}
+                    else if(!profiled&&model.delegate==="GPU"&&slowAccepted>=10&&(navigator.hardwareConcurrency||0)>=8){profileTrial={p95:summary.p95,delegate:"GPU",parallel:false};preferredDelegate="CPU";preferParallel=true;void resetHands();return;}
+                    else if(model.parallel&&slowAccepted>=10&&!profiled){profiled=true;preferParallel=false;preferredDelegate="CPU";void resetHands();return;}
+                }
+                frameDelay=Math.max(33,Math.min(450,frameDelay*.65+elapsed*1.10*.35));
                 inferenceEdge=qualityController?.push(elapsed)||480;
-                nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
+                nextFrameAt=performance.now()+Math.max(0,frameDelay-elapsed);
             }catch(error){
                 if(generation!==visionEpoch)return;
                 frameStats?.fail();visionErrors++;
@@ -619,7 +626,7 @@
     async function initCamera() {
         const request = ++cameraRequest;
         cameraOpening=true;cameraCloudAbort?.abort();cameraOpenController?.abort();const openController=new AbortController();cameraOpenController=openController;
-        visionRecoveryCount=0;preferredDelegate="GPU";preferParallel=true;streamMuted=false;
+        visionRecoveryCount=0;preferredDelegate="GPU";preferParallel=true;profileTrial=null;profiled=false;streamMuted=false;
         clearVision();
         const stage=document.querySelector(".studio-camera");
         stage.dataset.cameraState="opening";
