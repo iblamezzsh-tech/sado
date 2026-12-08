@@ -55,3 +55,35 @@ test("scheduler skips duplicate frames, respects backpressure and cancels callba
 });
 test("metrics window is bounded and P95 uses nearest rank",()=>{const window={};vm.runInNewContext(source("vision.js"),{window});const m=window.SadoVision.createMetrics(4);for(const n of [1,2,3,4,100])m.push(n);assert.equal(m.summary().count,4);assert.equal(m.summary().p95,100);assert.equal(m.summary().p50,3);m.reset();assert.equal(m.summary().count,0)});
 test("point smoothing resets immediately on missing or stale detections",()=>{const window={};vm.runInNewContext(source("vision.js"),{window});const m=window.SadoVision.createPointSmoother();m.push(hand(.2),100);const p=m.push(hand(.21),140);assert.ok(p[0].x>.2&&p[0].x<.21);assert.equal(m.push([],150).length,0);assert.equal(m.push(hand(.7),160)[0].x,.7);assert.equal(m.push(hand(.1),1000)[0].x,.1)});
+
+test("recognition source is deterministic; manual capture overrides cloud and auto falls back locally",()=>{
+ const window={};vm.runInNewContext(source("vision.js"),{window});const route=window.SadoVision.recognitionRoute;
+ assert.equal(route({cloud:true,cloudReady:true,local:true}),"cloud");
+ assert.equal(route({cloud:true,cloudReady:false,local:true}),"local");
+ assert.equal(route({cloud:true,cloudReady:true,manual:true}),"local");
+ assert.equal(route({mode:"local",cloud:true,cloudReady:true}),"local");
+ assert.equal(route({mode:"cloud",cloud:false,cloudReady:true}),"waiting");
+ assert.equal(route({mode:"cloud",cloud:true,cloudReady:false}),"waiting");
+ assert.equal(route({guided:true,cloud:true,cloudReady:true}),"guided");
+ assert.equal(route({busy:true,manual:true}),"none");
+ assert.equal(route({}),"static");
+});
+test("quality control has hysteresis and never reduces full frame below 384 pixels",()=>{
+ const window={};vm.runInNewContext(source("vision.js"),{window});const q=window.SadoVision.createQualityController();
+ for(let i=0;i<5;i++)assert.equal(q.push(200),480);assert.equal(q.push(200),432);
+ for(let i=0;i<100;i++)q.push(200);assert.equal(q.edge,384);
+ for(let i=0;i<29;i++)q.push(40);assert.equal(q.edge,384);assert.equal(q.push(40),432);
+ for(let i=0;i<300;i++)q.push(40);assert.equal(q.edge,640);q.reset();assert.equal(q.edge,480);
+});
+test("hand association honors handedness during order reversal and preserves raw detections",()=>{
+ const window={};vm.runInNewContext(source("vision.js"),{window});const m=window.SadoVision.createHandSmoother();
+ const a=hand(.25),b=hand(.75);m.push([a,b],100,["Left","Right"]);
+ const next=[hand(.73),hand(.27)],before=JSON.stringify(next);
+ const points=m.push(next,145,["Right","Left"]);assert.ok(points[0][0].x>.7);assert.ok(points[1][0].x<.3);assert.equal(JSON.stringify(next),before);
+});
+test("scheduler reports inference exceptions instead of silently discarding them",async()=>{
+ const window={};vm.runInNewContext(source("vision.js"),{window});let cb,err;
+ const video={readyState:2,currentTime:1,requestVideoFrameCallback(fn){cb=fn;return 1},cancelVideoFrameCallback(){}};
+ const scheduler=window.SadoVision.createFrameScheduler(video,()=>{throw Error("fixture")},()=>true,e=>err=e);
+ scheduler.start();cb(100,{mediaTime:1});await new Promise(r=>setImmediate(r));assert.equal(err.message,"fixture");scheduler.stop();
+});
