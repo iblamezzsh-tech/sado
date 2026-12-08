@@ -4,7 +4,7 @@ const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const base="https://storage.googleapis.com/mediapipe-models/";
 const paths={hands:"hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",face:"face_landmarker/face_landmarker/float16/1/face_landmarker.task",pose:"pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"};
 const tasks={},cache={hands:[],face:[],pose:[]};
-let schedule=[],busy=false,last=-1,handedness=[],initialized=false;
+let schedule=[],busy=false,last=-1,handedness=[],handScores=[],initialized=false;
 const normalize=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&Number.isFinite(p?.z))?a.map(p=>({x:p.x,y:p.y,z:p.z,visibility:Number.isFinite(p.visibility)?p.visibility:1})):[];
 self.onmessage=async({data:m})=>{
  if(m.type==="init"){
@@ -36,11 +36,11 @@ self.onmessage=async({data:m})=>{
     if(kind==="hands"){
       const sides=r.handedness||r.handednesses||[];
       const pairs=(r.landmarks||[]).map((a,i)=>({points:normalize(a,21),side:sides[i]?.[0]?.categoryName||"",score:sides[i]?.[0]?.score??0})).filter(a=>a.points.length);
-      cache.hands=pairs.map(a=>a.points);handedness=pairs.map(a=>a.score>=.65?a.side:"");
+      cache.hands=pairs.map(a=>a.points);handedness=pairs.map(a=>a.score>=.65?a.side:"");handScores=pairs.map(a=>a.score);
     }else cache[kind]=normalize(kind==="face"?r.faceLandmarks?.[0]:r.landmarks?.[0],kind==="face"?478:33);
   }
   const elapsed=performance.now()-start;
-  self.postMessage({type:"result",id:m.id,result:{multiHandLandmarks:cache.hands,faceLandmarks:cache.face,poseLandmarks:cache.pose,handedness,handAge:0,faceAge:tasks.face?0:Infinity,poseAge:tasks.pose?0:Infinity,updated:"hands",synchronized:true,captureTime:m.time,modelMs},elapsed});
+  self.postMessage({type:"result",id:m.id,result:{multiHandLandmarks:cache.hands,faceLandmarks:cache.face,poseLandmarks:cache.pose,handedness,handScores,handAge:0,faceAge:tasks.face?0:Infinity,poseAge:tasks.pose?0:Infinity,updated:"hands",synchronized:true,captureTime:m.time,modelMs},elapsed});
  }catch(e){self.postMessage({type:"error",id:m.id,message:String(e?.message||e)})}
  finally{image?.close();busy=false}
 };
