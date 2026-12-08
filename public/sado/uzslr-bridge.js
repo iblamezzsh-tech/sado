@@ -29,15 +29,16 @@ function createGate(){let prev="",count=0;return {reset(){prev="";count=0},push(
 root.SadoUzSLRProtocol={labels,display,address,pack,prediction,validResponse,HOSTED,createGate};
 if(typeof document==="undefined")return;
 const $=id=>document.getElementById(id);
-let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=false,lastSend=0,latestBoth=false,latestHandsAt=0,gestureEpoch=0;
+let socket=null,timer=null,pending=false,request=null,epoch=0,latched=false,neutral=0,needsNeutral=false,lastSend=0,latestBoth=false,latestHandsAt=0,gestureEpoch=0,previousWrists=null,neutralSince=0;
 const gate=createGate();let retryAt=0,manualStop=false,failures=0;
 function status(s){root.sadoLiveStatus?.(s);const el=$("uzslrStatus");if(el&&el.textContent!==s)el.textContent=s;const summary=$("uzslrSummaryState");if(summary)summary.textContent=socket?.readyState===1?"Model ulangan":socket?"Ulanmoqda":"Model ulanmagan"}
 function stop(message="Model ulanmagan. Shaxsiy ishoralar mavjud bo‘lsa, mahalliy tanish ishlaydi."){
- epoch++;retryAt=performance.now()+Math.min(30000,2500*2**Math.min(failures,4));clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;latestBoth=false;latestHandsAt=0;gestureEpoch++;gate.reset();root.sadoLivePrediction?.("",null);
+ epoch++;retryAt=performance.now()+Math.min(30000,2500*2**Math.min(failures,4));clearTimeout(timer);timer=null;pending=false;request=null;latched=false;neutral=0;needsNeutral=false;lastSend=0;latestBoth=false;latestHandsAt=0;gestureEpoch++;previousWrists=null;neutralSince=0;gate.reset();root.sadoLivePrediction?.("",null);root.sadoCloudCandidate?.("");
  const old=socket;socket=null;if(old){old.onopen=old.onmessage=old.onerror=old.onclose=null;try{old.close()}catch{}}
  if($("uzslrConnect")){$("uzslrConnect").disabled=false;$("uzslrDisconnect").disabled=true;status(message)}
 }
 function failed(message){failures++;stop(message)}
+function requireNeutral(){gestureEpoch++;needsNeutral=true;latched=false;neutral=0;neutralSince=0;previousWrists=null;gate.reset();root.sadoLivePrediction?.("",null);root.sadoCloudCandidate?.("");status("Qo‘llarni qisqa muddat tushiring — yangi tanish sessiyasi.");}
 function connect(){
  if(socket)return;
  manualStop=false;
@@ -57,12 +58,12 @@ function connect(){
    clearTimeout(timer);timer=null;pending=false;const sent=request;request=null;
    let msg;try{if(typeof event.data!=="string"||event.data.length>8192)throw Error();msg=JSON.parse(event.data)}catch{stop("Server javobi noto‘g‘ri.");return}
    if(!validResponse(msg)){failed("UzSLR protokoliga mos kelmadi.");return}
-   failures=0;if(!root.sadoUzSLRCameraReady?.()||sent.gestureEpoch!==gestureEpoch||performance.now()-sent.at>1500){gate.reset();return;}
-   if(!sent.both){if(++neutral>=6){root.sadoLivePrediction?.("",null);latched=false;needsNeutral=false;gate.reset();status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
+   failures=0;if(root.sadoRecognitionOwner?.()!=="cloud"||!root.sadoUzSLRCameraReady?.()||sent.gestureEpoch!==gestureEpoch||performance.now()-sent.at>1500){gate.reset();return;}
+   if(!sent.both){if(++neutral>=6&&neutralSince&&performance.now()-neutralSince>=420){root.sadoLivePrediction?.("",null);latched=false;needsNeutral=false;gate.reset();status("UzSLR tayyor. Ikkala qo‘l bilan ishorani bajaring.")}return}
    neutral=0;if(needsNeutral||latched||!sent.usable||!latestBoth||sent.gestureEpoch!==gestureEpoch||performance.now()-sent.at>1500||performance.now()-latestHandsAt>1500){gate.reset();return;}
-   if(msg.prediction!==null)root.sadoLivePrediction?.(display(msg.prediction),msg.confidence);const word=gate.push(msg);if(word){
+   if(msg.prediction!==null&&Number.isFinite(msg.confidence))root.sadoLivePrediction?.(display(msg.prediction),msg.confidence);else root.sadoLivePrediction?.("",null);const word=gate.push(msg);if(word){
     latched=true;
-    if($("sequenceAuto")?.checked)root.sadoSequenceWrite?.(word);else root.sadoSequenceCandidate?.(word);
+    if($("sequenceAuto")?.checked)root.sadoSequenceWrite?.(word);else root.sadoCloudCandidate?.(word);
     status("UzSLR taxmini: "+word+". Matnni tekshiring.")
    }else if(msg.bufferFull||msg.prediction!==null)status("Ishora ishonchli aniqlanmadi. Qayta urinib ko‘ring.");
    else status("UzSLR tahlili: "+msg.bufferSize+" / 32 kadr · ishorani davom ettiring");
@@ -72,21 +73,24 @@ function connect(){
 function feed(result){
  if(!socket||socket.readyState!==1)return false;
  if(!$("uzslrConsent").checked){stop("Ulanish to‘xtatildi.");return false}
- if(!root.sadoUzSLRCameraReady?.())return true;
+ if(root.sadoRecognitionOwner?.()!=="cloud"||!root.sadoUzSLRCameraReady?.())return true;
  if(result.updated!=="hands")return true;
- const data=pack(result);if(latestBoth!==data.hasBothHands){gestureEpoch++;neutral=0;gate.reset();}latestBoth=data.hasBothHands;latestHandsAt=performance.now();
+ const data=pack(result);const now=performance.now();
+ if(latestBoth!==data.hasBothHands){gestureEpoch++;neutral=0;gate.reset();}
+ if(data.hasBothHands){neutralSince=0;const wrists=["Left","Right"].map(side=>result.multiHandLandmarks[result.handedness.indexOf(side)][0]);if(previousWrists&&wrists.some((p,i)=>Math.hypot(p.x-previousWrists[i].x,p.y-previousWrists[i].y)>.30)){gestureEpoch++;gate.reset();root.sadoLivePrediction?.("",null);}previousWrists=wrists;}else{previousWrists=null;if(!neutralSince)neutralSince=now;}
+ latestBoth=data.hasBothHands;latestHandsAt=now;
  if(!latestBoth){gate.reset();root.sadoLivePrediction?.("",null);}
  if(pending||performance.now()-lastSend<45)return true;
  // Upstream supports zero-filled missing face/pose groups. Never fabricate landmarks.
  if(!data.hasBothHands){data.landmarks.fill(0);status("UzSLR: ikkala qo‘lni kameraga ko‘rsating.")}
- if(needsNeutral&&data.hasBothHands)return true;
+ if(needsNeutral&&data.hasBothHands){status("Qo‘llarni qisqa muddat tushiring.");return true;}
  if(latched&&data.hasBothHands)return true;
  if(socket.bufferedAmount>32768)return true;
- const both=data.hasBothHands;pending=true;request={both,usable:data.usable,gestureEpoch,at:performance.now()};lastSend=performance.now();const generation=epoch;
+ const both=data.hasBothHands;pending=true;request={both,usable:data.usable,gestureEpoch,at:Math.min(performance.now(),result.captureTime??performance.now())};lastSend=performance.now();const generation=epoch;
  try{socket.send(JSON.stringify({landmarks:data.landmarks,hasBothHands:both}));timer=setTimeout(()=>{if(generation===epoch)failed("Model javobi kechikdi. Qayta ulaning.")},5000)}catch{stop("Ma’lumot yuborilmadi.")}
  return true;
 }
-root.SadoUzSLR={feed,stop,active:()=>!!socket,ensure(){if(!manualStop&&performance.now()>=retryAt&&$("uzslrConsent")?.checked&&!socket&&root.sadoUzSLRCameraReady?.())connect()},init(){
+root.SadoUzSLR={feed,stop,requireNeutral,ready:()=>socket?.readyState===1,active:()=>!!socket,ensure(){if(!manualStop&&performance.now()>=retryAt&&$("uzslrConsent")?.checked&&!socket&&root.sadoUzSLRCameraReady?.())connect()},init(){
  const list=$("uzslrVocabulary");if(!list)return;
  for(const label of labels){const item=document.createElement("span");item.textContent=display(label);list.append(item)}
  $("uzslrEndpoint").addEventListener("input",()=>{if(socket)stop("Server manzili o‘zgardi.");$("uzslrConsent").checked=false});$("uzslrConnect").addEventListener("click",connect);$("uzslrDisconnect").addEventListener("click",()=>{manualStop=true;stop("Model uzildi.")});$("uzslrConsent").addEventListener("change",()=>{if(!$("uzslrConsent").checked)stop("Rozilik bekor qilindi.");else connect()});
