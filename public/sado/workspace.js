@@ -574,7 +574,7 @@
         videoElement.srcObject = stream;
         try { await videoElement.play(); } catch (_) {}
         if (request !== cameraRequest) return;
-        for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(currentStream===stream)pauseCamera()},{once:true});
+        for(const track of stream.getVideoTracks?.()||stream.getTracks())track.addEventListener('ended',()=>{if(currentStream===stream)pauseCamera()},{once:true});
         byId("cameraFallback").hidden = !!handsModel;
         setBadge("📷", handsModel ? "Kamera tayyor — qo'l ishorasi ko'rsating" : "Ishorani tanish moduli yuklanmadi. Sahifani yangilang yoki yozib davom eting.");
         startVideoLoop();
@@ -1563,7 +1563,7 @@ Javobni FAQAT JSON formatida qaytar:
         showDraft(offline.sentence, words);
     }
 
-    const buildContextPhrases=(words,audKey)=>SadoLanguage.buildContextPhrases(words,audKey,AUDIENCE_PROFILES[audKey]);
+    function buildContextPhrases(words,audKey){return SadoLanguage.buildContextPhrases(words,audKey,AUDIENCE_PROFILES[audKey]);}
 
     function undoLastWord() {
         invalidateDraft(); collectedWords.pop();
