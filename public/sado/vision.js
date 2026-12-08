@@ -228,7 +228,7 @@
       }
       if(hands===0){
         if(absentAt===null)absentAt=now;
-        if(now-absentAt>=420&&!localPending){owner=cloud&&cloudReady?"cloud":local?"local":"static";oneSince=null}
+        if(now-absentAt>=420)oneSince=null;
       }else{
         const newGesture=absentAt!==null&&now-absentAt>=420;absentAt=null;
         if(newGesture&&!localPending){owner=hands>=2&&cloud&&cloudReady?"cloud":local?"local":"static";oneSince=null}
