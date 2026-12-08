@@ -19,7 +19,7 @@ function pack(result){
  if(freshFace)put(face,0,468,3);if(freshPose)put(pose,1404,33,4);
  let right=hands[sides.indexOf("Right")],left=hands[sides.indexOf("Left")];
  // Reject ambiguous identity instead of guessing from screen position.
- const both=!!((result.handAge??0)<=550&&right!==left&&right?.length===21&&left?.length===21&&right.every(point)&&left.every(point));
+ const both=!!((result.handAge??0)<=550&&right?.length===21&&left?.length===21&&right.every(point)&&left.every(point));
  if(both){put(right,1536,21,3);put(left,1599,21,3)}
  return {landmarks:Array.from(out),hasBothHands:both,usable:both};
 }
