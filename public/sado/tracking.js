@@ -4,7 +4,7 @@
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const center=h=>({x:(h[0].x+h[5].x+h[9].x+h[13].x+h[17].x)/5,y:(h[0].y+h[5].y+h[9].y+h[13].y+h[17].y)/5});
-const valid=h=>Array.isArray(h)&&h.length===21&&h.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.z===undefined||Number.isFinite(p.z)))&&dist(h[0],h[9])>.018;
+const valid=h=>Array.isArray(h)&&h.length===21&&h.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=-.5&&p.x<=1.5&&p.y>=-.5&&p.y<=1.5&&(p.z===undefined||Number.isFinite(p.z)&&Math.abs(p.z)<=4))&&dist(h[0],h[9])>.018;
 const copy=h=>h.map(p=>({x:p.x,y:p.y,z:p.z||0}));
 function observations(results){
  const list=Array.isArray(results?.multiHandLandmarks)?results.multiHandLandmarks:[];
@@ -19,8 +19,8 @@ class HandTracker{
  constructor(){this.reset()}
  reset(){this.tracks=[];this.nextId=1;this.lastTime=-Infinity;}
  update(results,now){
-  if(!Number.isFinite(now))return {hands:[],ids:[],changed:true};
-  if(now<=this.lastTime)return {hands:this.tracks.map(t=>t.points),ids:this.tracks.map(t=>t.id),changed:false};
+  if(!Number.isFinite(now))return {hands:[],rawHands:[],ids:[],changed:true};
+  if(now<=this.lastTime)return {hands:this.tracks.map(t=>t.points),rawHands:this.tracks.map(t=>t.raw),ids:this.tracks.map(t=>t.id),changed:false};
   const old=this.tracks,obs=observations(results);
   this.lastTime=now;
   // Global matching over at most 2 observations. Do not rely on left-to-right ordering.
@@ -42,16 +42,16 @@ class HandTracker{
   assign(0,new Set(),[],0);
   const tracks=obs.map((o,i)=>{
    const prev=old[best.match[i]];
-   if(!prev)return {id:this.nextId++,points:o.points,center:o.center,vx:0,vy:0,label:o.label,time:now};
+   if(!prev)return {id:this.nextId++,points:o.points,raw:o.points,center:o.center,vx:0,vy:0,label:o.label,time:now};
    const dt=clamp(now-prev.time,8,250),speed=dist(o.center,prev.center)/dt;
    // Small tremor gets filtered; fast movement gets a shorter time constant.
    const tau=clamp(85-speed*17000,15,85),alpha=1-Math.exp(-dt/tau);
    const points=o.points.map((p,k)=>{const q=prev.points[k];const local=dist(p,q);const a=Math.max(alpha,clamp(local*8,.18,.94));return {x:q.x+(p.x-q.x)*a,y:q.y+(p.y-q.y)*a,z:q.z+(p.z-q.z)*a}});
-   return {id:prev.id,points,center:o.center,vx:clamp((o.center.x-prev.center.x)/dt,-.003,.003),vy:clamp((o.center.y-prev.center.y)/dt,-.003,.003),label:o.label||prev.label,time:now};
+   return {id:prev.id,points,raw:o.points,center:o.center,vx:clamp((o.center.x-prev.center.x)/dt,-.003,.003),vy:clamp((o.center.y-prev.center.y)/dt,-.003,.003),label:o.label||prev.label,time:now};
   }).sort((a,b)=>a.id-b.id);
   this.tracks=tracks;
   const ids=tracks.map(t=>t.id),changed=ids.length!==old.length||ids.some((id,i)=>id!==old[i]?.id);
-  return {hands:tracks.map(t=>t.points),ids,changed};
+  return {hands:tracks.map(t=>t.points),rawHands:tracks.map(t=>t.raw),ids,changed};
  }
 }
 globalThis.SadoTracking=Object.freeze({HandTracker,observations});

@@ -1,7 +1,8 @@
 /* Camera session, frame scheduler and detector lifecycle. No gesture semantics. */
 (()=>{
 "use strict";
-const stopTracks=s=>{for(const t of s?.getTracks?.()||[]){try{t.stop()}catch{}}};
+const stoppedTracks=new WeakSet();
+const stopTracks=s=>{for(const t of s?.getTracks?.()||[]){if(stoppedTracks.has(t))continue;stoppedTracks.add(t);try{t.stop()}catch{}}};
 const wait=(promise,ms,clock)=>new Promise((resolve,reject)=>{
  const timer=clock.setTimeout(()=>reject(Error("TIMEOUT")),ms);
  Promise.resolve(promise).then(v=>{clock.clearTimeout(timer);resolve(v)},e=>{clock.clearTimeout(timer);reject(e)});
@@ -32,7 +33,7 @@ class CameraEngine{
   this.lowPower=o.lowPower??((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4);
   this.makeModel=o.makeModel||(()=>makeHands(this.lowPower));this.generation=0;this.stream=null;this.state="idle";this.tracking="idle";this.session=null;
   // Models are serialized through a retirement barrier. A hung send never triggers unlimited replacement models.
-  this.retirement=Promise.resolve();
+  this.retirement=Promise.resolve();this.pendingPermission=null;
  }
  _state(state,detail=""){this.state=state;this.onState(state,detail);}
  _tracking(state,detail=""){this.tracking=state;this.onTracking(state,detail);}
@@ -41,18 +42,28 @@ class CameraEngine{
  _metrics(s,now){
   if(now-s.reportAt<1000)return;
   const dt=Math.max(1,now-s.reportAt);
-  this.onMetrics({videoFps:Math.round(s.frames*1000/dt),inferenceFps:Math.round(s.results*1000/dt),latencyMs:Math.round(s.latency||0),dropped:s.skipped,width:this.video.videoWidth||0,height:this.video.videoHeight||0});
-  s.frames=s.results=s.skipped=0;s.reportAt=now;
+  this.onMetrics({videoFps:Math.round(s.frames*1000/dt),inferenceFps:Math.round(s.results*1000/dt),latencyMs:Math.round(s.latency||0),p95Ms:s.latencies.length?Math.round([...s.latencies].sort((a,b)=>a-b)[Math.ceil(s.latencies.length*.95)-1]):0,dropped:s.skipped,stale:s.stale,errors:s.errors,intervalMs:Math.round(s.delay),width:this.video.videoWidth||0,height:this.video.videoHeight||0});
+  s.frames=s.results=s.skipped=s.errors=s.stale=0;s.latencies=[];s.reportAt=now;
+ }
+ async _getMedia(s,video){
+  if(this.pendingPermission)throw Error("PERMISSION_PENDING");
+  const request=Promise.resolve(this.media.getUserMedia({video,audio:false}));this.pendingPermission=request;
+  // Browser permission prompts are not abortable. Own the late result even after timeout or cancellation.
+  const release=()=>{if(this.pendingPermission===request)this.pendingPermission=null};
+  request.then(stream=>{release();if(!this._active(s))stopTracks(stream)},release);
+  return wait(request,30000,this.clock);
  }
  _resize(){
   const w=this.video.videoWidth,h=this.video.videoHeight;if(!w||!h)return;
   const k=Math.min(1,960/Math.max(w,h)),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
   if(this.canvas.width!==cw)this.canvas.width=cw;if(this.canvas.height!==ch)this.canvas.height=ch;
  }
- _paint(s,now){
-  this._resize();this.ctx?.clearRect(0,0,this.canvas.width,this.canvas.height);
+ _paint(s,now,force=false){
+  const oldW=this.canvas.width,oldH=this.canvas.height;this._resize();
   const hands=now-s.landmarkAt<Math.max(350,Math.min(850,s.delay*3))?s.hands:[];
-  if(!hands.length&&s.hands.length){s.hands=[];s.tracker.reset();this.onResults([],{changed:true,ids:[],now});}
+  if(!hands.length&&s.hands.length){s.hands=[];s.tracker.reset();force=true;this.onResults([],{changed:true,ids:[],now});}
+  if(!force&&oldW===this.canvas.width&&oldH===this.canvas.height)return;
+  this.ctx?.clearRect(0,0,this.canvas.width,this.canvas.height);
   this.stage.classList.toggle("has-hand",hands.length>0);
   if(!this.ctx)return;
   const c=this.ctx,w=this.canvas.width,h=this.canvas.height,r=Math.max(2,Math.min(5,Math.min(w,h)*.006));
@@ -80,8 +91,8 @@ class CameraEngine{
   s.watchTimer=this.clock.setTimeout(()=>{
    if(!this._active(s))return;
    const now=this.clock.now();
-   if(now-s.lastVideoAt>1800&&!s.stalled){s.stalled=true;s.hands=[];s.tracker.reset();this._clear();this.onReset();this.onVideoState("stalled");}
-   this._metrics(s,now);this._watch(s);
+   if(now-s.lastVideoAt>1800&&!s.stalled){s.stalled=true;if(s.flight)s.flight.invalid=true;s.hands=[];s.tracker.reset();this._clear();this.onReset();this.onVideoState("stalled");}
+   this._paint(s,now);this._metrics(s,now);this._watch(s);
   },1000);
  }
  _retire(s){
@@ -101,22 +112,25 @@ class CameraEngine{
    const model=await this.makeModel();
    if(!this._active(s)||s.modelVersion!==version){try{await model.close?.()}catch{}return;}
    s.model=model;s.ready=false;s.failures=0;
-   model.onResults(results=>{
+   try{model.onResults(results=>{
     const f=s.flight;
-    if(!this._active(s)||s.model!==model||s.modelVersion!==version||!f||f.delivered||s.stalled||this.tracking==="failed")return;
-    f.delivered=true;s.ready=true;s.failures=0;
-    const now=this.clock.now(),tracked=s.tracker.update(results,now);
-    s.hands=tracked.hands;s.landmarkAt=now;s.results++;
+    if(!this._active(s)||s.model!==model||s.modelVersion!==version||!f||f.delivered||f.invalid||s.stalled||this.tracking==="failed")return;
+    f.delivered=true;
+    const now=this.clock.now(),age=now-f.capturedAt;
+    if(age>(s.readyBeforeFlight?900:3000)){s.stale++;s.hands=[];s.tracker.reset();this._clear();this.onReset();if(++s.failures>=3){this._tracking("failed","MODEL_STALE");++s.modelVersion;this._retire(s)}return;}
+    s.ready=true;s.failures=0;
+    const tracked=s.tracker.update(results,f.capturedAt);
+    s.hands=tracked.hands;s.landmarkAt=now;s.results++;s.latencies.push(age);
     if(this.tracking!=="ready")this._tracking("ready");
-    this._paint(s,now);try{this.onResults(tracked.hands,{changed:tracked.changed,ids:tracked.ids,now})}catch(e){console.warn('Sado recognition callback failed',e)}
-   });
+    this._paint(s,now,true);try{this.onResults(tracked.rawHands,{changed:tracked.changed,ids:tracked.ids,now:f.capturedAt,age})}catch(e){console.warn('Sado recognition callback failed',e)}
+   });}catch(e){s.model=null;try{await model.close?.()}catch{}throw e}
   })();
   s.loading=task;
-  try{await task}catch{if(this._active(s)&&s.modelVersion===version){this._tracking("failed","MODEL_LOAD_OR_RETIREMENT");this._clear();}}
+  try{await wait(task,26000,this.clock)}catch{if(this._active(s)&&s.modelVersion===version){this._tracking("failed","MODEL_LOAD_OR_RETIREMENT");this._clear();++s.modelVersion;this._retire(s);}}
   finally{if(s.loading===task)s.loading=null;}
  }
  _infer(s,now){
-  const model=s.model,version=s.modelVersion,f={delivered:false,promise:null,timer:null};s.flight=f;s.nextAt=now+s.delay;
+  const model=s.model,version=s.modelVersion,f={delivered:false,promise:null,timer:null,capturedAt:now};s.readyBeforeFlight=s.ready;s.flight=f;s.nextAt=now+s.delay;
   f.timer=this.clock.setTimeout(()=>{
    if(!this._active(s)||s.flight!==f)return;
    this._tracking("failed","MODEL_TIMEOUT");s.hands=[];s.tracker.reset();this._clear();this.onReset();
@@ -125,10 +139,10 @@ class CameraEngine{
   f.promise=Promise.resolve().then(()=>{if(!this._active(s)||s.model!==model)return;return model.send({image:this.video})});
   f.promise.then(()=>{
    if(!this._active(s)||s.model!==model||s.modelVersion!==version)return;
-   if(!f.delivered&&++s.failures>=3){this._tracking("failed","MODEL_NO_RESULT");s.hands=[];s.tracker.reset();this._clear();this.onReset();++s.modelVersion;this._retire(s);}
+   if(!f.delivered&&!f.invalid)s.errors++;if(!f.delivered&&!f.invalid&&++s.failures>=3){this._tracking("failed","MODEL_NO_RESULT");s.hands=[];s.tracker.reset();this._clear();this.onReset();++s.modelVersion;this._retire(s);}
   },()=>{
    if(!this._active(s)||s.model!==model||s.modelVersion!==version)return;
-   if(++s.failures>=3){this._tracking("failed","MODEL_SEND");s.hands=[];s.tracker.reset();this._clear();this.onReset();++s.modelVersion;this._retire(s);}
+   s.errors++;if(++s.failures>=3){this._tracking("failed","MODEL_SEND");s.hands=[];s.tracker.reset();this._clear();this.onReset();++s.modelVersion;this._retire(s);}
   }).finally(()=>{
    this.clock.clearTimeout(f.timer);
    if(!this._active(s)||s.flight!==f)return;
@@ -139,9 +153,9 @@ class CameraEngine{
   });
  }
  async start(facing="user"){
-  if(this.session&&this.session.facing===facing&&(this.state==="opening"||this.state==="active"))return this.session.opening;
+  if(this.session&&this.session.facing===facing&&(this.state==="opening"||this.state==="active"&&!this.session.stalled))return this.session.opening;
   this.stop(false);
-  const s={facing,closed:false,frame:null,native:false,lastTime:-1,lastVideoAt:this.clock.now(),watchTimer:null,stalled:false,nextAt:0,delay:this.lowPower?100:70,latency:0,reportAt:this.clock.now(),frames:0,results:0,skipped:0,model:null,modelVersion:0,flight:null,loading:null,ready:false,failures:0,hands:[],landmarkAt:-Infinity,tracker:new SadoTracking.HandTracker(),listeners:[]};
+  const s={facing,closed:false,frame:null,native:false,lastTime:-1,lastVideoAt:this.clock.now(),watchTimer:null,stalled:false,nextAt:0,delay:this.lowPower?100:70,latency:0,reportAt:this.clock.now(),frames:0,results:0,skipped:0,errors:0,stale:0,latencies:[],model:null,modelVersion:0,flight:null,loading:null,ready:false,failures:0,hands:[],landmarkAt:-Infinity,tracker:new SadoTracking.HandTracker(),listeners:[]};
   this.session=s;this._state("opening");this._tracking("idle");
   s.opening=this._open(s);return s.opening;
  }
@@ -152,7 +166,7 @@ class CameraEngine{
   try{
    if(!this.media?.getUserMedia)throw Error("MEDIA_UNAVAILABLE");
    for(const video of attempts){
-    try{stream=await this.media.getUserMedia({video,audio:false});break}catch(e){error=e;if(!this._active(s))return false;if(!["OverconstrainedError","NotFoundError"].includes(e?.name))throw e;}
+    try{stream=await this._getMedia(s,video);break}catch(e){error=e;if(!this._active(s))return false;if(!["OverconstrainedError","NotFoundError"].includes(e?.name))throw e;}
    }
    if(!stream)throw error||Error("NO_CAMERA");
    if(!this._active(s)){stopTracks(stream);return false;}
@@ -168,13 +182,13 @@ class CameraEngine{
    this._resize();s.lastVideoAt=this.clock.now();this._state("active");this.onVideoState("flowing");this._schedule(s);this._watch(s);void this._prepare(s);return true;
   }catch(e){
    if(!this._active(s)){stopTracks(stream);return false;}
-   this.stop(false);this._state("blocked",e?.name||"CAMERA_FAILED");return false;
+   this.stop(false);this._state("blocked",e?.message==="TIMEOUT"?"PERMISSION_TIMEOUT":e?.message==="PERMISSION_PENDING"?"PERMISSION_PENDING":e?.name||"CAMERA_FAILED");return false;
   }
  }
  stop(notify=true){
   const s=this.session;this.generation++;this.session=null;
   if(s){s.closed=true;s.modelVersion++;this._cancelFrame(s);this.clock.clearTimeout(s.watchTimer);for(const dispose of s.listeners)dispose();this._retire(s);}
-  stopTracks(this.stream);this.stream=null;try{this.video.pause?.()}catch{}this.video.srcObject=null;this._clear();this.onReset();this._tracking("idle");this.onVideoState("idle");this.onMetrics({videoFps:0,inferenceFps:0,latencyMs:0,dropped:0,width:0,height:0});if(notify)this._state("paused");else this.state="idle";
+  stopTracks(this.stream);this.stream=null;try{this.video.pause?.()}catch{}this.video.srcObject=null;this._clear();this.onReset();this._tracking("idle");this.onVideoState("idle");this.onMetrics({videoFps:0,inferenceFps:0,latencyMs:0,p95Ms:0,dropped:0,stale:0,errors:0,intervalMs:0,width:0,height:0});if(notify)this._state("paused");else this.state="idle";
  }
  restartTracking(){
   const s=this.session;if(!this._active(s)||this.state!=="active")return;

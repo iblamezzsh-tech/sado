@@ -2046,3 +2046,12 @@ html[lang="ru"] .sado-command .command-tab,html[lang="en"] .sado-command .comman
 /* Stop decorative scanning during live inference; keep camera reticle and all other page motion. */
 .view[data-studio] .studio-camera.live::after,
 .view[data-studio] .studio-camera[data-camera-state="active"] .camera-scan{animation:none;opacity:0}
+
+/* Camera diagnostics is opt-in and does not alter the main vision layout. */
+.camera-diagnostics{margin-top:12px;padding:12px;border:1px solid #8eb4ca40;border-radius:10px}
+.camera-diagnostics summary{cursor:pointer;font-weight:650;font-size:13px}
+.camera-diagnostics dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.camera-diagnostics dl div{min-width:0;padding:8px;border:1px solid #8eb4ca30;border-radius:7px}
+.camera-diagnostics dt{font-size:11px;opacity:.8;overflow-wrap:anywhere}
+.camera-diagnostics dd{margin:4px 0 0;font-weight:650;font-variant-numeric:tabular-nums;font-size:14px}
+.camera-diagnostics p{font-size:11px;line-height:1.5;opacity:.8;margin:0}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 const c=vm.createContext({console,Promise,navigator:{hardwareConcurrency:8},setTimeout,clearTimeout});
-for(const name of ["tracking","camera"])vm.runInContext(fs.readFileSync("public/sado/"+name+".js","utf8"),c);
+for(const name of ["tracking","camera","recognition-gate"])vm.runInContext(fs.readFileSync("public/sado/"+name+".js","utf8"),c);
 const {HandTracker}=c.SadoTracking,{CameraEngine}=c.SadoCamera;
 const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
 const hand=x=>Array.from({length:21},(_,i)=>({x:x+(i%4)*.008,y:.3+i*.012,z:0}));
@@ -64,4 +64,40 @@ test("stalled frame delivery clears old overlays without forcing a camera restar
  await h.engine.start();await tick();h.advance(100);await tick();assert.equal(h.received.length,1);
  h.advance(2200,false);await tick();assert.equal(h.videoStates.at(-1),"stalled");assert.equal(h.engine.state,"active");
  h.advance(100);await tick();assert.equal(h.videoStates.at(-1),"flowing");assert.equal(calls,1);h.engine.stop();assert.equal(h.frames.size,0);
+});
+
+test("permission timeout never opens a second permission prompt; late tracks are released",async()=>{
+ const d=deferred(),cam=stream();let calls=0;
+ const h=harness({getUserMedia:()=>{calls++;return d.promise}},async()=>{throw Error()});
+ const open=h.engine.start();h.advance(31000,false);await tick();assert.equal(await open,false);
+ assert.equal(h.engine.state,"blocked");assert.equal(await h.engine.start(),false);assert.equal(calls,1);
+ d.resolve(cam);await tick();assert.equal(cam.track.stops,1);assert.equal(h.video.srcObject,null);
+});
+test("raw recognition coordinates remain independent of smoothed display coordinates",()=>{
+ const t=new HandTracker();t.update(obs([.2],["Left"]),0);
+ const r=t.update(obs([.24],["Left"]),40);
+ assert.equal(r.rawHands[0][0].x,.24);assert.ok(r.hands[0][0].x<.24);assert.ok(r.hands[0][0].x>.2);
+});
+test("stable evidence uses elapsed time, rejects unknown gestures, duplicates and gaps",()=>{
+ const g=new c.SadoRecognitionGate.RecognitionGate();
+ for(const at of [0,100,200,300,400,500,600,700,800])assert.equal(g.update("Salom",at).ready,false);
+ assert.equal(g.update("Salom",900).ready,true);
+ assert.equal(g.update("Salom",900).duplicate,true);assert.equal(g.update("Salom",1000).ready,false);
+ assert.equal(g.update("Salom",1500).stable,false);
+ assert.equal(g.update("Erkin qo'l ishorasi",1600).label,"");
+ for(const at of [1700,2000,2300])assert.equal(g.update("Salom",at).ready,false);
+ assert.equal(g.update("Salom",2600).ready,true);
+});
+test("stale results are discarded rather than shown as fresh evidence",async()=>{
+ const cam=stream(),h=harness({getUserMedia:async()=>cam},async()=>({onResults(f){this.cb=f},send(){const d=deferred();this.finish=()=>{this.cb(obs([.3],["Left"]));d.resolve()};return d.promise},close(){}}));
+ await h.engine.start();await tick();h.advance(100);await tick();
+ const model=h.engine.session.model;model.finish();await tick();assert.equal(h.received.length,1);
+ h.advance(200);await tick();h.advance(1000);model.finish();await tick();assert.equal(h.received.length,1);h.engine.stop();
+});
+test("camera overlay is not redrawn for identical presentation frames",async()=>{
+ const cam=stream(),h=harness({getUserMedia:async()=>cam},async()=>({onResults(f){this.cb=f},async send(){this.cb(obs([.3],["Left"]))},close(){}}));
+ await h.engine.start();await tick();
+ let paints=0;h.engine.ctx.clearRect=()=>{paints++};
+ h.advance(100);await tick();assert.equal(paints,1);
+ h.advance(10);await tick();h.advance(10);await tick();assert.equal(paints,1);h.engine.stop();
 });

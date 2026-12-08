@@ -92,12 +92,9 @@
     let currentListTab = "context";
     let collectedWords = [];
     let lastSpokenSentence = "";
-    let lastDetectedWord = "";
-    let holdCounter = 0;
     let preferredFacing = "user";
-    let visionRequest=0;
+    let visionRequest=0, visionAbort=new AbortController();
     let isVisionBusy = false;
-    let freeSince = 0, freeBlocked = false;
 
     function getAllAvailableSigns() {
         const profile = AUDIENCE_PROFILES[currentAudienceKey];
@@ -116,6 +113,7 @@
     }
 
     function openAudienceModal() {
+        if(appStarted&&currentView==='main')pauseCamera();
         document.querySelector('.app-shell').inert = true;
         const modal = byId('audienceModal');
         modal.classList.remove('sado-arrived', 'sado-arriving', 'sado-arriving-active');
@@ -207,7 +205,7 @@
     const videoElement = document.getElementById('input_video');
     const canvasElement = document.getElementById('output_canvas');
     const cameraStage=document.querySelector('.studio-camera');
-    const camera=new SadoCamera.CameraEngine({video:videoElement,canvas:canvasElement,stage:cameraStage,canInfer:()=>!isVisionBusy&&!document.hidden,onState:cameraStateChanged,onTracking:trackingStateChanged,onVideoState:cameraVideoChanged,onResults:handleCameraLandmarks,onReset:resetCameraRecognition,onMetrics:metrics=>{for(const [key,value] of Object.entries(metrics))cameraStage.dataset[key]=String(value);}});
+    const camera=new SadoCamera.CameraEngine({video:videoElement,canvas:canvasElement,stage:cameraStage,canInfer:()=>!isVisionBusy&&!document.hidden&&byId('audienceModal').classList.contains('hidden'),onState:cameraStateChanged,onTracking:trackingStateChanged,onVideoState:cameraVideoChanged,onResults:handleCameraLandmarks,onReset:resetCameraRecognition,onMetrics:renderCameraMetrics});
     const badgeStickerEl = document.getElementById('badgeSticker');
     const badgeTextEl = document.getElementById('badgeText');
     const wordsBufferEl = document.getElementById('wordsBuffer');
@@ -311,105 +309,46 @@
         return "Erkin qo'l ishorasi";
     }
 
-    const GESTURE_WINDOW = 9;      // oxirgi nechta kadr ovoz berishi
-    const GESTURE_MIN_VOTES = 7;   // barqaror deb hisoblash uchun
-    const GESTURE_HOLD_MS = 900;   // shuncha ushlab turilsa — zanjirga qo'shiladi
-    let gestureHistory = [];
-    let stableSince = 0;
-    let stableWord = "";
-    let wordAlreadyAdded = false;
-
-    function resetGestureState() {
-        gestureHistory = [];
-        stableSince = 0;
-        stableWord = "";
-        wordAlreadyAdded = false;
-        lastDetectedWord = "";
-        holdCounter = 0;
-        motionHistory = [];
-        dynLast = { label: "", t: 0 };
+    const GESTURE_HOLD_MS=900;
+    const recognitionGate=new SadoRecognitionGate.RecognitionGate();
+    let lastCandidateLabel="";
+    let lastProgressBucket=-1;
+    function resetGestureState(){
+        recognitionGate.reset();lastCandidateLabel="";lastProgressBucket=-1;setCandidate("");
+        motionHistory=[];dynLast={label:"",t:0};
     }
-
-    function voteGesture(label) {
-        gestureHistory.push(label);
-        if (gestureHistory.length > GESTURE_WINDOW) gestureHistory.shift();
-        const counts = Object.create(null);
-        for (const l of gestureHistory) counts[l] = (counts[l] || 0) + 1;
-        let best = "", bestN = 0;
-        for (const k in counts) if (counts[k] > bestN) { best = k; bestN = counts[k]; }
-        return bestN >= Math.min(GESTURE_MIN_VOTES, gestureHistory.length) && gestureHistory.length >= 5 ? best : "";
-    }
-
-    // Session-owned camera callbacks. Gesture semantics remain independent of capture.
     function resetCameraRecognition(){
-        visionRequest++;isVisionBusy=false;setCandidate("");freeSince=0;freeBlocked=false;
+        visionRequest++;visionAbort.abort();visionAbort=new AbortController();isVisionBusy=false;
         cancelGuided("");resetGestureState();
     }
     function handleCameraLandmarks(hands,info){
-        if(info.changed){setCandidate("");resetGestureState();freeSince=0;freeBlocked=false;}
-            if (isVisionBusy) return;
-    if (guided) { guidedTick(hands); return; }
-
-    if (hands.length > 0) {
-        const instant = resolveInstantGesture(hands);
-        const detected = voteGesture(instant);
-
-        if (!detected) { setCandidate("");
-            freeSince = 0;
-            setBadge("🖐️", "Ishora aniqlanmoqda... qo'lni biroz ushlab turing");
-            stableSince = 0;
-            stableWord = "";
+        if(info.changed)resetGestureState();
+        if(isVisionBusy||document.hidden||currentView!=="main"||!byId("audienceModal").classList.contains("hidden"))return;
+        if(guided){guidedTick(hands,info.now);return;}
+        if(!hands.length){resetGestureState();setBadge("","Kameraga qo'l ishorangizni ko'rsating");return;}
+        const detected=resolveInstantGesture(hands,info.now);
+        const gate=recognitionGate.update(detected,info.now,holdMsFor(detected,info.now));
+        if(gate.duplicate)return;
+        if(!gate.label){
+            lastCandidateLabel="";lastProgressBucket=-1;setCandidate("");
+            setBadge("",detected==="Erkin qo'l ishorasi"?"Erkin qo'l ishorasi — tasdiqlanmagan taxmin":"Ishora aniqlanmoqda... qo'lni biroz ushlab turing");
             return;
         }
-        if (detected === "Erkin qo'l ishorasi") { setCandidate("");
-            stableSince = 0; stableWord = ""; wordAlreadyAdded = false;
-            const hasGemini = !!document.getElementById('apiKey').value.trim();
-            const nowFree = performance.now();
-            if (!hasGemini) {
-                setBadge("✋", "Erkin qo'l ishorasi — Bulut AI sozlanmagan");
-            } else if (freeBlocked) {
-                setBadge("", "Noma’lum ishora. Istasangiz AI tugmasini bosing.");
-            } else {
-                if (!freeSince) freeSince = nowFree;
-                if (nowFree - freeSince > 1200) {
-                    freeBlocked = true;
-                    freeSince = 0;
-                    setCandidate(""); setBadge("✋", "Noma’lum ishora. Istasangiz AI tugmasini bosing.");
-                } else {
-                    setBadge("✋", "Erkin qo'l ishorasi — tasdiqlanmagan taxmin");
-                }
-            }
-            return;
-        }
-        freeSince = 0; freeBlocked = false;
-
-        const st = getStickerForWord(detected);
-        const now = performance.now();
-        if (detected !== stableWord) { setCandidate("");
-            stableWord = detected;
-            stableSince = now;
-            wordAlreadyAdded = false;
-        }
-        const pct = Math.min(100, Math.round((now - stableSince) / holdMsFor(detected) * 100));
-        if (wordAlreadyAdded) {
-            setBadge(st, `Taxmin: ${detected} — tasdiqlang yoki keyingi ishorani ko'rsating`);
-        } else {
-            setBadge(st, `Qo'l ishorasi: ${detected} (${pct}%)`);
-            if (now - stableSince >= holdMsFor(detected)) {
-                setCandidate(detected);
-                wordAlreadyAdded = true;
-            }
-        }
-    } else {
-        setCandidate(""); setBadge("📷", "Kameraga qo'l ishorangizni ko'rsating");
-        freeSince = 0; freeBlocked = false;
-        motionHistory = [];
-        gestureHistory = [];
-        stableSince = 0; stableWord = ""; wordAlreadyAdded = false;
+        if(lastCandidateLabel!==detected){setCandidate("");lastCandidateLabel=detected;lastProgressBucket=-1;}
+        if(gate.ready){setCandidate(detected);setBadge("",`Taxmin: ${detected} — tasdiqlang yoki keyingi ishorani ko'rsating`);return;}
+        if(gate.stable)return;
+        setCandidate("");
+        // A progress bucket is holding time, never a probability or recognition accuracy.
+        const bucket=Math.floor(gate.progress*4);
+        if(bucket!==lastProgressBucket){lastProgressBucket=bucket;setBadge("",`Qo'l ishorasi: ${detected} — ushlab turing`);}
     }
+    function renderCameraMetrics(metrics){
+        for(const [key,value] of Object.entries(metrics))cameraStage.dataset[key]=String(value);
+        const values={cameraMetricResolution:metrics.width&&metrics.height?metrics.width+" × "+metrics.height:"—",cameraMetricVideo:metrics.videoFps+" FPS",cameraMetricAI:metrics.inferenceFps+" FPS",cameraMetricLatency:metrics.latencyMs+" ms",cameraMetricP95:metrics.p95Ms+" ms",cameraMetricSkipped:String(metrics.dropped),cameraMetricStale:String(metrics.stale),cameraMetricErrors:String(metrics.errors)};
+        for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function cameraStateChanged(state,detail){
-        cameraStage.dataset.cameraState=state;
+        cameraStage.dataset.cameraState=state;cameraStage.dataset.cameraError=detail||"";
         cameraStage.classList.toggle("live",state==="active");
         byId("cameraFallback").hidden=state==="opening"||state==="active";
         if(state==="opening"){
@@ -420,7 +359,7 @@
             setBadge("","Kamera tayyor — qo'l ishorasi ko'rsating");
         }else if(state==="blocked"){
             window.sadoSetMessage("studioCameraState","camera.blocked");window.sadoSetMessage("studioCameraHint","camera.hint.blocked");
-            setBadge("","Kamera ochilmadi — brauzer ruxsatini tekshiring");
+            setBadge("",detail==="PERMISSION_TIMEOUT"||detail==="PERMISSION_PENDING"?"Kamera ruxsati kutilmoqda. Brauzer oynasini tekshirib, qayta urinib ko\'ring.":detail==="TRACK_ENDED"?"Kamera uzildi. Qayta yoqing.":"Kamera ochilmadi — brauzer ruxsatini tekshiring");
         }else if(state==="paused"){
             window.sadoSetMessage("studioCameraState","camera.off");window.sadoSetMessage("studioCameraHint","camera.hint.paused");
             setBadge("","Kamera o'chiq");
@@ -444,7 +383,7 @@
     function initCamera(){return camera.start(preferredFacing);}
     async function switchCamera(){
         preferredFacing=preferredFacing==="user"?"environment":"user";
-        if(appStarted&&currentView==="main"&&!document.hidden)await initCamera();
+        if(appStarted&&currentView==="main"&&!document.hidden&&byId("audienceModal").classList.contains("hidden"))await initCamera();
     }
 
     // ====== Gemini: erkin qo'l ishorasini rasmdan topish va gap tuzish ======
@@ -565,12 +504,12 @@
             setGeminiNote("");
             return text;
         } catch (e) {
-            if (e && e.message !== "NO_KEY" && e.message !== "G_PARSE") { setSvc("gem", "fail"); setGeminiNote(geminiErrorText(e)); }
+            if (e && e.message !== "NO_KEY" && e.message !== "G_PARSE" && e.message !== "VISION_CANCELLED") { setSvc("gem", "fail"); setGeminiNote(geminiErrorText(e)); }
             throw e;
         }
     }
 
-    async function geminiGenerateCore(parts, { json = true, timeoutMs = 30000 } = {}) {
+    async function geminiGenerateCore(parts, { json = true, timeoutMs = 30000, signal } = {}) {
         if (navigator.onLine === false) throw gError("NETWORK", 0, "internet yo'q");
         const key = (document.getElementById("apiKey")?.value || "").trim();
         if (!key) throw new Error("NO_KEY");
@@ -582,6 +521,7 @@
         for (const model of models) {
             let withThinking = true;
             for (let attempt = 0; attempt < 2; attempt++) {
+                if(signal?.aborted)throw Error('VISION_CANCELLED');
                 // tezlik uchun "o'ylash" darajasi minimal: gap tuzishga chuqur mulohaza kerak emas
                 const gc = { temperature: 0.25, maxOutputTokens: 800 };
                 if (json) gc.responseMimeType = "application/json";
@@ -596,14 +536,16 @@
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ contents: [{ parts }], generationConfig: gc }),
-                        signal: ctrl.signal
+                        signal: SadoCore.combineSignals([ctrl.signal,...(signal?[signal]:[])])
                     });
                 } catch (e) {
+                    if(signal?.aborted)throw Error('VISION_CANCELLED');
                     throw gError("NETWORK", 0, ctrl.signal.aborted ? "javob vaqti tugadi" : "brauzer so'rovni yubora olmadi");
                 } finally {
                     clearTimeout(timer);
                 }
 
+                if(signal?.aborted)throw Error('VISION_CANCELLED');
                 if (resp.ok) {
                     const data = await resp.json();
                     const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
@@ -625,34 +567,36 @@
         throw lastErr;
     }
 
-    async function geminiJSON(parts) { return SadoCore.parseAI(await geminiGenerate(parts, {json:true})); }
+    async function geminiJSON(parts,opts={}) { return SadoCore.parseAI(await geminiGenerate(parts, {...opts,json:true})); }
 
     async function detectFreeSignWithAI() {
-        if (isVisionBusy) return;
+        if (isVisionBusy || !byId('cloudConsent').checked) return;
         const apiKey = document.getElementById('apiKey').value.trim();
         if (!apiKey) {
             setBadge("🔑", "Bulut AI sozlanmagan");
             return;
         }
         if (!camera.stream) await resumeCamera();
-        if (!camera.stream || !videoElement.videoWidth || camera.state!=="active" || document.hidden) {
+        if (!camera.stream || !videoElement.videoWidth || camera.state!=="active" || cameraStage.dataset.videoState==='stalled' || document.hidden) {
             setBadge("⚠️", "Kamera hali tayyor emas. Bir soniyadan keyin qayta urinib ko'ring");
             return;
         }
 
-        isVisionBusy = true;
+        visionAbort.abort();visionAbort=new AbortController();const captureSignal=visionAbort.signal;
+        resetGestureState();isVisionBusy = true;
         setBadge("🤖", "AI qo'l ishorasini o'qimoqda...");
         const prof = AUDIENCE_PROFILES[currentAudienceKey];
         const cameraAtCapture = camera.generation, visionAtCapture=++visionRequest;
 
         try {
             // kadr kichraytiriladi: tezroq yuboriladi va aniqlikka ta'sir qilmaydi
-            const scale = Math.min(1, 768 / videoElement.videoWidth);
+            const scale = Math.min(1, 768 / Math.max(videoElement.videoWidth,videoElement.videoHeight));
             const tempCanvas = document.createElement('canvas');
             tempCanvas.width = Math.round(videoElement.videoWidth * scale);
             tempCanvas.height = Math.round(videoElement.videoHeight * scale);
             tempCanvas.getContext('2d').drawImage(videoElement, 0, 0, tempCanvas.width, tempCanvas.height);
-            const base64Image = tempCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+            const base64Image = tempCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];tempCanvas.width=tempCanvas.height=1;
+            if(!base64Image||captureSignal.aborted)return;
 
             const prompt = `Rasmda odam qo'l ishorasi (imo-ishora) ko'rsatmoqda. Foydalanuvchi "${prof.name}" muhitida (${prof.phrase}).
 Avval qo'l va barmoqlarning shakli hamda holatini ko'r, keyin shu muhitda bu ishora nimani anglatishini aniqla.
@@ -663,9 +607,9 @@ Javobni FAQAT JSON formatida qaytar:
             const parsed = await geminiJSON([
                 { text: prompt },
                 { inline_data: { mime_type: "image/jpeg", data: base64Image } }
-            ]);
+            ],{signal:captureSignal});
 
-            if (visionAtCapture!==visionRequest || cameraAtCapture !== camera.generation || prof !== AUDIENCE_PROFILES[currentAudienceKey] || !byId("cloudConsent").checked) return;
+            if (captureSignal.aborted||visionAtCapture!==visionRequest || cameraAtCapture !== camera.generation || prof !== AUDIENCE_PROFILES[currentAudienceKey] || !byId("cloudConsent").checked) return;
             const soz = SadoCore.cleanText(stripEmoji(typeof parsed.soz==="string"?parsed.soz:""),120);
             if (!soz) {
                 setBadge("🖐️", "Qo'l ishorasi aniq ko'rinmadi. Qo'lni kameraga yaqinroq va yorug'roq joyda tuting");
@@ -1680,7 +1624,7 @@ Javobni FAQAT JSON formatida qaytar:
     let dynLast = { label: "", t: 0 };
     let CUSTOM_SIGNS = [];
     let guided = null;
-    const MOTION_WINDOW = 24;     // oxirgi ~0,8 soniya (24 kadr)
+    const MOTION_WINDOW_MS = 1500;
 
     const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
@@ -1695,9 +1639,9 @@ Javobni FAQAT JSON formatida qaytar:
     // ---- Harakat trayektoriyasi ----
     function pushMotion(h, now) {
         const last = motionHistory[motionHistory.length - 1];
-        if (last && now - last.t > 350) motionHistory = [];
+        if (last && (now <= last.t || now - last.t > 420)) motionHistory = [];
         motionHistory.push({ x: h.cx, y: h.cy, t: now });
-        if (motionHistory.length > 30) motionHistory.shift();
+        while(motionHistory.length>1&&(now-motionHistory[0].t>MOTION_WINDOW_MS||motionHistory.length>64))motionHistory.shift();
     }
 
     // Yo'nalish almashinuvlari soni (zigzag), eps — kichik titrashni e'tiborsiz qoldirish
@@ -1722,10 +1666,10 @@ Javobni FAQAT JSON formatida qaytar:
     // Kaft markazi trayektoriyasidan harakat turini aniqlaydi: wave (yonma-yon), nod (yuqori-past), circle (doira)
     function analyzeMotion(hist, scale) {
         const out = { kind: null, rx: 0, ry: 0, rxRev: 0, ryRev: 0, angle: 0 };
-        const pts = hist.slice(-MOTION_WINDOW);
-        if (pts.length < 12 || !(scale > 0)) return out;
+        const pts = hist;
+        if (pts.length < 6 || !(scale > 0)) return out;
         const dur = (pts[pts.length - 1].t - pts[0].t) / 1000;
-        if (dur > 1.7 || dur <= 0) return out;           // juda sekin harakat — ishora emas
+        if (dur > 1.7 || dur < .35) return out;           // juda sekin harakat — ishora emas
 
         const xs = pts.map(p => p.x / scale), ys = pts.map(p => p.y / scale);
         const range = (a) => Math.max(...a) - Math.min(...a);
@@ -1757,7 +1701,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     function motionEnergy(hist, scale) {
-        const pts = hist.slice(-10);
+        const end=hist.at(-1)?.t||0;const pts=hist.filter(p=>end-p.t<=500);
         let len = 0;
         for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) / scale;
         return len;
@@ -1810,7 +1754,8 @@ Javobni FAQAT JSON formatida qaytar:
 
     // ---- Yo'naltirilgan jarayon (kalibrlash / shaxsiy ishora yozish) ----
     function startGuided(kind, phases, onFinish) {
-        if (guided) return false;
+        if (guided||camera.tracking!=="ready"||cameraStage.dataset.videoState==='stalled')return false;
+        resetGestureState();
         const total = phases.reduce((s, p) => s + p.prepMs + p.collectMs, 0);
         guided = {
             kind, phases, idx: 0, phaseStart: performance.now(), samples: [], results: [], onFinish,
@@ -1890,7 +1835,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function startCalibration() {
         if (guided) return;
-        if (!camera.stream) { setBadge("", "Avval kamerani yoqing"); return; }
+        if (!camera.stream||camera.tracking!=="ready") { setBadge("", "Avval kamera va ishorani tanish moduli tayyor bo'lsin."); return; }
         const phases = [
             { label: "1/3 Ochiq kaft: barcha barmoqlarni yoying", prepMs: 1500, collectMs: 2000, sample: handFeatures },
             { label: "2/3 Musht: barmoqlarni mahkam yuming", prepMs: 1500, collectMs: 2000, sample: handFeatures },
@@ -1970,7 +1915,7 @@ Javobni FAQAT JSON formatida qaytar:
 
     function startCustomSign() {
         if (guided) return;
-        if (!camera.stream) { setBadge("", "Avval kamerani yoqing"); return; }
+        if (!camera.stream||camera.tracking!=="ready") { setBadge("", "Avval kamera va ishorani tanish moduli tayyor bo'lsin."); return; }
         if (CUSTOM_SIGNS.length >= 20) { alert("Eng ko'pi bilan 20 ta shaxsiy ishora saqlash mumkin."); return; }
         const word = cleanCustomWord(window.prompt("Bu ishora qaysi so'z yoki iborani bildirsin?\n(masalan: Choy ichamiz)"));
         if (!word) return;
@@ -2891,7 +2836,7 @@ Javobni FAQAT JSON formatida qaytar:
     byId("approvedSentence").addEventListener("input",()=>{approvedDraft=false;});
     byId("historyConsent").addEventListener("change",changeHistory);
     let consentEpoch=0;
-    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){cloudAbort.abort();cloudAbort=new AbortController();micRequest++;quickToken++;ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();cancelListening();window.sadoSetMessage("cloudStatus","cloud.off");return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;window.sadoSetMessage("cloudStatus",x.gemini||x.mux?"cloud.ready":"cloud.unavailable");checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)window.sadoSetMessage("cloudStatus","cloud.network");}});
+    byId("cloudConsent").addEventListener("change",async()=>{const token=++consentEpoch;byId("apiKey").value="";byId("muxKey").value="";geminiChecked=false;if(!byId("cloudConsent").checked){visionRequest++;visionAbort.abort();visionAbort=new AbortController();isVisionBusy=false;resetGestureState();cloudAbort.abort();cloudAbort=new AbortController();micRequest++;quickToken++;ttsConsent=false;muxAudioCache.clear();updateIdleVoiceStatus();sentenceRequest++;setSentenceLoading(false);setCandidate("");stopSpeaking();cancelListening();window.sadoSetMessage("cloudStatus","cloud.off");return;}try{const r=await fetch("/api/cloud/status",{cache:"no-store"});if(!r.ok)throw Error();const x=await r.json();if(token!==consentEpoch||!byId("cloudConsent").checked)return;byId("apiKey").value=x.gemini?"server":"";byId("muxKey").value=x.mux?"server":"";muxAvailability=x.mux===true;window.sadoSetMessage("cloudStatus",x.gemini||x.mux?"cloud.ready":"cloud.unavailable");checkGemini(true);updateIdleVoiceStatus();}catch{if(token===consentEpoch)window.sadoSetMessage("cloudStatus","cloud.network");}});
     window.addEventListener("pagehide",()=>{cloudAbort.abort();pauseCamera();cancelListening();stopSpeaking();});
     window.addEventListener("pageshow",e=>{if(e.persisted)cloudAbort=new AbortController()});
     document.addEventListener("visibilitychange",()=>{if(document.hidden){pauseCamera();cancelListening();stopSpeaking();}});
