@@ -364,9 +364,9 @@
 
     // Landmarklarni silliqlash (titrashni kamaytiradi)
     let smoothedHands = [], handSmoother = null;
-    function smoothLandmarks(hands) {
+    function smoothLandmarks(hands,labels=[]) {
         if(!handSmoother)handSmoother=window.SadoVision?.createHandSmoother();
-        smoothedHands=handSmoother?handSmoother.push(hands,performance.now()):hands;
+        smoothedHands=handSmoother?handSmoother.push(hands,performance.now(),labels):hands;
         return smoothedHands;
     }
 
@@ -450,7 +450,7 @@
                 handsReady=true;visionErrors=0;lastVisionFrame=arrived;
                 if(results.updated==="hands"){if(previousHandFrame){const fps=1000/Math.max(1,arrived-previousHandFrame);visionFps=visionFps?visionFps*.75+fps*.25:fps;}previousHandFrame=arrived;}
                 const raw=results.multiHandLandmarks||[];
-                if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length){smoothedHands=[];handSmoother?.reset();}}
+                if(results.updated==="hands"||!raw.length){const pairs=raw.map((h,i)=>({h,label:results.handedness?.[i]||""})).filter(({h})=>h.length===21&&D3(h[0],h[9])>0.025);const valid=pairs.map(p=>p.h);latestHands=valid.length?smoothLandmarks(valid,pairs.map(p=>p.label)):[];if(!valid.length){smoothedHands=[];handSmoother?.reset();}}
                 latestFace=faceSmoother.push(results.faceLandmarks||[],arrived);latestPose=poseSmoother.push(results.poseLandmarks||[],arrived);overlayDirty=true;
                 updateVisionStatus(model.name);
                 const mode=byId("recognitionSource")?.value||"auto",consent=!!byId("uzslrConsent")?.checked;
@@ -590,7 +590,7 @@
                 await model.send({image:videoElement,maxEdge:inferenceEdge});
                 if(generation!==visionEpoch||seq!==frameSequence)return;
                 const elapsed=performance.now()-started;
-                visionLatency=visionLatency?visionLatency*.8+elapsed*.2:elapsed;visionMetrics?.push(elapsed);
+                visionLatency=visionLatency?visionLatency*.8+elapsed*.2:elapsed;if(handsReady)visionMetrics?.push(elapsed);
                 frameDelay=Math.max(45,Math.min(450,frameDelay*.65+elapsed*1.10*.35));
                 inferenceEdge=qualityController?.push(elapsed)||480;
                 nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
