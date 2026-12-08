@@ -883,7 +883,7 @@
             return;
         }
         if (!currentStream) await initCamera();
-        if (!videoElement.videoWidth) {
+        if (!currentStream||document.hidden||!byId("cloudConsent")?.checked||!videoElement.videoWidth) {
             setBadge("⚠️", "Kamera hali tayyor emas. Bir soniyadan keyin qayta urinib ko‘ring");
             return;
         }
@@ -2424,9 +2424,10 @@ Javobni FAQAT JSON formatida qaytar:
 
     function loadCustomSigns() {
         try {
-            const consent=localStorage.getItem("sado_custom_signs_consent")==="yes";if(byId("customSignPersist"))byId("customSignPersist").checked=consent;
-            if(!consent){localStorage.removeItem("sado_custom_signs");return;}
-            const arr = JSON.parse(localStorage.getItem("sado_custom_signs") || "[]");
+            const stored=localStorage.getItem("sado_custom_signs");const consent=localStorage.getItem("sado_custom_signs_consent")==="yes";
+            // Preserve legacy samples; the user can revoke persistence explicitly.
+            if(byId("customSignPersist"))byId("customSignPersist").checked=consent||!!stored;
+            const arr=JSON.parse(stored||"[]");
             if (Array.isArray(arr)) CUSTOM_SIGNS = arr.filter(s => s && typeof s.word === "string" && s.word.trim().length>0&&s.word.length<=40&&Array.isArray(s.vec) && s.vec.length === 63 && s.vec.every(v=>Number.isFinite(v)&&Math.abs(v)<=100)&&Number.isFinite(s.thr)&&s.thr>=.25&&s.thr<=.5).slice(0,20);
         } catch (_) {}
     }
