@@ -11,7 +11,9 @@
     "test:e2e": "playwright test",
     "prepare:vision": "node scripts/prepare-vision.mjs",
     "predev": "npm run prepare:vision",
-    "prebuild": "npm run prepare:vision"
+    "prebuild": "npm run prepare:vision && npm run prepare:offline",
+    "prepare:offline": "node scripts/prepare-offline.mjs",
+    "test:smoke": "playwright test --config=playwright.smoke.config.ts"
   },
   "engines": {
     "node": ">=22"

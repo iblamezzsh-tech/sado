@@ -7,3 +7,5 @@ playwright-report/
 test-results/
 
 /public/sado/vendor/hands/
+
+/public/sw.js

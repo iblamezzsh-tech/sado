@@ -10,12 +10,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Export resolved dependency lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-lock
+          path: package-lock.json
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run test:smoke
       - name: Upload welcome screenshots
         if: always()
         uses: actions/upload-artifact@v4

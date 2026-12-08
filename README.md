@@ -14,3 +14,6 @@ Node 22+, npm install, npm run dev. npm test, npm run typecheck, npm run build, 
 
 ## Core hardening
 Vision assets are copied from the pinned MediaPipe dependency at dev/build time; no runtime third-party CDN is needed for hand tracking. A full offline navigation/PWA is not provided. Cloud POST requests require explicit consent signaling, validated request bodies and rate budgets. Production cloud requires a configured Redis-compatible REST quota service; without it, cloud availability is false and local modes remain available. Preview/development use bounded process-local quotas unless configured. Origin/consent checks are not authentication; use operator-controlled access and provider budget caps for public pilots. No trained Uzbek sign model or measured recognition accuracy is claimed.
+
+## Domain engines and privacy
+Vision geometry, PCM audio handling and offline language composition are independent modules with direct unit tests. Speech and microphone requests have separate cancellation scopes. Cloud responses are content-type and size constrained, and rejected rate-limited requests do not consume the shared daily allowance. The CSP is report-only while legacy inline code is being migrated. These changes do not create a trained sign language model, and live provider quality requires integration testing.

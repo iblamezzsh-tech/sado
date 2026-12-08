@@ -1,0 +1,2 @@
+import type {MetadataRoute} from "next";
+export default function manifest():MetadataRoute.Manifest{return {id:"/",name:"Sado AI",short_name:"Sado AI",description:"Imo-ishora, matn va ovoz orqali muloqot yordamchisi.",lang:"uz",start_url:"/",scope:"/",display:"standalone",background_color:"#101d2b",theme_color:"#101d2b",icons:[{src:"/sado-icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]};}

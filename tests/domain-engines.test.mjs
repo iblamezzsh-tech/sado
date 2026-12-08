@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const c=vm.createContext({Blob,AbortController,AbortSignal,setTimeout});
+for(const name of ["core","vision","audio","language"])vm.runInContext(fs.readFileSync("public/sado/"+name+".js","utf8"),c);
+test("vision geometry is stable and independent of UI",()=>{const v=c.SadoVision;assert.equal(v.jointAngle({x:0,y:0},{x:1,y:0},{x:2,y:0}),180);assert.equal(v.D3({x:0,y:0,z:0},{x:3,y:4,z:0}),5);const lm=Array.from({length:21},(_,i)=>({x:i*.01,y:i*.02,z:0}));assert.equal(v.handDescriptor(lm).length,63);assert.equal(v.descDist(v.handDescriptor(lm),v.handDescriptor(lm)),0);const h=v.analyzeHand(lm,{extStraight:150,extRatio:1.5,curlStraight:120,curlRatio:1.3,thumbAway:.62});assert.ok(Number.isFinite(h.scale));assert.equal(h.extCount+h.curlCount+h.bentCount,4);});
+test("audio encoding is bounded mono PCM and sanitizes non-finite samples",async()=>{const b=await c.SadoAudio.encodeWav([0,1,-1,NaN],16000).arrayBuffer();const v=new DataView(b);assert.equal(v.getUint32(24,true),16000);assert.equal(v.getUint16(22,true),1);assert.equal(v.getUint32(40,true),8);assert.equal(v.getInt16(46,true),32767);assert.equal(v.getInt16(48,true),-32768);assert.equal(v.getInt16(50,true),0);assert.throws(()=>c.SadoAudio.encodeWav([],0),/AUDIO_BOUNDS/);});
+test("offline language keeps known negation and basic needs",()=>{const l=c.SadoLanguage;assert.equal(l.composeOfflineSentence(["Men","Suv"],"director").sentence,"Men suv ichmoqchiman.");assert.equal(l.composeOfflineSentence(["Yo'q","Tushundim"],"director").sentence,"Kechirasiz, men tushunmadim.");assert.equal(l.lexKey("YO‘Q"),"no");});
+test("media cancellation propagates only for the cancelled session",()=>{const a=new AbortController(),b=new AbortController();const s=c.SadoCore.combineSignals([a.signal,b.signal]);assert.equal(s.aborted,false);a.abort();assert.equal(s.aborted,true);assert.equal(b.signal.aborted,false);});

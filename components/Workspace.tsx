@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import {markup} from "../features/legacy/markup";
 import Welcome from "./Welcome";
+import OfflineSupport from "./OfflineSupport";
 const workspaceMarkup={__html:markup};
 declare global {interface Window {sadoWorkspaceReady?:boolean;sadoSetLocale?:(locale:string)=>void;startApp?:(mode?:string)=>void;resetHands?:()=>void;}}
 let boot:Promise<void>|undefined;
@@ -12,4 +13,4 @@ const changeLocale=(value:string)=>{if(!["uz","ru","en"].includes(value))return;
 useEffect(()=>{try{const saved=localStorage.getItem("sado.locale");if(saved&&["uz","ru","en"].includes(saved)){setLocale(saved);document.documentElement.lang=saved}}catch{};const sync=(event:Event)=>setLocale((event as CustomEvent<string>).detail);window.addEventListener("sado:locale",sync);return()=>window.removeEventListener("sado:locale",sync)},[]);
 useEffect(()=>{let active=true;if(!boot)boot=load("/sado/theme.js").then(()=>load("/sado/i18n.js")).then(()=>load("/sado/preferences.js").catch(()=>{})).then(()=>load("/sado/core.js")).then(()=>Promise.all([load("/sado/vision.js"),load("/sado/audio.js"),load("/sado/language.js")])).then(()=>load("/sado/workspace.js")).then(()=>{if(!window.sadoWorkspaceReady)throw new Error("Workspace initialization failed");});boot.then(()=>{if(active)setStatus("ready");}).catch(()=>{if(active)setStatus("error");});return()=>{active=false}},[]);
 useEffect(()=>{if(status!=="ready")return;void load("/sado/vendor/hands/hands.js",20000).then(()=>window.resetHands?.()).catch(()=>{});void load("/sado/motion.js").catch(()=>{});},[status]);
-return <><Welcome status={status} locale={locale} onLocale={changeLocale} onStart={mode=>window.startApp?.(mode)}/><div className="legacy-root" dangerouslySetInnerHTML={workspaceMarkup}/><noscript>Ilova ishlashi uchun JavaScript kerak.</noscript></>}
+return <><OfflineSupport/><Welcome status={status} locale={locale} onLocale={changeLocale} onStart={mode=>window.startApp?.(mode)}/><div className="legacy-root" dangerouslySetInnerHTML={workspaceMarkup}/><noscript>Ilova ishlashi uchun JavaScript kerak.</noscript></>}
