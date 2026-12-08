@@ -10,7 +10,7 @@
     const left=normalize(result.leftHandLandmarks,21),right=normalize(result.rightHandLandmarks,21);
     return {multiHandLandmarks:[left,right].filter(h=>h.length),leftHandLandmarks:left,rightHandLandmarks:right,faceLandmarks:normalize(result.faceLandmarks,478),poseLandmarks:normalize(result.poseLandmarks,33)};
   }
-  function workerSession({lite,delegate,signal,timeout=12000}){
+  function workerSession({lite,delegate,signal,timeout=12000,kind}){
     if(!global.Worker||!global.OffscreenCanvas||!global.createImageBitmap)return Promise.reject(new Error("Worker vision unsupported"));
     return new Promise((resolve,reject)=>{
       if(signal?.aborted){reject(new Error("Cancelled"));return;}
@@ -31,11 +31,11 @@
         if(m.type==="ready"&&!ready){ready=true;name=m.name;clearTimeout(initTimer);resolve({
           name,worker:true,lite,delegate,models:m.models||[],
           onResults(fn){callback=fn},
-          async send({image,maxEdge=480}){
+          async send({image,maxEdge=480,captureTime}){
             if(closed||pending||capturing)throw new Error("Vision unavailable or busy");
             capturing=true;
             let bitmap;
-            const time=performance.now();
+            const time=Number.isFinite(captureTime)?captureTime:performance.now();
             try{
               const w=image.videoWidth||image.width,h=image.videoHeight||image.height;
               if(!w||!h)throw new Error("Video frame not ready");
@@ -60,16 +60,49 @@
         const p=pending;pending=null;clearTimeout(p.timer);
         if(m.type==="result"){try{callback(m.result);p.resolve(m.elapsed)}catch(e){p.reject(e)}}else p.reject(new Error(m.message||"Inference failed"));
       };
-      try{worker.postMessage({type:"init",lite,delegate})}catch(e){shutdown(e)}
+      try{worker.postMessage({type:"init",lite,delegate,kind})}catch(e){shutdown(e)}
     });
   }
-  async function create({lite=false,signal,prefer="GPU"}={}){
+  async function parallelSession({signal,timeout}){
+    const kinds=["hands","face","pose"],sessions=[];
+    const settled=await Promise.allSettled(kinds.map(kind=>workerSession({lite:false,delegate:"CPU",kind,signal,timeout})));
+    for(const item of settled)if(item.status==="fulfilled")sessions.push(item.value);
+    if(sessions.length!==3||signal?.aborted){sessions.forEach(s=>s.close());throw new Error("Parallel model initialization failed")}
+    let closed=false,busy=false,callback=()=>{};
+    const close=()=>{closed=true;sessions.forEach(s=>s.close())};
+    return {name:"Sado Multi · CPU · Parallel",worker:true,lite:false,delegate:"CPU",parallel:true,models:kinds,onResults(fn){callback=fn},close,
+      async send({image,maxEdge=480}){
+        if(closed||busy)throw new Error("Vision unavailable or busy");
+        busy=true;let bitmap,timer,expired=false;
+        const time=performance.now(),w=image.videoWidth||image.width,h=image.videoHeight||image.height;
+        try{
+          if(!w||!h)throw new Error("Video frame not ready");
+          const scale=Math.min(1,maxEdge/Math.max(w,h));
+          const capture=global.createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(w*scale)),resizeHeight:Math.max(1,Math.round(h*scale)),resizeQuality:"low"}).then(value=>{if(expired||closed){value.close();throw new Error("Cancelled frame")}return value});
+          bitmap=await Promise.race([capture,new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(new Error("Frame capture timed out"))},4000)})]);
+          clearTimeout(timer);
+          const results=[];
+          sessions.forEach((session,i)=>session.onResults(value=>{results[i]=value}));
+          const done=await Promise.allSettled(sessions.map(session=>session.send({image:bitmap,maxEdge,captureTime:time})));
+          if(closed||done.some(x=>x.status==="rejected")||results.length!==3||results.some(r=>r.captureTime!==time)){close();throw new Error("Parallel worker error")}
+          const [hands,face,pose]=results;
+          callback({...hands,faceLandmarks:face.faceLandmarks,poseLandmarks:pose.poseLandmarks,faceAge:0,poseAge:0,captureTime:time,synchronized:true,modelMs:{...hands.modelMs,...face.modelMs,...pose.modelMs}});
+          return performance.now()-time;
+        }finally{clearTimeout(timer);bitmap?.close();busy=false}
+      }
+    };
+  }
+  async function create({lite=false,signal,prefer="GPU",parallel=true}={}){
     const delegates=prefer==="CPU"?["CPU","GPU"]:["GPU","CPU"];
     const options=(lite?[true]:[false,true]).flatMap(light=>delegates.map(delegate=>[light,delegate]));
     const deadline=performance.now()+36000,errors=[];
     for(const [light,delegate] of options){
       if(signal?.aborted)throw new Error("Cancelled");
-      const remaining=deadline-performance.now();if(remaining<1000)break;
+      let remaining=deadline-performance.now();if(remaining<1000)break;
+      if(!light&&delegate==="CPU"&&parallel&&(global.navigator?.hardwareConcurrency||0)>=8&&(global.navigator?.deviceMemory||4)>=4){
+        try{return await parallelSession({signal,timeout:Math.min(8000,remaining)})}catch(e){if(signal?.aborted)throw e;errors.push("Parallel: "+String(e?.message||e));}
+        remaining=deadline-performance.now();if(remaining<1000)break;
+      }
       try{return await workerSession({lite:light,delegate,signal,timeout:Math.min(12000,remaining)})}
       catch(e){if(signal?.aborted)throw e;errors.push(delegate+": "+String(e?.message||e));}
     }
@@ -130,7 +163,7 @@
     }};
   }
   // Video-driven scheduling: at most one inference per presented frame and no backlog.
-  function createFrameScheduler(video,run,allowed=()=>true,onError=()=>{}){
+  function createFrameScheduler(video,run,allowed=()=>true,onError=()=>{},stats){
     let active=false,handle=null,kind="",running=false,epoch=0,last=-1;
     function schedule(){
       if(!active||handle!==null)return;
@@ -140,7 +173,8 @@
     function tick(now,meta){
       handle=null;if(!active)return;schedule();
       const time=meta?.mediaTime??video.currentTime;
-      if(running||!allowed(now)||video.readyState<2||!Number.isFinite(time)||time===last)return;
+      stats?.present(meta);
+      if(running||!allowed(now)||video.readyState<2||!Number.isFinite(time)||time===last){stats?.skip();return;}
       last=time;running=true;const token=epoch;
       Promise.resolve().then(()=>{if(active&&epoch===token)return run(now,meta)}).catch(error=>{if(epoch===token)onError(error)}).finally(()=>{if(epoch===token)running=false});
     }
