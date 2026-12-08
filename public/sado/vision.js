@@ -1,10 +1,6 @@
 /* Sado Vision: actual local landmark inference, not language translation. */
 (function(global){
   "use strict";
-  const version="0.10.35";
-  const cdn="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+version;
-  const asset="https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/1/holistic_landmarker.task";
-  const handsCdn="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240";
   const normalize=(value,count)=>{
     const a=Array.isArray(value?.[0])?value[0]:value;
     if(!Array.isArray(a)||a.length!==count||!a.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)))return [];
@@ -19,7 +15,7 @@
     return new Promise((resolve,reject)=>{
       if(signal?.aborted){reject(new Error("Cancelled"));return;}
       const worker=new Worker("/sado/vision-worker.js",{name:"sado-vision"});
-      let closed=false,ready=false,callback=()=>{},pending=null,sequence=0,name="",initTimer;
+      let closed=false,ready=false,callback=()=>{},pending=null,capturing=false,sequence=0,name="",initTimer;
       const abort=()=>shutdown(new Error("Cancelled"));
       function shutdown(error=new Error("Vision closed")){
         if(closed)return;closed=true;clearTimeout(initTimer);signal?.removeEventListener("abort",abort);
@@ -29,20 +25,33 @@
       signal?.addEventListener("abort",abort,{once:true});
       initTimer=setTimeout(()=>shutdown(new Error("Worker initialization timed out")),35000);
       worker.onerror=e=>shutdown(new Error(e.message||"Vision worker error"));
+      worker.onmessageerror=()=>shutdown(new Error("Vision worker message error"));
       worker.onmessage=({data:m})=>{
         if(closed)return;
         if(m.type==="ready"&&!ready){ready=true;name=m.name;clearTimeout(initTimer);resolve({
           name,worker:true,lite,models:m.models||[],
           onResults(fn){callback=fn},
           async send({image,maxEdge=480}){
-            if(closed||pending)throw new Error("Vision unavailable or busy");
-            const w=image.videoWidth||image.width||640,h=image.videoHeight||image.height||480,scale=Math.min(1,maxEdge/Math.max(w,h));
-            const bitmap=await createImageBitmap(image,{resizeWidth:Math.max(1,Math.round(w*scale)),resizeHeight:Math.max(1,Math.round(h*scale)),resizeQuality:"low"});
-            if(closed){bitmap.close();throw new Error("Cancelled")}
+            if(closed||pending||capturing)throw new Error("Vision unavailable or busy");
+            capturing=true;
+            let bitmap;
+            const time=performance.now();
+            try{
+              const w=image.videoWidth||image.width,h=image.videoHeight||image.height;
+              if(!w||!h)throw new Error("Video frame not ready");
+              const scale=Math.min(1,Math.max(160,Math.min(960,maxEdge))/Math.max(w,h));
+              const options={resizeWidth:Math.max(1,Math.round(w*scale)),resizeHeight:Math.max(1,Math.round(h*scale)),resizeQuality:"low"};
+              // A late bitmap must be disposed even if the capture deadline expires.
+              let expired=false,captureTimer;
+              const capture=global.createImageBitmap(image,options).then(value=>{if(expired){value.close();throw new Error("Cancelled frame")}return value});
+              try{bitmap=await Promise.race([capture,new Promise((_,reject)=>{captureTimer=setTimeout(()=>{expired=true;reject(new Error("Frame capture timed out"))},4000)})])}
+              finally{clearTimeout(captureTimer)}
+              if(closed){bitmap.close();throw new Error("Cancelled")}
+            }finally{capturing=false}
             return new Promise((ok,fail)=>{
               const id=++sequence;const timer=setTimeout(()=>shutdown(new Error("Inference timed out")),id<=4?25000:6500);
               pending={id,timer,resolve:ok,reject:fail};
-              try{worker.postMessage({type:"frame",id,image:bitmap,time:performance.now()},[bitmap])}catch(e){bitmap.close();clearTimeout(timer);pending=null;fail(e)}
+              try{worker.postMessage({type:"frame",id,image:bitmap,time},[bitmap])}catch(e){bitmap.close();clearTimeout(timer);pending=null;fail(e)}
             })
           },close(){shutdown()}
         });return;}
@@ -51,7 +60,7 @@
         const p=pending;pending=null;clearTimeout(p.timer);
         if(m.type==="result"){try{callback(m.result);p.resolve(m.elapsed)}catch(e){p.reject(e)}}else p.reject(new Error(m.message||"Inference failed"));
       };
-      worker.postMessage({type:"init",lite,delegate});
+      try{worker.postMessage({type:"init",lite,delegate})}catch(e){shutdown(e)}
     });
   }
   async function create({lite=false,signal}={}){
@@ -79,5 +88,26 @@
     }
     ctx.restore();
   }
-  global.SadoVision={create,normalizeResult,draw};
+  // Identity-aware, time-based smoothing for rendering only. Raw model input is unchanged.
+  function createHandSmoother(){
+    let previous=[],last=0;
+    const distance=(a,b)=>Math.hypot(a[0].x-b[0].x,a[0].y-b[0].y);
+    return {reset(){previous=[];last=0},push(hands,now){
+      if(!hands.length){this.reset();return []}
+      const dt=last?now-last:Infinity;
+      const used=new Set(),next=[];
+      for(const hand of hands){
+        let best=-1,d=.16;
+        if(dt>0&&dt<500)for(let i=0;i<previous.length;i++){
+          const cost=distance(hand,previous[i]);if(!used.has(i)&&cost<d){d=cost;best=i}
+        }
+        if(best<0){next.push(hand.map(p=>({...p})));continue}
+        used.add(best);
+        const alpha=Math.min(1,Math.max(.28,1-Math.exp(-dt/85),d*8));
+        next.push(hand.map((p,i)=>{const old=previous[best][i];return {...p,x:old.x+(p.x-old.x)*alpha,y:old.y+(p.y-old.y)*alpha,z:old.z+(p.z-old.z)*alpha}}));
+      }
+      previous=next;last=now;return next;
+    }};
+  }
+  global.SadoVision={create,normalizeResult,draw,createHandSmoother};
 })(window);
