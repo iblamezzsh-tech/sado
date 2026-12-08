@@ -105,6 +105,7 @@
     let latestHands = [], latestFace = [], latestPose = [];
     let visionAbort=null, overlayDirty=true, videoRaf=0, slowFrames=0, inferenceEdge=480, visionEpoch = 0, visionLoading = false, visionLite = false, visionFailure = false, visionErrors = 0, frameDelay = 90, nextFrameAt = 0, lastVisionFrame = 0, frameSequence = 0, lastVideoTime = -1, lastVisionPaint = 0;
     let isVisionBusy = false;
+    let visionRecoveryCount=0, visionLatency=0, visionFps=0, previousHandFrame=0;
     let freeSince = 0, freeBlocked = false;
 
     function getAllAvailableSigns() {
@@ -362,22 +363,10 @@
     }
 
     // Landmarklarni silliqlash (titrashni kamaytiradi)
-    let smoothedHands = [];
+    let smoothedHands = [], handSmoother = null;
     function smoothLandmarks(hands) {
-        const sorted = [...hands].sort((a, b) => a[0].x - b[0].x);
-        const alpha = 0.55;
-        if (smoothedHands.length !== sorted.length) {
-            smoothedHands = sorted.map(h => h.map(p => ({ x: p.x, y: p.y, z: p.z })));
-        } else {
-            smoothedHands = sorted.map((h, i) => h.map((p, k) => {
-                const o = smoothedHands[i][k];
-                return {
-                    x: o.x + (p.x - o.x) * alpha,
-                    y: o.y + (p.y - o.y) * alpha,
-                    z: o.z + ((p.z || 0) - o.z) * alpha
-                };
-            }));
-        }
+        if(!handSmoother)handSmoother=window.SadoVision?.createHandSmoother();
+        smoothedHands=handSmoother?handSmoother.push(hands,performance.now()):hands;
         return smoothedHands;
     }
 
@@ -398,7 +387,7 @@
         wordAlreadyAdded = false;
         lastDetectedWord = "";
         holdCounter = 0;
-        smoothedHands = [];
+        smoothedHands = [];handSmoother?.reset();
         motionHistory = [];
         dynLast = { label: "", t: 0 };
     }
@@ -417,21 +406,21 @@
         const now=performance.now();
         if(!force&&now-lastVisionPaint<700)return;
         lastVisionPaint=now;
-        const values={visionEngine:name||handsModel?.name||"O‘chiq",visionHands:latestHands.length+" / 2",visionFace:latestFace.length?latestFace.length+" nuqta":visionLite?"O‘chiq":"Qidirilmoqda",visionPose:latestPose.length?latestPose.length+" nuqta":visionLite?"O‘chiq":"Qidirilmoqda"};
+        const values={visionEngine:(name||handsModel?.name||"O‘chiq")+(visionLatency&&handsReady?` · ${Math.round(visionLatency)} ms · ${visionFps.toFixed(1)} qo‘l kadr/s`:""),visionHands:latestHands.length+" / 2",visionFace:latestFace.length?latestFace.length+" nuqta":visionLite?"O‘chiq":"Qidirilmoqda",visionPose:latestPose.length?latestPose.length+" nuqta":visionLite?"O‘chiq":"Qidirilmoqda"};
         for(const [id,value] of Object.entries(values)){const el=byId(id);if(el&&el.textContent!==value)el.textContent=value;}
     }
     function clearVision() {
         window.SadoSequenceStudio?.stop();window.SadoUzSLR?.stop();autoStaticLatched=false;autoNeutralSince=0;
         visionEpoch++;visionAbort?.abort();visionAbort=null;overlayDirty=true; visionLoading=false; visionFailure=false; visionErrors=0;
         isSendingFrame=false; handsReady=false; lastVideoTime=-1; lastVisionFrame=0;
-        latestHands=[];latestFace=[];latestPose=[];frameSequence=0;
+        latestHands=[];latestFace=[];latestPose=[];frameSequence=0;visionLatency=0;visionFps=0;previousHandFrame=0;
         const model=handsModel;handsModel=null;
         try{model?.close()}catch(_){}
         setCandidate("");resetGestureState();updateVisionStatus("O‘chiq",true);
     }
     function setVisionMode() {
         visionLite=!!byId("visionLite")?.checked;
-        resetHands();
+        visionRecoveryCount=0;resetHands();
     }
     function clearVisionCandidate() {
         setCandidate("");resetGestureState();
@@ -455,9 +444,12 @@
             byId("cameraFallback").hidden=true;
             model.onResults((results) => {
                 if (generation!==visionEpoch||cameraGeneration!==cameraRequest||model!==handsModel||!currentStream||!videoElement.srcObject) return;
-                isSendingFrame=false;handsReady=true;visionErrors=0;lastVisionFrame=performance.now();
+                const arrived=performance.now();
+                if(Number.isFinite(results.captureTime)&&arrived-results.captureTime>1500){latestHands=[];latestFace=[];latestPose=[];overlayDirty=true;clearVisionCandidate();return;}
+                handsReady=true;visionErrors=0;lastVisionFrame=arrived;
+                if(results.updated==="hands"){if(previousHandFrame){const fps=1000/Math.max(1,arrived-previousHandFrame);visionFps=visionFps?visionFps*.75+fps*.25:fps;}previousHandFrame=arrived;}
                 const raw=results.multiHandLandmarks||[];
-                if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length)smoothedHands=[];}
+                if(results.updated==="hands"||!raw.length){const valid=raw.filter(h=>h.length===21&&D3(h[0],h[9])>0.025);latestHands=valid.length?smoothLandmarks(valid):[];if(!valid.length){smoothedHands=[];handSmoother?.reset();}}
                 latestFace=results.faceLandmarks||[];latestPose=results.poseLandmarks||[];overlayDirty=true;
                 updateVisionStatus(model.name);
                 if(window.SadoUzSLR?.active()&&(window.SadoSequenceStudio?.active()||guided||isVisionBusy))window.SadoUzSLR.stop("Mahalliy tahlil boshlandi; UzSLR uzildi.");
@@ -572,9 +564,9 @@
     function startAILoop() {
         if(aiLoopInterval)clearInterval(aiLoopInterval);
         aiLoopInterval=setInterval(async()=>{
-            if(!currentStream||visionLoading||visionFailure||!handsModel||isVisionBusy)return;
+            if(!currentStream||visionLoading||visionFailure||!handsModel||isVisionBusy||document.hidden)return;
             if(isSendingFrame){
-                if(Date.now()-sendStartedAt>(28000)){clearVision();visionFailure=true;updateVisionStatus("Kuzatuv to‘xtadi",true);byId("cameraFallback").hidden=false;}
+                if(Date.now()-sendStartedAt>28000)recoverVision("Kuzatuv javob bermadi");
                 return;
             }
             if(!videoElement.srcObject||videoElement.readyState<2||performance.now()<nextFrameAt||videoElement.currentTime===lastVideoTime)return;
@@ -585,22 +577,31 @@
                 await model.send({image:videoElement,maxEdge:inferenceEdge});
                 if(generation!==visionEpoch||seq!==frameSequence)return;
                 const elapsed=performance.now()-started;
+                visionLatency=visionLatency?visionLatency*.8+elapsed*.2:elapsed;
                 frameDelay=Math.max(45,Math.min(450,frameDelay*.65+elapsed*1.10*.35));
-                if(elapsed>180){slowFrames++;if(slowFrames>=3)inferenceEdge=360;}else{slowFrames=Math.max(0,slowFrames-1);if(slowFrames===0&&elapsed<85)inferenceEdge=480;}
+                if(elapsed>180){slowFrames=Math.min(12,slowFrames+1);if(slowFrames>=6)inferenceEdge=320;else if(slowFrames>=3)inferenceEdge=360;}else if(elapsed<95){slowFrames=Math.max(0,slowFrames-1);if(slowFrames===0)inferenceEdge=480;}
                 nextFrameAt=performance.now()+Math.max(15,frameDelay-elapsed);
             }catch(error){
                 if(generation!==visionEpoch)return;
                 visionErrors++;
                 if(/timed out|closed|unavailable|worker error/i.test(String(error?.message||error)))visionErrors=3;
                 if(visionErrors>=3){
-                    clearVision();visionFailure=true;updateVisionStatus("Kuzatuv xatosi",true);byId("cameraFallback").hidden=false;setBadge("⚠️","Kuzatuv to‘xtadi. Qayta urinib ko‘ring yoki yengil rejimni tanlang.");
+                    recoverVision("Kuzatuv xatosi");
                 }
             }finally{if(generation===visionEpoch&&seq===frameSequence)isSendingFrame=false;}
-        },45);
+        },30);
+    }
+
+    function recoverVision(reason){
+        if(!currentStream||document.hidden)return;
+        if(visionRecoveryCount<1){visionRecoveryCount++;setBadge("📷","Kuzatuv qayta ishga tushirilmoqda…");void resetHands();return;}
+        clearVision();visionFailure=true;updateVisionStatus(reason,true);byId("cameraFallback").hidden=false;
+        setBadge("⚠️","Kuzatuv to‘xtadi. Kamerani qayta yoqing yoki yengil rejimni tanlang.");
     }
 
     async function initCamera() {
         const request = ++cameraRequest;
+        visionRecoveryCount=0;
         clearVision();
         const stage=document.querySelector(".studio-camera");
         stage.dataset.cameraState="opening";
@@ -617,7 +618,7 @@
             { video: { facingMode: preferredFacing }, audio: false },
             { video: true, audio: false }
         ];
-        let stream = null;
+        let stream = null, cameraError=null;
         for (const c of attempts) {
             try {
                 stream = await navigator.mediaDevices.getUserMedia(c);
@@ -628,23 +629,26 @@
                 break;
             } catch (error) {
                 if (request !== cameraRequest) return;
-                if (error.name !== "OverconstrainedError") break;
+                cameraError=error;
+                if (!["OverconstrainedError","NotFoundError"].includes(error?.name)) break;
             }
         }
         if (!stream) {
             byId("cameraFallback").hidden = false;
             stage.dataset.cameraState="blocked";
             byId("studioCameraState").textContent="Kamera ochilmadi";
-            byId("studioCameraHint").textContent="Ruxsatni tekshiring yoki matn orqali davom eting";
-            setBadge("⚠️", "Kamera ochilmadi — brauzer ruxsatini tekshiring");
+            const hint=({NotAllowedError:"Brauzerda kamera ruxsatini yoqing",NotFoundError:"Kamera topilmadi",NotReadableError:"Kamera boshqa dasturda band bo‘lishi mumkin",SecurityError:"Kamera uchun xavfsiz HTTPS sahifa kerak"})[cameraError?.name]||"Kamera sozlamalarini tekshiring yoki matn orqali davom eting";
+            byId("studioCameraHint").textContent=hint;
+            setBadge("⚠️",hint);
             return;
         }
         currentStream = stream;
+        videoElement.srcObject = stream;
+        for(const track of stream.getVideoTracks())track.addEventListener("ended",()=>{if(request!==cameraRequest||currentStream!==stream)return;pauseCamera();byId("studioCameraState").textContent="Kamera uzildi";byId("studioCameraHint").textContent="Kamerani qayta yoqing";},{once:true});
+        try { await videoElement.play(); } catch (_) {if(request===cameraRequest){pauseCamera();byId("studioCameraHint").textContent="Video ijrosini boshlash uchun kamerani qayta yoqing";}return;}
+        if (request !== cameraRequest) return;
         stage.dataset.cameraState="active";
         byId("studioCameraState").textContent="Kamera faol";
-        videoElement.srcObject = stream;
-        try { await videoElement.play(); } catch (_) {}
-        if (request !== cameraRequest) return;
         byId("cameraFallback").hidden=true;
         void resetHands();
         startVideoLoop();
