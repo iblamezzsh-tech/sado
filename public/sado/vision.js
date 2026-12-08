@@ -95,22 +95,38 @@
   // Identity-aware, time-based smoothing for rendering only. Raw model input is unchanged.
   function createHandSmoother(){
     let previous=[],last=0;
-    const distance=(a,b)=>Math.hypot(a[0].x-b[0].x,a[0].y-b[0].y);
-    return {reset(){previous=[];last=0},push(hands,now){
-      if(!hands.length){this.reset();return []}
-      const dt=last?now-last:Infinity;
-      const used=new Set(),next=[];
-      for(const hand of hands){
-        let best=-1,d=.16;
-        if(dt>0&&dt<500)for(let i=0;i<previous.length;i++){
-          const cost=distance(hand,previous[i]);if(!used.has(i)&&cost<d){d=cost;best=i}
+    const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    function match(hands,labels,dt){
+      const costs=hands.map((hand,i)=>previous.map(track=>{
+        const predicted={x:track.raw[0].x+track.vx*Math.min(dt,180),y:track.raw[0].y+track.vy*Math.min(dt,180)};
+        const wrist=dist(hand[0],predicted);
+        if(wrist>.25)return Infinity;
+        const mismatch=labels[i]&&track.label&&labels[i]!==track.label ? .18 : 0;
+        const shape=[5,9,13,17].reduce((sum,k)=>sum+Math.abs(dist(hand[k],hand[0])-dist(track.raw[k],track.raw[0])),0)/4;
+        return wrist+mismatch+shape*.35;
+      }));
+      let best=null,bestCost=Infinity;
+      function visit(i,used,total,ids){
+        if(total>=bestCost)return;
+        if(i===hands.length){bestCost=total;best=ids;return}
+        visit(i+1,used,total+.20,[...ids,-1]);
+        for(let j=0;j<previous.length;j++)if(!used.has(j)&&Number.isFinite(costs[i][j])){
+          const next=new Set(used);next.add(j);visit(i+1,next,total+costs[i][j],[...ids,j]);
         }
-        if(best<0){next.push(hand.map(p=>({...p})));continue}
-        used.add(best);
-        const alpha=Math.min(1,Math.max(.28,1-Math.exp(-dt/85),d*8));
-        next.push(hand.map((p,i)=>{const old=previous[best][i];return {...p,x:old.x+(p.x-old.x)*alpha,y:old.y+(p.y-old.y)*alpha,z:old.z+(p.z-old.z)*alpha}}));
       }
-      previous=next;last=now;return next;
+      visit(0,new Set(),0,[]);return best||hands.map(()=>-1);
+    }
+    return {reset(){previous=[];last=0},push(hands,now,labels=[]){
+      if(!hands.length){this.reset();return []}
+      const dt=last?now-last:Infinity,ids=dt>0&&dt<500?match(hands,labels,dt):hands.map(()=>-1);
+      const tracks=hands.map((hand,i)=>{
+        const old=previous[ids[i]],label=labels[i]||old?.label||"";
+        if(!old)return {raw:hand,points:hand.map(p=>({...p})),label,vx:0,vy:0};
+        const d=dist(hand[0],old.raw[0]),alpha=Math.min(1,Math.max(.28,1-Math.exp(-dt/85),d*8));
+        const points=hand.map((p,k)=>{const q=old.points[k],a=Math.min(1,Math.max(alpha,dist(p,q)*12));return {...p,x:q.x+(p.x-q.x)*a,y:q.y+(p.y-q.y)*a,z:q.z+(p.z-q.z)*a}});
+        return {raw:hand,points,label,vx:(hand[0].x-old.raw[0].x)/dt,vy:(hand[0].y-old.raw[0].y)/dt};
+      });
+      previous=tracks;last=now;return tracks.map(t=>t.points);
     }};
   }
   // Video-driven scheduling: at most one inference per presented frame and no backlog.
