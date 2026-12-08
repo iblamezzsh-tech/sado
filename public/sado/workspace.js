@@ -255,46 +255,8 @@
     }
 
     // ====== Aniqroq qo'l ishorasi tanish ======
-    const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const D3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
-
-    // b nuqtadagi burchak (gradus) — 180° = to'liq tik barmoq
-    function jointAngle(a, b, c) {
-        const v1 = [a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)];
-        const v2 = [c.x - b.x, c.y - b.y, (c.z || 0) - (b.z || 0)];
-        const dot = v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2];
-        const m = Math.hypot(...v1) * Math.hypot(...v2) || 1;
-        return Math.acos(Math.max(-1, Math.min(1, dot / m))) * 180 / Math.PI;
-    }
-
-    function analyzeHand(lm) {
-        const scale = Math.max(D3(lm[0], lm[9]), 0.001);
-        const st = {
-            index: fingerState(lm, 5, 6, 7, 8),
-            middle: fingerState(lm, 9, 10, 11, 12),
-            ring: fingerState(lm, 13, 14, 15, 16),
-            pinky: fingerState(lm, 17, 18, 19, 20)
-        };
-        const thumbAway = D3(lm[4], lm[5]) / scale;
-        const thumbAngle = jointAngle(lm[2], lm[3], lm[4]);
-        const thumbExt = thumbAway > CAL.thumbAway && thumbAngle > 140;
-        const tv = { x: lm[4].x - lm[2].x, y: lm[4].y - lm[2].y };
-        const tlen = Math.hypot(tv.x, tv.y) || 1;
-        const cx = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
-        const cy = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5;
-        const four = [st.index, st.middle, st.ring, st.pinky];
-        return {
-            st, scale, thumbExt, thumbAway,
-            thumbUp: tv.y / tlen < -0.6,
-            thumbDown: tv.y / tlen > 0.6,
-            cx, cy,
-            extCount: four.filter(x => x === "ext").length,
-            curlCount: four.filter(x => x === "curl").length,
-            bentCount: four.filter(x => x === "bent").length,
-            pinch: D3(lm[4], lm[8]) / scale,
-            cluster: Math.max(...[8, 12, 16, 20].map(i => D3(lm[4], lm[i]))) / scale
-        };
-    }
+    const {D2,D3,jointAngle}=SadoVision;
+    const analyzeHand=lm=>SadoVision.analyzeHand(lm,CAL);
 
     function classifyHandGesture(landmarks, allHandsCount = 1, allHands = []) {
         if (allHandsCount >= 2 && allHands.length >= 2) return "Erkin qo'l ishorasi";
@@ -1031,13 +993,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     // Emoji, piktogramma va ularni bog'lovchi belgilarni olib tashlaydi
-    function stripEmoji(text) {
-        return String(text == null ? "" : text)
-            .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}\u{20E3}]/gu, "")
-            .replace(/[ \t]{2,}/g, " ")
-            .replace(/\s+([,.!?;:])/g, "$1")
-            .trim();
-    }
+    const stripEmoji=SadoLanguage.stripEmoji;
 
     // Raqamni o'zbekcha so'zlarga aylantiradi (0 dan 999 999 999 gacha)
     function uzNumberWords(n) {
@@ -1086,39 +1042,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     // Matnni bo'laklarga ajratadi: birinchi bo'lak qisqa (ovoz tezroq boshlansin), qolganlari kattaroq
-    function muxSplit(text, firstMax = 70, max = 160) {
-        const atoms = [];
-        const addClauses = (s) => {
-            for (const c of s.split(/(?<=[,;:])\s+/)) {
-                if (c.length <= max) { atoms.push(c); continue; }
-                let line = "";
-                for (const w of c.split(/\s+/)) {
-                    if ((line + " " + w).trim().length > max && line) { atoms.push(line); line = w; }
-                    else line = (line + " " + w).trim();
-                }
-                if (line) atoms.push(line);
-            }
-        };
-        for (const s of text.split(/(?<=[.!?…])\s+/).map(x => x.trim()).filter(Boolean)) {
-            if (s.length <= firstMax) atoms.push(s); else addClauses(s);
-        }
-        // vergulsiz uzun birinchi bo'lak: so'zlar bo'yicha qisqartiriladi
-        if (atoms[0] && atoms[0].length > firstMax * 1.4) {
-            const w = atoms[0].split(/\s+/);
-            let head = "", k = 0;
-            while (k < w.length && (head + " " + w[k]).trim().length <= firstMax) head = (head + " " + w[k++]).trim();
-            if (head && k < w.length) atoms.splice(0, 1, head, w.slice(k).join(" "));
-        }
-        const out = [];
-        let buf = "";
-        for (const a of atoms) {
-            const limit = out.length === 0 ? firstMax : max;
-            if (buf && (buf + " " + a).length > limit) { out.push(buf); buf = a; }
-            else buf = (buf + " " + a).trim();
-        }
-        if (buf) out.push(buf);
-        return out.length ? out : [text];
-    }
+    const muxSplit=SadoAudio.muxSplit;
 
     function getAudioCtx() {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -1632,124 +1556,7 @@ Javobni FAQAT JSON formatida qaytar:
         showDraft(offline.sentence, words);
     }
 
-    function buildContextPhrases(words, audKey) {
-        const prof = AUDIENCE_PROFILES[audKey];
-        const has = (target) => words.some(w => w.toLowerCase().includes(target.toLowerCase()));
-        const parts = [];
-        const notes = [];
-
-        if (has("Salom")) {
-            parts.push(audKey === "director" ? "Assalomu alaykum, hurmatli rahbariyat!" : "Assalomu alaykum!");
-            notes.push("Salom qo'l ishorasi auditoriyaga mos salomlashuv gapiga aylantirildi");
-        }
-        if (has("Topshiriq") || has("Buyruq")) {
-            parts.push("Ushbu topshiriqni aniq bajarish lozim.");
-            notes.push("Topshiriq/buyruq qo'l ishorasi boshqaruv vazifasi gapiga bog'landi");
-        }
-        if (has("Hisobot") || has("Natija")) {
-            parts.push("Hisobot va erishilgan natijalar tayyor.");
-            notes.push("Hisobot/natija qo'l ishorasi yakuniy ma’lumot gapiga keltirildi");
-        }
-        if (has("Nazorat") || has("Tekshiruv")) {
-            parts.push("Jarayon nazorat ostida tekshirilmoqda.");
-            notes.push("Nazorat/tekshiruv qo'l ishorasi tekshiruv holati gapiga aylantirildi");
-        }
-        if (has("Qaror") || has("Tasdiq")) {
-            parts.push("Qaror tasdiqlandi.");
-            notes.push("Qaror/tasdiq qo'l ishorasi rasmiy qaror gapiga bog'landi");
-        }
-        if (has("Dars") || has("Mavzu")) {
-            parts.push("Bugungi yangi mavzuni ko'rib chiqamiz.");
-            notes.push("Dars/mavzu qo'l ishorasi o'quv mashg'uloti gapiga keltirildi");
-        }
-        if (has("Savol bor")) {
-            parts.push("Menda savol bor.");
-            notes.push("Savol bor qo'l ishorasi murojaat gapiga aylantirildi");
-        }
-        if (has("Uy vazifasi")) {
-            parts.push("Uy vazifasini tekshiramiz.");
-            notes.push("Uy vazifasi qo'l ishorasi o'quv topshirig'i gapiga bog'landi");
-        }
-        if (has("Tushuntirib bering")) {
-            parts.push("Iltimos, mavzuni yana bir bor tushuntirib bering.");
-            notes.push("Tushuntirib bering qo'l ishorasi so'rov gapiga aylantirildi");
-        }
-        if (has("Barakalla") || has("A’lo")) {
-            parts.push("Barakalla, juda to'g'ri javob!");
-            notes.push("Barakalla/a’lo qo'l ishorasi rag'batlantiruvchi gapga keltirildi");
-        }
-        if (has("Daftarga yozing")) {
-            parts.push("Asosiy fikrlarni daftarga yozib oling.");
-            notes.push("Daftarga yozing qo'l ishorasi ko'rsatma gapiga bog'landi");
-        }
-        if (has("Shifokor kerak") || has("Tez yordam")) {
-            parts.push("Zudlik bilan shifokor va tibbiy yordam kerak.");
-            notes.push("Tibbiy chaqiruv qo'l ishorasi shoshilinch murojaat gapiga aylantirildi");
-        }
-        if (has("Isitma") || has("Og'riq") || has("Jarohat")) {
-            parts.push("Og'riq va noqulaylik alomati kuzatilmoqda.");
-            notes.push("Tibbiy holat qo'l ishorasi alomat bayonotiga bog'landi");
-        }
-        if (has("Dori") || has("Muolaja")) {
-            parts.push("Dori va muolaja tartibi haqida aniqlik kiritish kerak.");
-            notes.push("Dori/muolaja qo'l ishorasi tibbiy ko'rsatma gapiga keltirildi");
-        }
-        if (has("Taklifim bor")) {
-            parts.push("Majlis yuzasidan taklifim bor.");
-            notes.push("Taklifim bor qo'l ishorasi majlis taklifi gapiga aylantirildi");
-        }
-        if (has("Kelishdik") || has("Roziman")) {
-            parts.push("Taklifga roziman, kelishdik.");
-            notes.push("Kelishdik/roziman qo'l ishorasi kelishuv gapiga keltirildi");
-        }
-        if (has("So'z bering")) {
-            parts.push("Fikr bildirish uchun so'z bersangiz.");
-            notes.push("So'z bering qo'l ishorasi navbat so'rash gapiga bog'landi");
-        }
-        if (has("Muhokama qilaylik")) {
-            parts.push("Ushbu masalani batafsil muhokama qilaylik.");
-            notes.push("Muhokama qilaylik qo'l ishorasi jamoaviy tahlil gapiga aylantirildi");
-        }
-        if (has("Xulosa")) {
-            parts.push("Asosiy xulosa shundan iborat.");
-            notes.push("Xulosa qo'l ishorasi yakuniy fikr gapiga keltirildi");
-        }
-        if (has("Yordam bering")) {
-            parts.push("Iltimos, menga yordam bering.");
-            notes.push("Yordam bering qo'l ishorasi murojaat gapiga bog'landi");
-        }
-        if (has("Tushundim")) {
-            parts.push("Hammasini tushundim.");
-            notes.push("Tushundim qo'l ishorasi tasdiq javobiga keltirildi");
-        }
-        if (has("Tushunmadim")) {
-            parts.push("Kechirasiz, buni tushunmadim.");
-            notes.push("Tushunmadim qo'l ishorasi aniqlashtirish gapiga keltirildi");
-        }
-        if (has("Rahmat")) {
-            parts.push("Katta rahmat!");
-            notes.push("Rahmat qo'l ishorasi minnatdorchilik gapiga aylantirildi");
-        }
-        if (has("Xayr")) {
-            parts.push("Xayr, salomat bo'ling!");
-            notes.push("Xayr qo'l ishorasi xayrlashuv gapiga aylantirildi");
-        }
-
-        if (parts.length === 0) {
-            const raw = words.join(" ").replace(/\s+/g, " ").trim();
-            const cap = raw.charAt(0).toUpperCase() + raw.slice(1);
-            const sentence = /[.!?]$/.test(cap) ? cap : cap + ".";
-            return {
-                sentence,
-                explanation: `[${words.join(" → ")}] qo'l ishoralari ${prof.phrase} o'zbekcha gapga bog'landi.`
-            };
-        }
-
-        return {
-            sentence: parts.join(" "),
-            explanation: notes.join("; ") + "."
-        };
-    }
+    const buildContextPhrases=(words,audKey)=>SadoLanguage.buildContextPhrases(words,audKey,AUDIENCE_PROFILES[audKey]);
 
     function undoLastWord() {
         invalidateDraft(); collectedWords.pop();
@@ -1815,39 +1622,7 @@ Javobni FAQAT JSON formatida qaytar:
         });
     }
 
-    function encodeWav(samples, sampleRate) {
-        const buffer = new ArrayBuffer(44 + samples.length * 2);
-        const view = new DataView(buffer);
-        const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
-        writeStr(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); writeStr(8, "WAVE");
-        writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-        view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
-        view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-        writeStr(36, "data"); view.setUint32(40, samples.length * 2, true);
-        let off = 44;
-        for (let i = 0; i < samples.length; i++, off += 2) {
-            const s = Math.max(-1, Math.min(1, samples[i]));
-            view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-        }
-        return new Blob([view], { type: "audio/wav" });
-    }
-
-    // Yozilgan ovozni (webm/mp4) 16 kHz mono WAV ga aylantiradi
-    async function blobToWav16k(blob) {
-        const data = await blob.arrayBuffer();
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        let decoded;
-        try { decoded = await ctx.decodeAudioData(data); }
-        finally { try { await ctx.close(); } catch (_) {} }
-        const rate = 16000;
-        const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
-        const src = offline.createBufferSource();
-        src.buffer = decoded;
-        src.connect(offline.destination);
-        src.start();
-        const rendered = await offline.startRendering();
-        return encodeWav(rendered.getChannelData(0), rate);
-    }
+    const {encodeWav,blobToWav16k}=SadoAudio;
 
     async function transcribeWithMuxlisa(blob,request=micRequest) {
         const consent=cloudAbort.signal;
@@ -2039,19 +1814,8 @@ Javobni FAQAT JSON formatida qaytar:
         return a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))];
     };
 
-    function fingerMetrics(lm, mcp, pip, dip, tip) {
-        const ratio = D3(lm[tip], lm[0]) / (D3(lm[mcp], lm[0]) || 1);
-        const straight = (jointAngle(lm[mcp], lm[pip], lm[dip]) + jointAngle(lm[pip], lm[dip], lm[tip])) / 2;
-        return { straight, ratio };
-    }
-
-    // Barmoq holati: "ext" (ochiq), "bent" (yarim), "curl" (yumilgan). Chegaralar foydalanuvchi kalibrlashiga moslanadi.
-    function fingerState(lm, mcp, pip, dip, tip) {
-        const { straight, ratio } = fingerMetrics(lm, mcp, pip, dip, tip);
-        if (straight > CAL.extStraight && ratio > CAL.extRatio) return "ext";
-        if (straight < CAL.curlStraight || ratio < CAL.curlRatio) return "curl";
-        return "bent";
-    }
+    const fingerMetrics=SadoVision.fingerMetrics;
+    const fingerState=(lm,mcp,pip,dip,tip)=>SadoVision.fingerState(lm,mcp,pip,dip,tip,CAL);
 
     // ---- Harakat trayektoriyasi ----
     function pushMotion(h, now) {
@@ -2317,19 +2081,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     // ---- Shaxsiy ishoralar ----
-    function handDescriptor(lm) {
-        const w = lm[0];
-        const s = Math.max(D3(lm[0], lm[9]), 0.001);
-        const v = [];
-        for (const p of lm) v.push((p.x - w.x) / s, (p.y - w.y) / s, 0.5 * ((p.z || 0) - (w.z || 0)) / s);
-        return v;
-    }
-
-    function descDist(a, b) {
-        let sum = 0;
-        for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; sum += d * d; }
-        return Math.sqrt(sum / (a.length / 3));
-    }
+    const {handDescriptor,descDist}=SadoVision;
 
     function buildCustomSign(word, vecs) {
         if (!vecs || vecs.length < 10) return null;
@@ -2747,18 +2499,7 @@ Javobni FAQAT JSON formatida qaytar: {"javoblar": ["...", "...", "..."]}`;
     // =====================================================================
     //  7) Ma'noli gap tuzish: Gemini so'rovi va oflayn grammatik tuzuvchi
     // =====================================================================
-    function polishSentence(s) {
-        let t = stripEmoji(String(s || ""))
-            .replace(/\([^)]*\)/g, " ")
-            .replace(/[“”«»"„]/g, "")
-            .replace(/\s+/g, " ")
-            .replace(/\s+([,.!?;:])/g, "$1")
-            .trim();
-        if (!t) return "";
-        t = t.charAt(0).toUpperCase() + t.slice(1);
-        if (!/[.!?…]$/.test(t)) t += ".";
-        return t;
-    }
+    const polishSentence=SadoLanguage.polishSentence;
 
     // Suhbatdoshning oxirgi gapi (2 daqiqa ichida): ishoralar ko'pincha unga javob bo'ladi
     function recentPartnerText() {
@@ -2800,112 +2541,7 @@ Javobni FAQAT JSON formatida qaytar:
     }
 
     // ---- Oflayn tuzuvchi: asosiy lug'at uchun grammatik qoidalar ----
-    const normW = (w) => String(w).toLowerCase().replace(/[‘’ʻʼ`´]/g, "'").replace(/\(.*?\)/g, "").trim();
-    const LEX = [
-        ["love", ["seni yaxshi ko'raman", "yaxshi ko'raman", "sevgi"]],
-        ["eat", ["ovqatlanish", "yemoq"]],
-        ["drink", ["suv", "ichmoq"]],
-        ["sleep", ["uxlamoq"]],
-        ["help", ["yordam bering"]],
-        ["notUnderstood", ["tushunmadim"]],
-        ["understood", ["tushundim"]],
-        ["greet", ["salom"]], ["bye", ["xayr"]], ["thanks", ["rahmat"]],
-        ["sorry", ["kechirasiz", "uzr"]], ["please", ["iltimos"]],
-        ["yes", ["ha"]], ["no", ["yo'q"]],
-        ["I", ["men"]], ["you", ["sen / siz", "sen", "siz"]],
-        ["what", ["nima"]], ["where", ["qayerda"]],
-        ["good", ["yaxshi / zo'r", "yaxshi", "zo'r"]], ["bad", ["yomon"]],
-        ["mother", ["ona"]], ["father", ["ota"]], ["friend", ["do'st"]]
-    ];
-
-    function lexKey(word) {
-        const n = normW(word);
-        for (const [key, forms] of LEX) {
-            for (const f of forms) {
-                if (n === f || n.startsWith(f + " ") || n.startsWith(f + "?") || n.startsWith(f + "/")) return key;
-            }
-        }
-        return null;
-    }
-
-    const lowerFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-
-    function composeOfflineSentence(words, audKey) {
-        const keys = [], rest = [];
-        words.forEach(w => { const k = lexKey(w); if (k) keys.push(k); else rest.push(w); });
-        const has = (k) => keys.includes(k);
-        const NOUN = { mother: "onam", father: "otam", friend: "do'stim" };
-        const nounKey = ["mother", "father", "friend"].find(has) || null;
-        const subj = keys.find(k => ["I", "you", "mother", "father", "friend"].includes(k)) || null;
-        const neg = has("no") && !has("understood") && !has("notUnderstood");
-        const please = has("please");
-        const youSubj = has("you") && !has("I") && !has("love");
-        const out = [];
-        let core = "";
-
-        const NEEDS = {
-            drink: { noun: "suv", want: "suv ichmoqchiman", wantNeg: "suv ichmoqchi emasman", give: "menga suv bering", ask: "Suv ichmoqchimisiz?" },
-            eat: { noun: "ovqat", want: "ovqatlanmoqchiman", wantNeg: "ovqatlanmoqchi emasman", give: "menga ovqat bering", ask: "Ovqatlanmoqchimisiz?" },
-            sleep: { noun: "uxlash uchun joy", want: "uxlamoqchiman", wantNeg: "uxlamoqchi emasman", give: "menga dam olishga imkon bering", ask: "Uxlamoqchimisiz?" }
-        };
-        const need = ["drink", "eat", "sleep"].find(has);
-
-        if (has("love")) {
-            const obj = nounKey === "mother" ? "onamni" : nounKey === "father" ? "otamni" : nounKey === "friend" ? "do'stimni" : "sizni";
-            core = `Men ${obj} yaxshi ko'${neg ? "rmayman" : "raman"}.`;
-        } else if (need && has("where")) {
-            core = `${NEEDS[need].noun.charAt(0).toUpperCase() + NEEDS[need].noun.slice(1)} qayerda?`;
-        } else if (need) {
-            const n = NEEDS[need];
-            if (youSubj) core = n.ask;
-            else if (please) core = `Iltimos, ${n.give}.`;
-            else core = `Men ${neg ? n.wantNeg : n.want}.`;
-        } else if (has("help")) {
-            core = youSubj ? "Menga yordam bera olasizmi?" : neg ? "Menga yordam kerak emas." : "Iltimos, menga yordam bering.";
-        } else if (has("notUnderstood")) {
-            core = please ? "Kechirasiz, tushunmadim. Iltimos, takrorlab bering." : "Kechirasiz, men tushunmadim.";
-        } else if (has("understood")) {
-            core = has("no") ? "Kechirasiz, men tushunmadim." : youSubj ? "Siz tushundingizmi?" : "Men tushundim.";
-        } else if (has("where")) {
-            core = nounKey ? `${NOUN[nounKey].charAt(0).toUpperCase() + NOUN[nounKey].slice(1)} qayerda?`
-                : has("I") ? "Men qayerdaman?" : has("you") ? "Siz qayerdasiz?" : "Bu qayerda?";
-        } else if (has("what")) {
-            core = nounKey ? `${NOUN[nounKey].charAt(0).toUpperCase() + NOUN[nounKey].slice(1)}ga nima bo'ldi?`
-                : has("I") ? "Men nima qilishim kerak?" : has("you") ? "Siz nima demoqchisiz?" : "Bu nima?";
-        } else if (has("good") || has("bad")) {
-            const good = has("good") && !neg;
-            if (nounKey) core = `${NOUN[nounKey].charAt(0).toUpperCase() + NOUN[nounKey].slice(1)} ${good ? "yaxshi" : "yomon ahvolda"}.`;
-            else if (has("you")) core = good ? "Siz yaxshisiz." : "Ahvolingiz yomonmi?";
-            else if (has("I")) core = good ? "Men yaxshiman." : "Men o'zimni yomon his qilyapman.";
-            else core = good ? "Bu yaxshi." : "Bu yaxshi emas.";
-        } else if (nounKey && !has("greet") && !rest.length) {
-            core = `Bu mening ${NOUN[nounKey]}.`;
-        } else if (subj === "I" && !has("greet") && !rest.length && !has("thanks") && !has("sorry") && !has("bye")) {
-            core = "Men gapirmoqchiman.";
-        } else if (subj === "you" && !has("greet") && !rest.length && !has("thanks") && !has("sorry") && !has("bye")) {
-            core = "Siz gapiring, iltimos.";
-        } else if (has("yes") && !rest.length && !has("greet")) {
-            core = "Ha, to'g'ri.";
-        } else if (has("no") && !rest.length && !has("greet")) {
-            core = "Yo'q.";
-        }
-        if (core && has("yes") && !/^Ha\b/.test(core) && !has("understood")) core = "Ha, " + lowerFirst(core);
-        if (core && has("sorry") && !/^Kechirasiz/.test(core)) core = "Kechirasiz, " + lowerFirst(core);
-
-        if (has("greet")) out.push(audKey === "director" ? "Assalomu alaykum, hurmatli rahbariyat!" : "Assalomu alaykum!");
-        if (core) out.push(core);
-        if (rest.length) out.push(buildContextPhrases(rest, audKey).sentence);
-        if (has("sorry") && !core && !rest.length) out.push("Kechirasiz.");
-        if (has("thanks")) out.push(core || rest.length ? "Rahmat!" : "Katta rahmat!");
-        if (has("bye")) out.push("Xayr, ko'rishguncha!");
-        if (please && !out.length) out.push("Iltimos.");
-        if (!out.length) out.push(buildContextPhrases(words, audKey).sentence);
-
-        return {
-            sentence: polishSentence(out.join(" ")).replace(/!\.$/, "!"),
-            explanation: `[${words.join(" → ")}] qo'l ishoralari grammatik qoidalar asosida ma’noli gapga bog'landi (oflayn rejim).`
-        };
-    }
+    const composeOfflineSentence=(words,audKey)=>SadoLanguage.composeOfflineSentence(words,audKey,AUDIENCE_PROFILES[audKey]);
 
     function buildOfflineAudienceSentence(words, audKey) {
         return composeOfflineSentence(words, audKey);
