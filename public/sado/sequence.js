@@ -15,8 +15,8 @@ function frame(result,t,aspect=1){
  const body=pOk&&pScale>.035,center=body?mean(pose[11],pose[12]):{x:.5,y:.45,z:0},scale=body?pScale:.28;
  const fOk=valid(face,478)&&(result.faceAge??Infinity)<1500&&dist(face[33],face[263],aspect)>.02;
  const slots=[null,null];
- const hands=(result.multiHandLandmarks||[]).filter(h=>valid(h,21)).slice(0,2);
- const labels=result.handedness||[];
+ const pairs=(result.multiHandLandmarks||[]).map((h,i)=>({h,label:result.handedness?.[i]||""})).filter(p=>valid(p.h,21)).slice(0,2);
+ const hands=pairs.map(p=>p.h),labels=pairs.map(p=>p.label);
  if(hands.length===1){slots[labels[0]==="Left"?0:labels[0]==="Right"?1:hands[0][0].x<center.x?0:1]=hands[0]}
  else if(hands.length===2){
   if(labels[0]!==labels[1]&&labels.every(x=>x==="Left"||x==="Right")){hands.forEach((h,i)=>slots[labels[i]==="Left"?0:1]=h)}
@@ -93,7 +93,7 @@ function createStream(){
  let frames=[],neutralAt=null,armed=true,lastTime=null,missingAt=null;
  function reset(requireNeutral=true){frames=[];neutralAt=null;missingAt=null;lastTime=null;armed=!requireNeutral}
  function push(f){
-  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D)return null;
+  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D||!f.x.every(Number.isFinite)){reset(true);return null;}
   if(lastTime!==null&&(f.t<=lastTime||f.t-lastTime>1500))reset(true);
   lastTime=f.t;const present=!!(f.x[0]||f.x[66]);
   if(!present){
@@ -103,10 +103,47 @@ function createStream(){
    armed=true;return null;
   }
   if(!armed){neutralAt=null;return null}
-  if(neutralAt!==null&&f.t-neutralAt>=1500)frames=[];
+  if(neutralAt!==null&&f.t-neutralAt>=420)frames=[];
   neutralAt=null;missingAt=null;
   if(frames.length&&(f.t-frames[0].t>8000||frames.length>=MAX_SAMPLES)){reset(true);return null}
   frames.push(f);return null;
+ }
+ return {push,reset};
+}
+// Optional local pause-based segmentation, not a general language model.
+function createMotionStream(){
+ let prev=null,frames=[],moving=false,quietAt=null,blocked=true,anchor=null,neutralAt=null,last=null;
+ function reset(requireNeutral=true){prev=null;frames=[];moving=false;quietAt=null;blocked=requireNeutral;anchor=null;neutralAt=null;last=null}
+ function motion(a,b){
+  let sum=0,n=0;
+  for(const start of [0,66]){
+   if(a.x[start]!==b.x[start])return Infinity;
+   if(!a.x[start])continue;
+   for(let k=start+1;k<start+66;k++){sum+=(a.x[k]-b.x[k])**2;n++}
+  }
+  return n?Math.sqrt(sum/n):0;
+ }
+ function finish(){const clip=frames;frames=[];moving=false;quietAt=null;return quality(clip)?clip:null}
+ function push(f){
+  if(!f||!Number.isFinite(f.t)||!Array.isArray(f.x)||f.x.length!==D||!f.x.every(Number.isFinite)){reset(true);return null}
+  if(last!==null&&(f.t<=last||f.t-last>500))reset(true);
+  last=f.t;const has=!!(f.x[0]||f.x[66]);
+  if(!has){
+   if(neutralAt===null)neutralAt=f.t;
+   if(f.t-neutralAt<420)return null;
+   const clip=finish();prev=null;blocked=false;anchor=null;return clip;
+  }
+  if(neutralAt!==null&&f.t-neutralAt>=420){finish();blocked=false;anchor=null;prev=null}
+  neutralAt=null;
+  if(blocked){if(!anchor||motion(anchor,f)<.065){prev=f;return null}blocked=false;frames=[];moving=true;quietAt=null}
+  const d=prev?motion(prev,f):0;prev=f;frames.push(f);
+  if(d>.035&&Number.isFinite(d)){moving=true;quietAt=null}
+  else if(moving&&quietAt===null)quietAt=f.t;
+  if(moving&&quietAt!==null&&f.t-quietAt>=400&&quality(frames)){
+   const clip=finish();blocked=true;anchor=f;return clip;
+  }
+  if(frames.length>=MAX_SAMPLES||f.t-frames[0].t>8000){finish();blocked=true;anchor=null}
+  return null
  }
  return {push,reset};
 }
@@ -117,5 +154,5 @@ function recognizeAutomatic(clip,classes){
  if(!chosen||result.distance>chosen.threshold*.82)return {reason:"uncertain"};
  return result;
 }
-root.SadoSequence={frame,quality,resample,distance,train,recognize,recognizeAutomatic,createStream,sanitize,MAX_CLASSES,MAX_SAMPLES};
+root.SadoSequence={frame,quality,resample,distance,train,recognize,recognizeAutomatic,createStream,createMotionStream,sanitize,MAX_CLASSES,MAX_SAMPLES};
 })(typeof self!=="undefined"?self:window);
